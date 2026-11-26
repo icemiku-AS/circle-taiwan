@@ -216,7 +216,13 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   assert.match(notes, /AGPL 3\.0/);
   assert.doesNotMatch(notes, /<(?:pre|details)\b|source-code\.tar\.gz|source-build\.txt|AGPL-3\.0-only/);
   const release = await buildFreeRelease(join(out, 'release'), built.client);
-  const published = await readdir(join(release.directory, 'client'));
+  const releaseClient = join(release.directory, 'client');
+  const releaseIndex = await readFile(join(releaseClient, 'index.html'), 'utf8');
+  assert.doesNotMatch(releaseIndex, /<meta\b[^>]*\bnoindex\b/i);
+  assert.match(releaseIndex, /<link rel="canonical" href="https:\/\/circle\.hiyaowl\.com\/">/);
+  const releaseNotes = await readFile(join(releaseClient, 'data-notes.html'), 'utf8');
+  assert.match(releaseNotes, /<meta name="robots" content="noindex,nofollow">/);
+  const published = await readdir(releaseClient);
   for (const removed of ['source-code.tar.gz', 'source-data', 'source-build.txt']) assert.ok(!published.includes(removed), removed);
   assert.equal(release.sourceArchiveSha256, undefined);
 });

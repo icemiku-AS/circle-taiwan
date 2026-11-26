@@ -62,7 +62,9 @@ export function prepareSoloRelease(out, previous, { freshSite = false } = {}) {
   const preserved = previous ? preservePublishedAssets(previous, out) : null;
   copyFileSync(join(root, 'LICENSE'), join(out, 'license.txt'));
   copyFileSync(join(root, 'data/SOURCES.md'), join(out, 'data-notes.txt'));
-  const html = readFileSync(join(out, 'index.html'), 'utf8').replace('href="/LICENSE"', 'href="/license.txt"').replace('href="/data-notes"', 'href="/data-notes.html"').replace('</head>', '<meta name="robots" content="noindex,nofollow">\n</head>');
+  const html = readFileSync(join(out, 'index.html'), 'utf8')
+    .replace('href="/LICENSE"', 'href="/license.txt"')
+    .replace('href="/data-notes"', 'href="/data-notes.html"');
   writeFileSync(join(out, 'index.html'), html);
   writeFileSync(join(out, 'robots.txt'), 'User-agent: *\nAllow: /\n');
   const assets = staticAssets(manifest);
