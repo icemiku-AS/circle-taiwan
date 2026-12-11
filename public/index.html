@@ -50,8 +50,12 @@
         <button type="button" id="players-toggle" class="players-toggle" data-action="toggle-players" aria-expanded="false" aria-controls="result-panel" hidden>玩家</button>
         <div class="map-guide"><strong id="map-context"></strong><p id="clue-status" role="status"></p></div>
         <div class="zoom" role="group" aria-label="地圖縮放"><button type="button" data-action="zoom-in" aria-label="放大地圖">＋</button><button type="button" data-action="zoom-out" aria-label="縮小地圖">−</button><button type="button" data-action="home-map" aria-label="回到題目範圍">⌂</button></div>
-        <span class="map-north" aria-hidden="true">N ↑</span>
-        <p class="play-tip">按住拖曳圈出範圍，放開就封閉；右鍵拖曳移動地圖、滾輪縮放。圈好了按「寄出」，就會蓋上郵戳、揭曉答案。</p>
+        <div class="map-north" aria-hidden="true"><svg class="map-compass" viewBox="-15 -27 30 42"><text y="-16" text-anchor="middle">N</text><circle r="10"/><path class="needle" d="M0-10l3.4 10h-6.8z"/><path d="M0 10l3.4-10h-6.8z"/></svg><div class="map-scale" id="map-scale"><i></i><span>0</span><span class="map-scale-label">50 km</span></div></div>
+        <div class="rail-body">
+          <ol class="trail" id="trail" aria-label="這局的郵戳"></ol>
+          <div class="estimate" id="estimate" hidden><p class="estimate-label">如果圈中了，這題約可拿</p><p class="estimate-score"><strong id="estimate-score">—</strong><small>分</small></p><div class="estimate-bar"><i id="estimate-fill"></i></div><p class="estimate-note"><span id="estimate-note">還沒圈</span><span>圈越小越高分，景點要在圈裡</span></p></div>
+          <p class="play-tip">按住拖曳圈出範圍，放開就封閉；右鍵拖曳移動地圖、滾輪縮放。圈好了按「寄出」，就會蓋上郵戳、揭曉答案。</p>
+        </div>
         <aside id="result-panel" class="result-panel" hidden aria-label="玩家與本題結果"><div id="single-result"></div><div id="multiplayer-panel"><div class="result-head"><div id="ranking-tabs" class="segmented ranking-tabs" role="tablist" aria-label="排名範圍" hidden></div><button type="button" class="quiet" id="multi-toggle-result" data-action="toggle-result" aria-controls="round-rankings" hidden>收合</button></div><div id="players"></div><div id="round-rankings"></div><div id="compare"></div><p id="landmark-detail" role="status" hidden></p><div id="room-feedback"></div></div><p id="reveal-status" role="status"></p></aside>
         <div class="game-dock">
           <div class="tools" role="group" aria-label="地圖操作模式"><button type="button" data-action="draw" aria-pressed="true">✎ 圈選</button><button type="button" data-action="move" aria-pressed="false">↔ 移動</button></div>

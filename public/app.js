@@ -67,6 +67,8 @@ let solo, staticManifest, localAssets, defaultData, environment = { multiplayer:
 let bootstrappingLocal = false, bootstrapGeneration = 0, bootstrapEngine, bootstrapRetry;
 let autoStart = false, clockOffset = 0, lastQuestion = null, lastPhase = null, revision = 0, focus = null, draftTimer, reconnectTimer, finalFlush = false;
 let vectorTimer, vectorController, vectorView, vectorViewport, vectorRequest = 0;
+// Postmarks earned this game, by question number, for the row in the side rail.
+let trail = { code: null, marks: new Map(), html: '' };
 let roomLoadKey = null, roomLoadReady = false, roomLoadError = '', assets = { id: null, values: new Map(), pending: new Set(), failed: new Set() };
 const draftSync = new DraftSync();
 const railSizes = new ResizeObserver(() => {
@@ -594,6 +596,7 @@ function renderState() {
   const mine = q.results?.[state.you], stampEl = $('#stamp'), showStamp = Boolean(scored && mine && !me.spectator);
   if (showStamp) {
     const verdict = stampVerdict({ ...mine, voided: q.voided, landmark: mine.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : undefined) }, state.settings.challenge);
+    if (single) { if (trail.code !== state.code) trail = { code: state.code, marks: new Map(), html: '' }; trail.marks.set(q.number, { tier: verdict.tier, score: mine.score }); }
     const earned = single ? null : state.roundStandings?.find(p => p.id === state.you)?.points;
     const line = Number.isFinite(earned) ? `+${earned} 點` : questionName(q);
     const key = `${q.id}:${verdict.tier}:${mine.score}:${line}`;
@@ -608,6 +611,7 @@ function renderState() {
     }
   } else stampEl.dataset.key = '';
   stampEl.hidden = !showStamp;
+  renderTrail(q); renderEstimate();
   $('#map-overlay').hidden = !['countdown', 'scoring', 'error'].includes(state.phase);
   $('#map-overlay').classList.toggle('is-countdown', state.phase === 'countdown');
   $('#map-overlay').textContent = state.phase === 'countdown' ? String(Math.max(0, Math.ceil((q.start - now()) / 1000))) : state.phase === 'error' ? state.error : state.phase === 'scoring' ? (state.free ? waitingStatus() : '計分中…') : '';
@@ -654,16 +658,53 @@ function revealPlace(q) {
   const official = q.officialName && q.officialName !== q.name ? `<small>${esc(q.officialName)}</small>` : '';
   return `<div class="reveal-place"><span>這裡是</span><strong>${esc(county)}</strong>${official}</div>`;
 }
-function landmarkKicker(points = map?.points || []) {
+// What the current circle would score if it contains the landmark.
+function landmarkEstimate(points = map?.points || []) {
   const s = state?.settings;
-  if (s?.challenge !== 'landmark' || points.length < 3) return '圈出景點位置';
+  if (s?.challenge !== 'landmark' || points.length < 3) return null;
   const areaM2 = area([[points]]);
-  if (!(areaM2 > 1)) return '圈出景點位置';
+  if (!(areaM2 > 1)) return null;
   try {
     const rules = landmarkRulesForSettings(s, data.regions.find(r => r.id === s.county)?.areaM2);
     const km2 = areaM2 / 1e6, size = km2 < 1 ? km2.toFixed(2) : km2 < 100 ? km2.toFixed(1) : Math.round(km2).toLocaleString('zh-TW');
-    return `圈內 ${size} km² · 命中約 ${Math.round(landmarkScoreForArea(areaM2, rules))} 分`;
-  } catch { return '圈出景點位置'; }
+    return { size, score: Math.round(landmarkScoreForArea(areaM2, rules)) };
+  } catch { return null; }
+}
+function landmarkKicker(points) {
+  const e = landmarkEstimate(points);
+  return e ? `圈內 ${e.size} km² · 命中約 ${e.score} 分` : '圈出景點位置';
+}
+function renderEstimate(points) {
+  const el = $('#estimate'), shown = state?.settings?.challenge === 'landmark' && state.phase === 'answering';
+  el.hidden = !shown; if (!shown) return;
+  const e = landmarkEstimate(points);
+  $('#estimate-score').textContent = e ? e.score : '—';
+  $('#estimate-fill').style.setProperty('--fill', `${e ? e.score : 0}%`);
+  $('#estimate-note').textContent = e ? `圈內 ${e.size} km²` : '還沒圈';
+}
+// One postmark per question: earned ones show the score, the current one waits, later ones are empty slots.
+function renderTrail(q) {
+  const el = $('#trail');
+  if (trail.code !== state.code) trail = { code: state.code, marks: new Map(), html: '' };
+  const shown = q.count == null ? Math.min(q.number, 10) : q.count;
+  const numbers = Array.from({ length: shown }, (_, i) => (q.count == null ? q.number - shown : 0) + i + 1);
+  const html = numbers.map(n => {
+    const m = trail.marks.get(n);
+    if (m) return `<li class="trail-got tier-${m.tier}" data-tilt="${stampTilt(`${state.code}:${n}`)}"><span>${['skip', 'none', 'void'].includes(m.tier) ? '—' : Math.round(m.score)}</span></li>`;
+    return n === q.number ? '<li class="trail-now"><span>本題</span></li>' : '<li class="trail-slot"></li>';
+  }).join('');
+  if (trail.html === html) return;
+  trail.html = html; el.innerHTML = html; el.classList.toggle('is-dense', shown > 10);
+  for (const li of el.querySelectorAll('[data-tilt]')) li.style.setProperty('--tilt', `${li.dataset.tilt}deg`);
+}
+// The scale bar picks a round distance that spans roughly 70 to 175 pixels at the current zoom.
+function updateScaleBar() {
+  const el = $('#map-scale'); if (!map?.view) return;
+  const metres = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].find(n => n * map.view.scale >= 70) || 100000;
+  const width = metres * map.view.scale, label = metres < 1000 ? `${metres} m` : `${metres / 1000} km`;
+  if (el.dataset.label === label && Math.abs(Number(el.dataset.width) - width) < .5) return;
+  el.dataset.label = label; el.dataset.width = String(width); el.style.setProperty('--w', `${width.toFixed(1)}px`);
+  el.querySelector('.map-scale-label').textContent = label;
 }
 function flushDraft(submit = false, full = false) {
   if (state?.free) {
@@ -980,9 +1021,9 @@ try {
     environment = await response.json();
     if (!['local', 'coming', 'available', 'unavailable'].includes(environment.multiplayer) || (environment.multiplayer === 'available' && !/^https?:$/.test(new URL(environment.url).protocol))) throw new Error();
   } catch { environment = { multiplayer: 'unavailable', url: null }; }
-  map = new GameMap($('#map'), data, { onMessage: message, onViewChange: queueViewportClues, onChange(points, immediate) {
+  map = new GameMap($('#map'), data, { onMessage: message, onViewChange() { queueViewportClues(); updateScaleBar(); }, onChange(points, immediate) {
     $('#submit').disabled = !map.editable || points.length < 3 || Boolean(map.gesture?.drawing || map.keyboardDrawing);
-    if (state?.settings?.challenge === 'landmark' && state.phase === 'answering') $('.target-kicker').textContent = landmarkKicker(points);
+    if (state?.settings?.challenge === 'landmark' && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
 
     if (state?.free) { socket.draft(points); return; }
     $('#undo').disabled = !map.editable || !map.beforeStroke || Boolean(map.gesture?.drawing);

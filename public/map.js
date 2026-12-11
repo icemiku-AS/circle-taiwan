@@ -230,8 +230,10 @@ export class GameMap {
     if (this.background.width !== width) this.background.width = width;
     if (this.background.height !== height) this.background.height = height;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = INK.sea; c.fillRect(0, 0, this.background.width, this.background.height);
+    c.clearRect(0, 0, this.background.width, this.background.height);
     c.setTransform(d * v.scale, 0, 0, -d * v.scale, this.background.width / 2 - d * center.x * v.scale, this.background.height / 2 + d * center.y * v.scale);
+    // A soft offset silhouette lifts the island off the paper, as on the home map.
+    c.save(); c.translate(3 * px, -4 * px); drawPath(c, this.data.land); c.fillStyle = INK.landShadow; c.fill('nonzero'); c.restore();
     drawPath(c, this.data.land); c.fillStyle = INK.land; c.fill('nonzero');
     if (this.cluesVisible && this.clues) {
       c.save(); c.clip('nonzero');
@@ -258,6 +260,17 @@ export class GameMap {
     drawPath(c, this.data.land); c.strokeStyle = INK.coast; c.lineWidth = px; c.stroke();
     if (this.scopeOutline?.length) { drawPath(c, this.scopeOutline); c.strokeStyle = this.cluesVisible ? INK.scopeEasy : INK.scopeHard; c.lineWidth = (this.cluesVisible ? 1.8 : 1.6) * px; c.stroke(); }
   }
+  // A real kilometre grid in TWD97, spaced so lines stay about a thumb apart at any zoom.
+  paintGrid() {
+    const c = this.ctx, v = this.view, d = this.dpr;
+    this.gridStep = [1000, 2000, 5000, 10000, 25000, 50000, 100000, 200000].find(n => n * v.scale >= 90) || 200000;
+    const step = this.gridStep, [x0, y1] = this.world([0, 0]), [x1, y0] = this.world([this.width, this.height]);
+    c.setTransform(d * v.scale, 0, 0, -d * v.scale, d * (this.width / 2 - v.x * v.scale), d * (this.height / 2 + v.y * v.scale));
+    c.beginPath();
+    for (let x = Math.floor(x0 / step) * step; x <= x1; x += step) { c.moveTo(x, y0); c.lineTo(x, y1); }
+    for (let y = Math.floor(y0 / step) * step; y <= y1; y += step) { c.moveTo(x0, y); c.lineTo(x1, y); }
+    c.strokeStyle = INK.grid; c.lineWidth = 1 / v.scale; c.stroke();
+  }
   baseTransform() {
     const b = this.baseView, v = this.view, scale = v.scale / b.scale * this.dpr / b.dpr;
     return { scale, x: this.canvas.width / 2 + (b.x - v.x) * v.scale * this.dpr - this.background.width / 2 * scale,
@@ -272,7 +285,8 @@ export class GameMap {
     const c = this.ctx, v = this.view, d = this.dpr, px = 1 / v.scale;
     this.paintBase();
     this.onViewChange?.();
-    if (this.baseFull) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INK.sea; c.fillRect(0, 0, this.canvas.width, this.canvas.height); }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INK.sea; c.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.paintGrid();
     const base = this.baseTransform(); c.setTransform(base.scale, 0, 0, base.scale, base.x, base.y); c.drawImage(this.background, 0, 0);
     c.setTransform(d * v.scale, 0, 0, -d * v.scale, d * (this.width / 2 - v.x * v.scale), d * (this.height / 2 + v.y * v.scale));
     c.lineJoin = 'round'; c.lineCap = 'round';

@@ -98,7 +98,8 @@ test('地圖載入錯誤：保留雜湊與大小校驗，簡短訊息附原始�
 test('範圍背景：保留洞邊界、重用背景，切換難度樣式／縣市／資料會重繪', () => {
   const context = {
     fills: 0, strokes: [], styles: [], path: [],
-    setTransform() {}, fillRect() { this.fills++; }, fill() {},
+    // Each repaint of the cached base starts by clearing it (the sea and grid are drawn live).
+    setTransform() {}, clearRect() { this.fills++; }, fillRect() {}, fill() {}, save() {}, restore() {}, translate() {},
     beginPath() { this.path = []; }, moveTo(x, y) { this.path.push(['M', x, y]); }, lineTo() {}, closePath() {},
     stroke() { this.strokes.push(this.path.slice()); this.styles.push([this.strokeStyle, this.lineWidth]); }
   };

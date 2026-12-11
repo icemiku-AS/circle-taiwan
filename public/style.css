@@ -524,7 +524,40 @@ dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
 
 /* Desktop play: the map on the left, one operation rail on the right (question, result, actions).
    JS keeps --head-h and --dock-h current so the result fills exactly the space between them. */
-.play-tip { display: none; }
+.play-tip, .rail-body { display: none; }
+/* Map furniture: a compass and a scale bar that follows the zoom (width set from JS). */
+.map-north { display: flex; align-items: flex-end; gap: 10px; color: var(--accent-deep); }
+.map-compass { width: 26px; height: 36px; overflow: visible; }
+.map-compass circle, .map-compass path { fill: #fffaf0b3; stroke: currentColor; stroke-width: 1.1; }
+.map-compass .needle { fill: currentColor; stroke: none; }
+.map-compass text { font: 700 11px var(--serif); fill: currentColor; }
+.map-scale { position: relative; width: var(--w, 100px); height: 30px; }
+.map-scale i { position: absolute; inset: 6px 0 auto; height: 5px; border-radius: 1px; background: linear-gradient(90deg, var(--accent-deep) 50%, var(--gold) 50%); box-shadow: 0 0 0 1.5px #fffaf0d9; }
+.map-scale span { position: absolute; top: 14px; transform: translateX(-50%); font: 600 11px/1.3 var(--mono); white-space: nowrap; text-shadow: 0 0 3px #fffaf0, 0 0 3px #fffaf0; }
+.map-scale .map-scale-label { left: 100%; }
+/* The rail's postmark row: earned ones carry the score, the current one waits, the rest are empty slots. */
+.trail { display: flex; flex-wrap: wrap; gap: 10px 8px; margin: 0; padding: 0; list-style: none; }
+.trail li { display: grid; place-items: center; width: 46px; aspect-ratio: 1; border-radius: 50%; font: 800 15px/1 var(--serif); font-variant-numeric: tabular-nums; }
+.trail-slot { border: 1.5px dashed #c9b993; }
+.trail-now { border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-deep); }
+.trail-now span { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.trail-got { color: var(--red); border: 3px double currentColor; background: #fffaf0; transform: rotate(var(--tilt, -6deg)); }
+.trail-got.tier-miss { color: var(--accent); }
+.trail-got.tier-skip, .trail-got.tier-none, .trail-got.tier-void { color: var(--muted); border: 1.5px dashed currentColor; }
+.trail.is-dense { gap: 6px; }
+.trail.is-dense li { width: 24px; border-width: 1.5px; }
+.trail.is-dense span { display: none; }
+.estimate { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fffdf7; }
+.estimate[hidden] { display: none; }
+.estimate p { margin: 0; }
+.estimate-label { font-size: 12px; letter-spacing: .06em; color: var(--muted); }
+.estimate-score { display: flex; align-items: baseline; gap: 4px; }
+.estimate-score strong { font: 900 40px/1.1 var(--serif); color: var(--accent-deep); font-variant-numeric: tabular-nums; }
+.estimate-score small { font-size: 13px; color: var(--muted); }
+.estimate-bar { height: 8px; overflow: hidden; border-radius: 99px; background: #ece2cc; }
+.estimate-bar i { display: block; width: var(--fill, 0%); height: 100%; border-radius: inherit; background: var(--accent); }
+.estimate-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 12px; color: var(--muted); }
+.estimate-note span:first-child { font-weight: 700; color: var(--accent-deep); }
 @media (min-width: 1024px) and (min-height: 600px) {
   .game-screen { --rail: 372px; --edge: 16px; position: relative; }
   .game-screen::before { content: ""; position: absolute; z-index: 0; top: var(--edge); right: var(--edge); bottom: var(--edge); width: var(--rail); border-radius: 20px; background: var(--surface); box-shadow: 0 12px 32px #2a262024, inset 0 0 0 7px var(--surface), inset 0 0 0 8px #c9a96a66; }
@@ -537,14 +570,19 @@ dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
   .target-name { margin: 0; font-size: clamp(28px, 2.5vw, 36px); line-height: 1.25; letter-spacing: .04em; }
   .target-kicker { padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-deep); font-size: 13px; font-weight: 650; letter-spacing: .04em; }
   .map-stage { height: 100dvh; z-index: 1; background: transparent; }
-  .map-wrap, .has-panel .map-wrap, .result-collapsed .map-wrap { inset: 0 calc(var(--rail) + var(--edge) * 2) 0 0; }
-  .zoom, .has-panel .zoom, .result-collapsed .zoom { right: calc(var(--rail) + var(--edge) * 2 + 20px); bottom: 24px; }
-  .map-north { bottom: 28px; }
-  .stamp, .has-panel .stamp, .result-collapsed .stamp { top: 22px; right: calc(var(--rail) + var(--edge) * 2 + 26px); }
-  .map-overlay { left: calc((100% - var(--rail) - var(--edge) * 2) / 2); }
+  .map-wrap, .has-panel .map-wrap, .result-collapsed .map-wrap { inset: var(--edge) calc(var(--rail) + var(--edge) * 2) var(--edge) var(--edge); border-radius: 20px; box-shadow: 0 12px 32px #2a26201f; }
+  .map-wrap::before, .map-wrap::after { content: ""; position: absolute; pointer-events: none; }
+  .map-wrap::before { inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px #34503f26; }
+  .map-wrap::after { inset: 7px; border: 1px solid #c9a96a8c; border-radius: 14px; }
+  .zoom, .has-panel .zoom, .result-collapsed .zoom { right: calc(var(--rail) + var(--edge) * 3 + 14px); bottom: calc(var(--edge) + 18px); }
+  .map-north, .has-panel .map-north, .result-collapsed .map-north { left: calc(var(--edge) + 20px); bottom: calc(var(--edge) + 14px); }
+  .stamp, .has-panel .stamp, .result-collapsed .stamp { top: calc(var(--edge) + 22px); right: calc(var(--rail) + var(--edge) * 3 + 22px); }
+  .map-overlay { left: calc(var(--edge) + (100% - var(--rail) - var(--edge) * 3) / 2); }
   .players-toggle { top: calc(var(--edge) + var(--head-h, 170px) + 12px); right: calc(var(--edge) + 24px); }
-  .is-answering .map-guide { top: calc(var(--edge) + var(--head-h, 170px) + 10px); right: var(--edge); left: auto; width: var(--rail); padding: 10px 26px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .is-answering.is-single .play-tip { display: block; position: absolute; right: var(--edge); bottom: calc(var(--edge) + var(--dock-h, 220px) + 6px); width: var(--rail); margin: 0; padding: 0 26px; font-size: 13px; line-height: 1.7; color: var(--muted); pointer-events: none; }
+  .map-guide { top: calc(var(--edge) + 18px); left: calc(var(--edge) + 18px); }
+  .is-answering.is-single .rail-body { display: flex; flex-direction: column; gap: 18px; position: absolute; z-index: 2; right: var(--edge); top: calc(var(--edge) + var(--head-h, 170px)); bottom: calc(var(--edge) + var(--dock-h, 220px)); width: var(--rail); padding: 20px 26px 14px; overflow: hidden; }
+  .rail-body .play-tip { display: block; margin: auto 0 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
+  .is-single.is-landmark.is-answering .target-kicker { display: none; }
   .game-dock { left: auto; right: var(--edge); bottom: var(--edge); transform: none; width: var(--rail); max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px 26px 24px; border: 0; border-top: 1px dashed var(--line); border-radius: 0 0 20px 20px; background: transparent; box-shadow: none; }
   .tools { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: #fffdf7; }
   .tools button { min-height: 38px; border-radius: 999px; }
