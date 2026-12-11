@@ -1,4 +1,5 @@
 import { drawClueTiles, intersects } from './clue-tiles.js';
+import { INK } from './theme.js';
 
 export function drawPath(context, geometry) {
   context.beginPath();
@@ -8,20 +9,24 @@ export function drawPath(context, geometry) {
   }
 }
 
-export function drawLandmarkTarget(c, point, detail, scale) {
+// progress 0→1 drops the pin in, then draws the miss distance out to the nearest point of the stroke.
+export function drawLandmarkTarget(c, point, detail, scale, progress = 1) {
   if (!point) return;
-  const px = 1 / scale;
+  const px = 1 / scale, drop = Math.min(1, progress / .55), reach = Math.max(0, Math.min(1, (progress - .45) / .55));
   c.save();
-  if (detail?.hit === false && detail.nearestPoint) {
-    c.beginPath(); c.moveTo(...point); c.lineTo(...detail.nearestPoint);
-    c.strokeStyle = '#ffffff'; c.lineWidth = 5 * px; c.stroke();
-    c.strokeStyle = '#7d3927'; c.lineWidth = 2 * px; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
+  if (detail?.hit === false && detail.nearestPoint && reach > 0) {
+    const end = [point[0] + (detail.nearestPoint[0] - point[0]) * reach, point[1] + (detail.nearestPoint[1] - point[1]) * reach];
+    c.beginPath(); c.moveTo(...point); c.lineTo(...end);
+    c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.stroke();
+    c.strokeStyle = INK.gap; c.lineWidth = 2 * px; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
   }
-  c.translate(...point); c.scale(px, px);
+  // Falls from above with a small bounce, like a stamp landing.
+  const lift = drop < 1 ? (1 - drop) ** 2 * 34 - Math.sin(drop * Math.PI) * 3 : 0;
+  c.translate(...point); c.scale(px, px); c.translate(0, lift); c.globalAlpha = Math.min(1, drop * 2.5);
   c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-4, 6, -11, 12, -11, 20);
   c.arc(0, 20, 11, Math.PI, 0, true); c.bezierCurveTo(11, 12, 4, 6, 0, 0); c.closePath();
-  c.fillStyle = '#a43825'; c.strokeStyle = '#fffdf7'; c.lineWidth = 3; c.fill(); c.stroke();
-  c.beginPath(); c.arc(0, 20, 3.5, 0, Math.PI * 2); c.fillStyle = '#fffdf7'; c.fill();
+  c.fillStyle = INK.pin; c.strokeStyle = INK.pinRim; c.lineWidth = 3; c.fill(); c.stroke();
+  c.beginPath(); c.arc(0, 20, 3.5, 0, Math.PI * 2); c.fillStyle = INK.pinRim; c.fill();
   c.restore();
 }
 
@@ -101,7 +106,8 @@ export class GameMap {
     e.preventDefault(); this.canvas.focus({ preventScroll: true }); this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, this.local(e));
     if (this.pointers.size === 2) {
-      if (this.mode === 'draw') { if (this.gesture?.drawing) this.restoreStroke(); this.gesture = null; this.onMessage('請先切換到移動模式，再用雙指縮放'); return; }
+      // A second finger always means pan and zoom; the stroke the first finger began is withdrawn.
+      if (this.gesture?.drawing) this.restoreStroke();
       const [a, b] = [...this.pointers.values()];
       this.gesture = { pinch: Math.hypot(a[0] - b[0], a[1] - b[1]), center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return;
     }
@@ -157,12 +163,12 @@ export class GameMap {
     if (this.editable && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); }
     else if (arrows[e.key]) {
       e.preventDefault(); const d = arrows[e.key];
-      if (this.mode === 'move') { this.interact(); this.view.x += d[0] / this.view.scale; this.view.y += d[1] / this.view.scale; this.clamp(); }
+      if (this.mode === 'move' || e.shiftKey || !this.editable) { this.interact(); this.view.x += d[0] / this.view.scale; this.view.y += d[1] / this.view.scale; this.clamp(); }
       else this.cursor = this.safePoint([this.cursor[0] + d[0] / this.view.scale, this.cursor[1] + d[1] / this.view.scale]);
     } else if (this.editable && this.mode === 'draw' && e.code === 'Space') {
       e.preventDefault(); if (!this.keyboardDrawing) { this.beforeStroke = { points: this.points.slice(), keyboardDrawing: false }; this.points = []; this.keyboardDrawing = true; }
       if (this.points.length < this.data.maxPoints) { this.points.push(this.cursor.slice()); this.onChange(this.points); }
-    } else if (this.editable && e.key === 'Enter') { e.preventDefault(); this.keyboardDrawing = false; this.onChange(this.points, true); }
+    } else if (this.editable && e.key === 'Enter' && this.keyboardDrawing) { e.preventDefault(); this.keyboardDrawing = false; this.onChange(this.points, true); }
     else return;
     this.render();
   }
@@ -175,7 +181,7 @@ export class GameMap {
     if (closed) this.path([[points]]);
     else { c.beginPath(); c.moveTo(...points[0]); for (const p of points.slice(1)) c.lineTo(...p); }
     if (fill && closed && points.length >= 3) { c.fillStyle = `${color}35`; c.fill('nonzero'); }
-    c.strokeStyle = '#fff'; c.lineWidth = 5 * px; c.stroke(); c.strokeStyle = color; c.lineWidth = 2.4 * px;
+    c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.stroke(); c.strokeStyle = color; c.lineWidth = 2.4 * px;
     c.setLineDash(dash ? [7 * px, 5 * px] : []); c.stroke(); c.setLineDash([]);
   }
   cluePaths(detail) {
@@ -224,9 +230,9 @@ export class GameMap {
     if (this.background.width !== width) this.background.width = width;
     if (this.background.height !== height) this.background.height = height;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.fillStyle = '#e6e9e3'; c.fillRect(0, 0, this.background.width, this.background.height);
+    c.fillStyle = INK.sea; c.fillRect(0, 0, this.background.width, this.background.height);
     c.setTransform(d * v.scale, 0, 0, -d * v.scale, this.background.width / 2 - d * center.x * v.scale, this.background.height / 2 + d * center.y * v.scale);
-    drawPath(c, this.data.land); c.fillStyle = '#f6f4ed'; c.fill('nonzero');
+    drawPath(c, this.data.land); c.fillStyle = INK.land; c.fill('nonzero');
     if (this.cluesVisible && this.clues) {
       c.save(); c.clip('nonzero');
       const [x0, y0, x1, y1] = this.clues.terrain.bounds;
@@ -247,10 +253,10 @@ export class GameMap {
       }
       c.restore();
     }
-    if (this.countiesVisible && this.countyBoundaries) { drawPath(c, this.countyBoundaries); c.strokeStyle = '#718477'; c.lineWidth = 1.1 * px; c.stroke(); }
-    if (this.internalBoundaries?.length) { drawPath(c, this.internalBoundaries); c.strokeStyle = this.cluesVisible ? '#4e6155' : '#87978c'; c.lineWidth = (this.cluesVisible ? 1.4 : 1.1) * px; c.stroke(); }
-    drawPath(c, this.data.land); c.strokeStyle = '#738477'; c.lineWidth = px; c.stroke();
-    if (this.scopeOutline?.length) { drawPath(c, this.scopeOutline); c.strokeStyle = this.cluesVisible ? '#384c40' : '#667a6b'; c.lineWidth = (this.cluesVisible ? 1.8 : 1.6) * px; c.stroke(); }
+    if (this.countiesVisible && this.countyBoundaries) { drawPath(c, this.countyBoundaries); c.strokeStyle = INK.countyLine; c.lineWidth = 1.1 * px; c.stroke(); }
+    if (this.internalBoundaries?.length) { drawPath(c, this.internalBoundaries); c.strokeStyle = this.cluesVisible ? INK.internalEasy : INK.internalHard; c.lineWidth = (this.cluesVisible ? 1.4 : 1.1) * px; c.stroke(); }
+    drawPath(c, this.data.land); c.strokeStyle = INK.coast; c.lineWidth = px; c.stroke();
+    if (this.scopeOutline?.length) { drawPath(c, this.scopeOutline); c.strokeStyle = this.cluesVisible ? INK.scopeEasy : INK.scopeHard; c.lineWidth = (this.cluesVisible ? 1.8 : 1.6) * px; c.stroke(); }
   }
   baseTransform() {
     const b = this.baseView, v = this.view, scale = v.scale / b.scale * this.dpr / b.dpr;
@@ -266,7 +272,7 @@ export class GameMap {
     const c = this.ctx, v = this.view, d = this.dpr, px = 1 / v.scale;
     this.paintBase();
     this.onViewChange?.();
-    if (this.baseFull) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#e6e9e3'; c.fillRect(0, 0, this.canvas.width, this.canvas.height); }
+    if (this.baseFull) { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INK.sea; c.fillRect(0, 0, this.canvas.width, this.canvas.height); }
     const base = this.baseTransform(); c.setTransform(base.scale, 0, 0, base.scale, base.x, base.y); c.drawImage(this.background, 0, 0);
     c.setTransform(d * v.scale, 0, 0, -d * v.scale, d * (this.width / 2 - v.x * v.scale), d * (this.height / 2 + v.y * v.scale));
     c.lineJoin = 'round'; c.lineCap = 'round';
@@ -287,15 +293,15 @@ export class GameMap {
       return this.revealPaths.get(geometry);
     };
     if (r) {
-      if (r.neutral?.length) { c.fillStyle = '#D5D5D5'; c.fill(retainedPath(r.neutral), 'nonzero'); }
+      if (r.neutral?.length) { c.fillStyle = INK.neutral; c.fill(retainedPath(r.neutral), 'nonzero'); }
       const focused = r.results?.[r.focus];
-      if (focused?.landmark) { c.fillStyle = `${r.players.find(p => p.id === r.focus)?.color || '#c56e46'}35`; c.fill(retainedPath(focused.answer), 'nonzero'); }
-      else if (focused) for (const [key, color] of [['hit', '#b6975888'], ['extra', '#c56e4666'], ['miss', '#65798e55']]) { c.fillStyle = color; c.fill(retainedPath(focused[key]), 'nonzero'); }
-      else if (r.target && r.players.length > 1) { c.fillStyle = '#3e654e24'; c.fill(retainedPath(r.target), 'nonzero'); }
+      if (focused?.landmark) { c.fillStyle = `${r.players.find(p => p.id === r.focus)?.color || INK.stroke}35`; c.fill(retainedPath(focused.answer), 'nonzero'); }
+      else if (focused) for (const [key, color] of [['hit', INK.hit], ['extra', INK.extra], ['miss', INK.miss]]) { c.fillStyle = color; c.fill(retainedPath(focused[key]), 'nonzero'); }
+      else if (r.target && r.players.length > 1) { c.fillStyle = INK.targetWash; c.fill(retainedPath(r.target), 'nonzero'); }
       for (const p of r.players) if (!r.focus || r.focus === p.id) this.line(p.points, p.color, false, !r.target && !r.targetPoint);
       if (r.target) {
         if (!focused && r.players.length > 1) { c.strokeStyle = '#ffffffcc'; c.lineWidth = 4.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); }
-        c.strokeStyle = '#3e654e'; c.lineWidth = 2.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); c.setLineDash([]);
+        c.strokeStyle = INK.target; c.lineWidth = 2.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); c.setLineDash([]);
       }
       if (!r.focus && r.players.length > 1 && c.fillText) {
         c.save(); c.setTransform(d, 0, 0, d, 0, 0);
@@ -320,23 +326,27 @@ export class GameMap {
           }
           placed.push({ x: sx, y: sy, w: tw });
           const x0 = sx - tw / 2, y0 = sy - th / 2;
-          c.fillStyle = '#fbfaf6f2';
-          c.strokeStyle = p.color || '#1f2a23';
+          c.fillStyle = INK.label;
+          c.strokeStyle = p.color || INK.ink;
           c.lineWidth = 1.5;
           c.beginPath();
           if (c.roundRect) c.roundRect(x0, y0, tw, th, 10);
           else c.rect(x0, y0, tw, th);
           c.fill(); c.stroke();
-          c.fillStyle = p.color || '#1f2a23';
+          c.fillStyle = p.color || INK.ink;
           c.beginPath(); c.arc(x0 + 8, sy, 3.2, 0, Math.PI * 2); c.fill();
           c.fillText(text, x0 + 14, sy + 0.5);
         }
         c.restore();
       }
-      drawLandmarkTarget(c, r.targetPoint, r.landmark, v.scale);
-    } else this.line(this.points, this.strokeColor || '#c56e46', false, true, !this.gesture?.drawing && !this.keyboardDrawing);
+      if (r.targetPoint && r.targetPoint !== this.pinPoint) { this.pinPoint = r.targetPoint; this.pinStart = globalThis.performance?.now() ?? 0; }
+      const motion = Boolean(globalThis.matchMedia) && !globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const progress = motion && r.targetPoint ? Math.min(1, (performance.now() - this.pinStart) / 700) : 1;
+      drawLandmarkTarget(c, r.targetPoint, r.landmark, v.scale, progress);
+      if (progress < 1) this.render();
+    } else { this.pinPoint = null; this.line(this.points, this.strokeColor || INK.stroke, false, true, !this.gesture?.drawing && !this.keyboardDrawing); }
     if (document.activeElement === this.canvas && this.mode === 'draw' && this.editable) {
-      const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = '#3e654e'; c.lineWidth = 1.5 * px; c.stroke();
+      const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = INK.navy; c.lineWidth = 1.5 * px; c.stroke();
     }
   }
 }

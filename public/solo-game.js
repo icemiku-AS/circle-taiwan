@@ -99,7 +99,7 @@ export class SoloGame {
   }
   view() {
     const r = this.record, q = this.current, revealed = r.phase === 'reveal-scores';
-    const player = { id: 'solo', name: r.nickname, color: '#c56e46', loaded: true, online: true, left: false, spectator: false };
+    const player = { id: 'solo', name: r.nickname, color: '#22397a', loaded: true, online: true, left: false, spectator: false };
     const region = this.byId.get(q.regionId);
     return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player],
       serverNow: this.now(), error: '計分失敗，圈選已保留。請重試或重畫。', notices: [],

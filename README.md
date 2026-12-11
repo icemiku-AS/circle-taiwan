@@ -1,4 +1,4 @@
-# 圈出台灣｜Circle Taiwan v1.1.3
+# 圈出台灣｜Circle Taiwan v2.0.0
 
 台灣本島網頁地理圈選遊戲。
 

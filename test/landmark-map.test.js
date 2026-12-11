@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { compressedBytes, SoloAssets } from '../public/solo-assets.js';
 import { GameMap } from '../public/map.js';
+import { INK } from '../public/theme.js';
 
 const rectangle = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
 const countyA = [[rectangle(0, 0, 10, 10), rectangle(3, 3, 4, 4)]], countyB = [[rectangle(10, 0, 20, 10)]];
@@ -108,12 +109,12 @@ test('範圍背景：保留洞邊界、重用背景，切換難度樣式／縣�
   });
   map.paintBase();
   assert.deepEqual(context.strokes.at(-1), [['M', 0, 0], ['M', 3, 3]], 'Scope outline includes the county hole');
-  const subtle = [['#87978c', 1.1], ['#738477', 1], ['#667a6b', 1.6]];
+  const subtle = [[INK.internalHard, 1.1], [INK.coast, 1], [INK.scopeHard, 1.6]];
   assert.deepEqual(context.styles.slice(-3), subtle, 'Hard keeps the original boundary styles');
   const beforeDifficulty = context.fills;
   map.cluesVisible = true; map.paintBase();
   assert.equal(context.fills, beforeDifficulty + 1, 'Easy invalidates the cached background');
-  assert.deepEqual(context.styles.slice(-3), [['#4e6155', 1.4], ['#738477', 1], ['#384c40', 1.8]], 'Easy emphasizes internal boundaries and the thicker scope outline');
+  assert.deepEqual(context.styles.slice(-3), [[INK.internalEasy, 1.4], [INK.coast, 1], [INK.scopeEasy, 1.8]], 'Easy emphasizes internal boundaries and the thicker scope outline');
   map.cluesVisible = false; map.paintBase();
   assert.equal(context.fills, beforeDifficulty + 2, 'Hard invalidates the cached Easy background');
   assert.deepEqual(context.styles.slice(-3), subtle, 'Switching back to Hard restores the original styles');
