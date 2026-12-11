@@ -23,6 +23,7 @@
 - [landmarks-selection.json](landmarks-selection.json)：題包。`landmarks` 是逐筆核對題名與代表點的精選題（官方紀錄 ID、顯示名稱、定位對象、審查日期），`packs` 列出各題包的景點 ID：`popular`（熱門 100，必須剛好 100 題）、`trip`（畢旅回憶）、`night`（夜市）、`oldstreet`（老街）、`rail`（鐵道車站）、`spring`（溫泉）。題包可引用精選題、全部題庫或補充點。
 - [landmarks-pool.json](landmarks-pool.json)：全部題庫收錄的官方紀錄與整理後的顯示名稱，順序就是縣市精選的補題順序。審查以中文維基百科條目是否存在與條目長度分級，再逐縣人工撈回漏掉的知名地點；冷門點、行政設施、遊客中心、同一地點的重複紀錄，以及自行車道、公路、高爾夫球場等不是定點的紀錄不收。
 - [landmarks-supplement.json](landmarks-supplement.json)：上述 Wikidata／OpenStreetMap 補充點。
+- [spotlight.json](spotlight.json)：首頁「隨機帶你逛台灣」的 81 張字卡。每句依上述官方快照的景點說明（`Description`）節錄改寫，只寫原文提到的事實，不用照片；景點名稱、縣市與代表點在建置時取自 landmarks.json，不另存座標。
 
 ```json
 {

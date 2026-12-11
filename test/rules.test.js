@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CHALLENGE_SECONDS, COUNTS, RULES_VERSION, TIMES, SURVIVAL, countAllowed, displayName, extentForSettings, hintAvailable, isMiss, questionPool, standings, validateSettings } from '../shared/rules.js';
+import { CHALLENGE_SECONDS, COUNTS, RULES_VERSION, TIMES, SURVIVAL, countAllowed, displayName, extentForSettings, isMiss, questionPool, standings, validateSettings } from '../shared/rules.js';
 import { multiplayerRulesText, roundScoreText } from '../public/share.js';
 
 const roster = count => Array.from({ length: count }, (_, i) => ({ id: String(i) }));
@@ -152,10 +152,11 @@ test('逐題文字支援動態點數，保留缺件與作廢回饋', () => {
   assert.match(multiplayerRulesText('circle-taiwan-0.5'), /總時間排序/);
 });
 
-test('單人可選 3 題快速局；多人各挑戰預設秒數都在可選時間內', () => {
+test('單人最少 5 題；多人保留 1 與 3 題；多人各挑戰預設秒數都在可選時間內', () => {
   const regions = [{ id: '10004', level: 'county', bounds: [1, 2, 3, 4] }];
-  assert.deepEqual(COUNTS.single, [3, 5, 10]);
-  assert.equal(validateSettings({ challenge: 'county', count: 3 }, 'single', regions).count, 3);
+  assert.deepEqual(COUNTS.single, [5, 10]); assert.deepEqual(COUNTS.multi, [1, 3, 5, 10]);
+  assert.throws(() => validateSettings({ challenge: 'county', count: 3 }, 'single', regions));
+  assert.equal(validateSettings({ challenge: 'county', count: 3 }, 'multi', regions).count, 3);
   assert.throws(() => validateSettings({ challenge: 'county', count: 4 }, 'single', regions));
   assert.deepEqual(CHALLENGE_SECONDS, { county: 20, town: 30, village: 30, landmark: 30 });
   for (const seconds of Object.values(CHALLENGE_SECONDS)) assert.ok(TIMES.includes(seconds));
@@ -188,13 +189,6 @@ test('生存模式只給單人：任何挑戰都可選，失誤包含跳過、50
   assert.equal(isMiss({ status: 'valid', score: 10, landmark: { hit: true } }, 'landmark'), false);
   assert.equal(isMiss({ status: 'valid', score: 0, landmark: { hit: false } }, 'landmark'), true);
   assert.equal(isMiss(null, 'county'), true);
-});
-
-test('提示只在單人全島的鄉鎮與景點題出現', () => {
-  assert.equal(hintAvailable({ challenge: 'landmark', scope: 'mainland' }, 'single'), true);
-  assert.equal(hintAvailable({ challenge: 'town', scope: 'mainland' }, 'single'), true);
-  for (const [settings, mode] of [[{ challenge: 'landmark', scope: 'county' }, 'single'], [{ challenge: 'county', scope: 'mainland' }, 'single'],
-    [{ challenge: 'village', scope: 'town' }, 'single'], [{ challenge: 'landmark', scope: 'mainland' }, 'multi']]) assert.equal(hintAvailable(settings, mode), false);
 });
 
 test('快手加成：房間選項才生效，50 分以上最早送出者多 1 點，同時送出並列', () => {

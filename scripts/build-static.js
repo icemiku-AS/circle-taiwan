@@ -10,7 +10,7 @@ import { tileLevels } from '../public/clue-tiles.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-export const staticAssets = m => [m.catalog, ...Object.values(m.answerPacks), m.clues.terrainAsset, m.clues.overviewTerrain, ...m.clues.chunks,
+export const staticAssets = m => [m.catalog, m.spotlight, ...Object.values(m.answerPacks), m.clues.terrainAsset, m.clues.overviewTerrain, ...m.clues.chunks,
   ...tileLevels(m.clues.tiles).flatMap(l => l.tiles)].filter(Boolean);
 export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multiplayerUrl = null } = {}) {
   out = resolve(out); mkdirSync(out, { recursive: true });
@@ -28,7 +28,7 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
   const landmarkBytes = readFileSync(join(root, 'data/landmarks.json'));
   const landmarkManifest = JSON.parse(readFileSync(join(root, 'data/landmarks-manifest.json')));
   if (sha(landmarkBytes) !== landmarkManifest.outputSha256) throw new Error('景點題庫雜湊不符');
-  const fingerprint = sha(Buffer.concat(['data/manifest.json', 'data/landmarks-manifest.json', 'data/basemap-manifest.json', 'scripts/build-static.js', 'server/catalog.js'].map(f => readFileSync(join(root, f))).concat(landmarkBytes, displayBytes, Buffer.from(engineVersion + runtimeVersion))));
+  const fingerprint = sha(Buffer.concat(['data/manifest.json', 'data/landmarks-manifest.json', 'data/basemap-manifest.json', 'data/spotlight.json', 'scripts/build-static.js', 'server/catalog.js'].map(f => readFileSync(join(root, f))).concat(landmarkBytes, displayBytes, Buffer.from(engineVersion + runtimeVersion))));
   const currentFile = join(out, 'assets', 'current.json');
   let manifest = existsSync(currentFile) ? JSON.parse(readFileSync(currentFile, 'utf8')) : null;
   if (catalog || basemap || manifest?.fingerprint !== fingerprint) {
@@ -48,6 +48,14 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
       const r = catalog.byId.get(meta.id);
       groups.get(key).push(r.kind === 'landmark' ? { id: r.id, kind: 'landmark', point: r.point } : { id: r.id, geometry: r.geometry, neutral: r.neutral }); regionPacks[r.id] = key;
     }
+    // Home postcards: hand-written intros joined with the reviewed landmark name, county and point at build time.
+    const spotlightSource = JSON.parse(readFileSync(join(root, 'data/spotlight.json'), 'utf8'));
+    const countyNames = new Map(publicData.regions.filter(r => r.level === 'county').map(r => [r.id, r.name]));
+    const spotlight = spotlightSource.items.map(item => {
+      const r = catalog.byId.get(item.id);
+      if (r?.kind !== 'landmark' || !countyNames.has(r.county) || !spotlightSource.countyEn[r.county]) throw new Error('首頁景點卡對不到題庫：' + item.id);
+      return { name: r.name, county: countyNames.get(r.county), countyEn: spotlightSource.countyEn[r.county], town: item.town, text: item.text, point: r.point };
+    });
     const answerPacks = Object.fromEntries([...groups].map(([key, values]) => [key, pack(`${key}.json.gz`, values)]));
     const vectorGroups = new Map();
     for (const f of basemap.features) {
@@ -89,7 +97,7 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
     }) });
     const tiles = display && { ...display, levels: display.levels.map(displayLevel), ...(display.terrain ? { terrain: { ...display.terrain, levels: display.terrain.levels.map(displayLevel) } } : {}) };
     manifest = { schema: 1, fingerprint, engineVersion, runtimeVersion, rulesVersion: publicData.rulesVersion, dataVersion: publicData.manifest.version,
-      catalog: pack('catalog.json.gz', publicData), answerPacks, regionPacks,
+      catalog: pack('catalog.json.gz', publicData), spotlight: pack('spotlight.json.gz', spotlight), answerPacks, regionPacks,
       clues: { ...basemap.manifest, overviewTerrain, terrainAsset: { name: 'terrain.bin.gz', url: `/assets/blobs/${terrainDigest}.bin`, sha256: terrainDigest, bytes: basemap.terrain.length, decodedBytes: basemap.manifest.terrain ? basemap.manifest.terrain.width * basemap.manifest.terrain.height * 2 : 0 }, chunks, ...(tiles ? { tiles } : {}) } };
     writeFileSync(join(target, 'manifest.json'), JSON.stringify(manifest));
     writeFileSync(currentFile, JSON.stringify(manifest));
@@ -114,7 +122,7 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
   for (const file of readdirSync(join(out, 'vendor'))) copyFileSync(join(out, 'vendor', file), join(runtime, 'vendor', file));
   copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE')); copyFileSync(join(root, 'LICENSE'), join(out, 'license.txt'));
   writeFileSync(join(out, 'data-notes.html'), `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><meta name="robots" content="noindex,nofollow"><title>資料來源與授權｜圈出台灣</title><link rel="stylesheet" href="/style.css"></head><body><main class="page-shell data-notes"><a href="/">返回首頁</a><h1>資料來源與授權</h1>
-<ul><li>景點：交通部觀光署 <a href="https://data.gov.tw/dataset/7777">觀光資訊資料庫</a>（2026-12-11 快照）；官方資料缺漏或代表點落海的少數景點取自 <a href="https://www.wikidata.org/">Wikidata</a>（CC0）與 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL 1.0）。</li><li>行政邊界：<a href="https://maps.nlsc.gov.tw/pro/download.jsp">內政部國土測繪中心</a>；地形：內政部 <a href="https://data.gov.tw/dataset/176927">2025 年版數值地形模型</a>。上述政府資料依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>提供。</li><li>道路與河川：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>／<a href="https://download.geofabrik.de/asia/taiwan.html">Geofabrik</a>（2026-10-17 快照），依 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 使用。</li><li>遊戲程式：<a href="https://github.com/icemiku-AS/circle-taiwan">GitHub 原始碼</a>，採 <a href="/license.txt">AGPL 3.0</a>。</li><li>靈感來自 <a href="https://kskdazegames.com/games/kenkyo" target="_blank" rel="noreferrer">KSKだぜGAMES《県境王》</a>，感謝原作。</li></ul>
+<ul><li>景點：交通部觀光署 <a href="https://data.gov.tw/dataset/7777">觀光資訊資料庫</a>（2026-12-11 快照），首頁景點字卡依同一快照的景點說明節錄改寫；官方資料缺漏或代表點落海的少數景點取自 <a href="https://www.wikidata.org/">Wikidata</a>（CC0）與 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL 1.0）。</li><li>行政邊界：<a href="https://maps.nlsc.gov.tw/pro/download.jsp">內政部國土測繪中心</a>；地形：內政部 <a href="https://data.gov.tw/dataset/176927">2025 年版數值地形模型</a>。上述政府資料依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>提供。</li><li>道路與河川：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>／<a href="https://download.geofabrik.de/asia/taiwan.html">Geofabrik</a>（2026-10-17 快照），依 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 使用。</li><li>遊戲程式：<a href="https://github.com/icemiku-AS/circle-taiwan">GitHub 原始碼</a>，採 <a href="/license.txt">AGPL 3.0</a>。</li><li>靈感來自 <a href="https://kskdazegames.com/games/kenkyo" target="_blank" rel="noreferrer">KSKだぜGAMES《県境王》</a>，感謝原作。</li></ul>
 </main></body></html>`);
   writeFileSync(join(out, 'environment.json'), JSON.stringify({ multiplayer: multiplayerUrl ? 'available' : 'coming', url: multiplayerUrl }));
   const revalidate = ['/', '/environment.json', '/assets/current.json', '/shared/rules.js', '/shared/scoring.js', ...readdirSync(join(root, 'public')).filter(f => /\.(js|html|css|svg|ico|png)$/.test(f)).map(f => '/' + f)];

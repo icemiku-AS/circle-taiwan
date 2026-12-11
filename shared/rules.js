@@ -1,6 +1,6 @@
 export const RULES_VERSION = 'circle-taiwan-1.0';
 export const TIMES = [10, 20, 30, 45, 60];
-export const COUNTS = { single: [3, 5, 10], multi: [1, 3, 5, 10] };
+export const COUNTS = { single: [5, 10], multi: [1, 3, 5, 10] };
 // Multiplayer default per challenge: finer regions and landmarks need more time to find.
 export const CHALLENGE_SECONDS = { county: 20, town: 30, village: 30, landmark: 30 };
 // Single-player round-the-island run: every county once, timed in total.
@@ -13,9 +13,6 @@ export const countAllowed = (count, mode, challenge) => COUNTS[mode]?.includes(c
 // A miss: a landmark circle that does not contain the point, or a region at 50% or less; skips count too.
 export const isMiss = (result, challenge) => !result || !['valid', 'ok'].includes(result.status) ||
   (challenge === 'landmark' ? !result.landmark?.hit : !(result.score > 50));
-// The hint frames the target's county; it exists only where the county is not already the answer or the scope.
-export const HINT_FACTOR = 0.8;
-export const hintAvailable = (settings, mode) => mode === 'single' && ['town', 'landmark'].includes(settings.challenge) && settings.scope === 'mainland';
 // Reviewed landmark packs: the headline 100, the school-trip set and whole-island themes. County games use each county's top 20.
 export const LANDMARK_PACKS = ['popular', 'trip', 'night', 'oldstreet', 'rail', 'spring'];
 export const POOLS = [...LANDMARK_PACKS, 'all'];

@@ -66,6 +66,8 @@ export class SoloAssets {
     finally { signal?.removeEventListener('abort', abort); }
   }
   async catalog() { return compressedJSON(this.manifest.catalog); }
+  // Home postcards; older manifests have none, and the home simply shows no strip.
+  async spotlight() { return this.manifest.spotlight ? compressedJSON(this.manifest.spotlight) : []; }
   async boundaryPack(key) {
     if (!this.boundaryPacks.has(key)) {
       const asset = this.manifest.answerPacks[key];

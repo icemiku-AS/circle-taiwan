@@ -1,4 +1,4 @@
-import { validateSettings, questionPool, extentForSettings, standings, displayName, roundScore, SURVIVAL, SURVIVAL_LIVES, isMiss, HINT_FACTOR, hintAvailable } from '../shared/rules.js';
+import { validateSettings, questionPool, extentForSettings, standings, displayName, SURVIVAL, SURVIVAL_LIVES, isMiss } from '../shared/rules.js';
 import { validatePoints } from '../shared/scoring.js';
 
 let sequence = 0;
@@ -54,12 +54,6 @@ export class SoloGame {
   get extent() { return extentForSettings(this.record.settings, this.data.regions, this.data.bounds); }
   get survival() { return this.record.settings.count === SURVIVAL; }
   get misses() { return this.record.rounds.filter(q => q.result && isMiss(q.result, this.record.settings.challenge)).length; }
-  get hintable() { return hintAvailable(this.record.settings, 'single'); }
-  // The hint frames the target's county for the rest of the question; the score is multiplied by HINT_FACTOR.
-  hint(questionId) {
-    if (!this.active || !this.hintable || this.record.phase !== 'answering' || this.current.id !== questionId || this.current.hint) return;
-    this.current.hint = true; this.publish();
-  }
   publish() { if (this.active) this.onChange(this.view()); }
   draft(points, closed = true) {
     if (!this.active || this.record.phase !== 'answering') return;
@@ -81,7 +75,7 @@ export class SoloGame {
         this.record.phase = 'answering'; q.submittedAt = null; q.skipped = false;
         this.onMessage('請圈出一個範圍，或跳過本題');
       } else {
-        q.result = { score: result.score, status: result.status, elapsed: result.elapsed, breakdown: result.breakdown, ...(result.landmark ? { landmark: result.landmark } : {}), ...(result.hint ? { hint: true } : {}) };
+        q.result = { score: result.score, status: result.status, elapsed: result.elapsed, breakdown: result.breakdown, ...(result.landmark ? { landmark: result.landmark } : {}) };
         this.reviews.set(q.id, review); this.record.phase = 'reveal-scores';
       }
     } catch (error) {
@@ -115,7 +109,6 @@ export class SoloGame {
     const { answer, ...summary } = value.result;
     const result = { ...summary, elapsed: Math.max(0, q.submittedAt - q.start) };
     if (q.skipped) { result.status = 'skipped'; result.score = 0; }
-    else if (q.hint && result.status === 'valid') { result.score = roundScore(result.score * HINT_FACTOR); result.hint = true; }
     const region = this.byId.get(q.regionId);
     return { name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel,
       points: q.points, target: value.target, neutral: value.neutral, neutralNames: region.neutralNames || [], results: { solo: result },
@@ -128,12 +121,12 @@ export class SoloGame {
   }
   view() {
     const r = this.record, q = this.current, revealed = r.phase === 'reveal-scores';
-    const player = { id: 'solo', name: r.nickname, color: '#22397a', loaded: true, online: true, left: false, spectator: false };
-    const region = this.byId.get(q.regionId), hintBounds = q.hint ? this.byId.get(region.county)?.bounds || null : null;
+    const player = { id: 'solo', name: r.nickname, color: '#4a6b5a', loaded: true, online: true, left: false, spectator: false };
+    const region = this.byId.get(q.regionId);
     return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player],
       serverNow: this.now(), error: '計分失敗，圈選已保留。請重試或重畫。', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
-      question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel,
-        number: r.index + 1, count: this.survival ? null : r.questions.length, start: q.start, deadline: null, hintable: this.hintable, hint: Boolean(q.hint), hintBounds,
+      question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, county: region.county,
+        number: r.index + 1, count: this.survival ? null : r.questions.length, start: q.start, deadline: null,
         points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null },
       history: r.phase === 'results' ? r.rounds.map(q => { const region = this.byId.get(q.regionId); return {
         id: q.id, regionId: q.regionId, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, results: { solo: q.result } }; }) : null,

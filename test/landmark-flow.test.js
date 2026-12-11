@@ -209,6 +209,14 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
     assert.deepEqual(r.point, catalog.byId.get(r.id).point);
   }
   assert.equal(counties.length, 19); assert.ok(counties.every(r => r.geometry && !r.point));
+  // Home postcards reuse the reviewed name, county and point; only the short intro and town are their own.
+  const spots = await unpack(manifest.spotlight), source = JSON.parse(await readFile('data/spotlight.json', 'utf8'));
+  assert.equal(spots.length, source.items.length); assert.ok(spots.length >= 60);
+  for (const [i, spot] of spots.entries()) {
+    const r = catalog.byId.get(source.items[i].id);
+    assert.deepEqual(Object.keys(spot).sort(), ['county', 'countyEn', 'name', 'point', 'text', 'town']);
+    assert.equal(spot.name, r.name); assert.deepEqual(spot.point, r.point); assert.ok(spot.town && spot.text.length <= 40);
+  }
   assert.ok(manifest.dataVersion.endsWith(catalog.manifest.landmarkVersion));
   const worker = await readFile(join(out, 'server.js'), 'utf8');
   assert.doesNotMatch(worker, /prepareLandmarkScorer|polygon-clipping|polyclip-ts|landmarkScoreForArea|AttractionID|lm-taipei-101/);
@@ -233,18 +241,14 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   assert.equal(release.sourceArchiveSha256, undefined);
 });
 
-test('單人生存：第三次失誤就結算，題數不顯示上限；提示畫出縣市框且分數 ×0.8', async () => {
+test('單人生存：第三次失誤就結算，題數不顯示上限；分數不打折、也沒有提示', async () => {
   const { game, tick } = solo({ challenge: 'landmark', pool: 'popular', count: SURVIVAL });
   assert.equal(game.record.questions.length, 50); assert.equal(game.view().question.count, null); assert.equal(game.view().lives, 3);
-  // Question 1: hit with the hint; question 2: hit; questions 3 to 5: misses (one skipped).
+  // Questions 1 and 2: hits at full score; questions 3 to 5: misses (one skipped).
   let q = game.current, point = catalog.byId.get(q.regionId).point;
-  assert.equal(game.view().question.hintable, true); assert.equal(game.view().question.hintBounds, null);
-  game.hint(q.id);
-  const county = catalog.byId.get(catalog.byId.get(q.regionId).county);
-  assert.deepEqual(game.view().question.hintBounds, county.bounds);
+  assert.equal(game.hint, undefined); assert.equal('hintable' in game.view().question, false);
   game.draft(square(point)); tick(); await game.submit(q.id);
-  const plain = prepareLandmarkScorer(point)(square(point)).score;
-  assert.equal(game.current.result.score, Math.round(plain * 0.8 * 100) / 100); assert.equal(game.current.result.hint, true);
+  assert.equal(game.current.result.score, prepareLandmarkScorer(point)(square(point)).score);
   game.next(q.id);
   q = game.current; point = catalog.byId.get(q.regionId).point; game.draft(square(point)); await game.submit(q.id);
   assert.equal(game.current.result.hint, undefined); game.next(q.id);
@@ -257,6 +261,4 @@ test('單人生存：第三次失誤就結算，題數不顯示上限；提示�
   }
   assert.equal(game.record.phase, 'results'); assert.equal(game.view().history.length, 5);
   assert.deepEqual(game.view().history.map(h => h.regionId), game.record.questions.slice(0, 5));
-  const regions = solo({ challenge: 'county', count: 5 }).game;
-  assert.equal(regions.view().question.hintable, false); regions.hint(regions.current.id); assert.equal(regions.view().question.hint, false);
 });

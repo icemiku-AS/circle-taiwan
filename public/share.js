@@ -5,7 +5,7 @@ import { stampVerdict, stampDate, stampTilt } from './passport.js';
 
 const SERIF = '"Noto Serif TC", "Songti TC", "PMingLiU", serif', SANS = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 const CREDIT = landmark => `${landmark ? '景點：交通部觀光署、Wikidata、© OpenStreetMap 貢獻者；' : ''}行政邊界：內政部國土測繪中心／政府資料開放授權條款第 1 版 · circle.hiyaowl.com`;
-export const STAMP_COLORS = { perfect: INK.red, great: INK.red, hit: INK.red, near: INK.red, miss: INK.navy, skip: INK.muted, none: INK.muted, void: INK.muted };
+export const STAMP_COLORS = { perfect: INK.red, great: INK.red, hit: INK.red, near: INK.red, miss: INK.accent, skip: INK.muted, none: INK.muted, void: INK.muted };
 
 // A round rubber stamp: verdict on top, score underneath, tilted the same way as on screen.
 export function drawStamp(c, x, y, radius, verdict, line, tilt = -8, color = INK.red) {
@@ -22,7 +22,7 @@ export function drawStamp(c, x, y, radius, verdict, line, tilt = -8, color = INK
 function airmailBorder(c, width, height, band = 14) {
   c.save(); c.beginPath(); c.rect(0, 0, width, height); c.rect(band, band, width - band * 2, height - band * 2); c.clip('evenodd');
   for (let k = 0, i = -height; i < width + height; k++, i += 56) {
-    c.fillStyle = k % 2 ? INK.navy : INK.red;
+    c.fillStyle = k % 2 ? INK.accent : INK.red;
     c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 28, 0); c.lineTo(i + 28 - height, height); c.lineTo(i - height, height); c.closePath(); c.fill();
   }
   c.restore();
@@ -34,7 +34,7 @@ function postageStamp(c, data, x, y, width, height) {
   c.fillStyle = INK.paper;
   for (let i = 0; i <= width + 16; i += 16) { for (const yy of [y - 8, y + height + 8]) { c.beginPath(); c.arc(x - 8 + i, yy, 4.5, 0, Math.PI * 2); c.fill(); } }
   for (let i = 0; i <= height + 16; i += 16) { for (const xx of [x - 8, x + width + 8]) { c.beginPath(); c.arc(xx, y - 8 + i, 4.5, 0, Math.PI * 2); c.fill(); } }
-  c.fillStyle = INK.navy; c.fillRect(x, y, width, height);
+  c.fillStyle = INK.accent; c.fillRect(x, y, width, height);
   const b = data.bounds, s = Math.min((width - 40) / (b[2] - b[0]), (height - 64) / (b[3] - b[1]));
   c.save(); c.translate(x + width / 2, y + (height - 26) / 2 + 4); c.scale(s, -s); c.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
   drawPath(c, data.land); c.fillStyle = INK.card; c.fill('nonzero'); c.restore();
@@ -152,12 +152,12 @@ export function scoreImage(data, state, scope = {}, date = new Date()) {
   airmailBorder(c, canvas.width, canvas.height);
   c.fillStyle = INK.card; c.fillRect(26, 26, canvas.width - 52, canvas.height - 52);
   postageStamp(c, data, 1000, 56, 132, 168);
-  drawStamp(c, 952, 236, 74, stampDate(date), '圈出台灣', -14, INK.navy);
+  drawStamp(c, 952, 236, 74, stampDate(date), '圈出台灣', -14, INK.accent);
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  c.fillStyle = INK.navy; c.font = `900 50px ${SERIF}`; c.fillText('圈出台灣', 60, 96);
+  c.fillStyle = INK.accent; c.font = `900 50px ${SERIF}`; c.fillText('圈出台灣', 60, 96);
   c.fillStyle = INK.muted; c.font = `24px ${SANS}`; c.fillText('旅行明信片', 280, 94);
   c.fillStyle = INK.ink; c.font = `23px ${SANS}`; c.fillText(challengeScope(data, state.settings), 60, 142, 820);
-  c.fillText(`${mine.name}・${state.settings.difficulty === 'easy' ? '初階' : '高階'}・不限時・${state.history.length} 題`, 60, 178, 820);
+  c.fillText(`${mine.name}${state.settings.difficulty === 'hard' ? '・高手模式' : ''}・不限時・${state.history.length} 題`, 60, 178, 820);
   if (landmark) { c.font = `700 32px ${SANS}`; c.fillText(landmarkSummary(state.history, state.you), 60, 228, 820); }
   c.fillStyle = INK.red; c.font = `900 40px ${SERIF}`; c.fillText(`${landmark ? '平均得分' : '平均吻合度'} ${scoreText(mine.score, challenge)}`, 60, header - 62, 820);
   c.fillStyle = INK.muted; c.font = `20px ${SANS}`;
@@ -203,9 +203,9 @@ export function multiplayerScoreImage(data, state) {
   canvas.width = 1200;
   canvas.height = 280 + players.length * 64 + blocks.reduce((height, block) => height + 60 + block.headerHeight + block.rows.reduce((sum, row) => sum + row.height, 0), 0) + 65;
   c.fillStyle = INK.paper; c.fillRect(0, 0, canvas.width, canvas.height);
-  c.fillStyle = INK.navy; c.font = `900 40px ${SERIF}`; c.fillText('圈出台灣｜多人結算', 40, 65);
+  c.fillStyle = INK.accent; c.font = `900 40px ${SERIF}`; c.fillText('圈出台灣｜多人結算', 40, 65);
   c.fillStyle = INK.ink; c.font = `23px ${SANS}`; c.fillText(challengeScope(data, state.settings), 40, 108, 1120);
-  c.fillText(`${state.settings.difficulty === 'easy' ? '初階' : '高階'} · ${state.history.length} 題 · 每題 ${state.settings.seconds} 秒 · ${players.length} 人`, 40, 146);
+  c.fillText(`${state.settings.difficulty === 'hard' ? '高手模式 · ' : ''}${state.history.length} 題 · 每題 ${state.settings.seconds} 秒 · ${players.length} 人`, 40, 146);
   if (players.every(p => p.rank == null)) { c.fillStyle = INK.gap; c.font = `19px ${SANS}`; c.fillText('本局無有效成績', 40, 185); }
   c.fillStyle = INK.muted; c.font = `20px ${SANS}`;
   ['名次', '玩家', '總積分', landmark ? '平均得分' : '平均吻合度', '總時間'].forEach((text, i) => c.fillText(text, [40, 128, 640, 815, 1005][i], 220));
@@ -220,7 +220,7 @@ export function multiplayerScoreImage(data, state) {
     c.strokeStyle = INK.rule; c.beginPath(); c.moveTo(40, y + 20); c.lineTo(1160, y + 20); c.stroke(); y += 64;
   });
   blocks.forEach((block, index) => {
-    y += 30; c.fillStyle = INK.navy; c.font = `900 26px ${SERIF}`;
+    y += 30; c.fillStyle = INK.accent; c.font = `900 26px ${SERIF}`;
     c.fillText(`逐題成績${groups > 1 ? `（${index * 4 + 1}–${index * 4 + block.entries.length} 位玩家）` : ''}`, 40, y); y += 30;
     c.font = `20px ${SANS}`;
     block.names.forEach((lines, column) => { c.fillStyle = block.entries[column].color; lines.forEach((line, i) => c.fillText(line, 320 + column * cellWidth, y + 24 + i * lineHeight)); });
