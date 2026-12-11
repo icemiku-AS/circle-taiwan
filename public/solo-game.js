@@ -126,7 +126,7 @@ export class SoloGame {
     return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player],
       serverNow: this.now(), error: '計分失敗，圈選已保留。請重試或重畫。', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
       question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, county: region.county,
-        number: r.index + 1, count: this.survival ? null : r.questions.length, start: q.start, deadline: null,
+        number: r.index + 1, count: this.survival ? null : r.questions.length, left: r.questions.length - r.rounds.length, start: q.start, deadline: null,
         points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null },
       history: r.phase === 'results' ? r.rounds.map(q => { const region = this.byId.get(q.regionId); return {
         id: q.id, regionId: q.regionId, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, results: { solo: q.result } }; }) : null,

@@ -31,20 +31,52 @@ const NIGHT_PLAYERS = { '#D55E00': '#FF8A4C', '#0072B2': '#5AB8FF', '#CC79A7': '
 export const tone = color => (INK.theme === 'night' && typeof color === 'string' && NIGHT_PLAYERS[color.toUpperCase()]) || color;
 
 // The terrain clue is a light hillshade baked into images. At night it is remapped to dark teal by brightness, which keeps the
-// light-and-shadow contrast of the relief; nothing else about the clue changes. Results are cached per source image.
-const nightTerrain = new WeakMap();
-export function themedTerrain(source) {
-  if (INK.theme !== 'night' || !source?.width || !globalThis.document) return source;
-  let canvas = nightTerrain.get(source);
-  if (canvas) return canvas;
-  canvas = document.createElement('canvas'); canvas.width = source.width; canvas.height = source.height;
+// light-and-shadow contrast of the relief; nothing else about the clue changes. Results are cached per source image, so a
+// night copy lives exactly as long as the tile it came from, inside the tile cache's own limit.
+const nightTerrain = new WeakMap(), pendingTiles = [];
+let terrainReady = null, converting = false, shade = null;
+function recolour(source) {
+  const canvas = document.createElement('canvas'); canvas.width = source.width; canvas.height = source.height;
   const c = canvas.getContext('2d', { willReadFrequently: true }); c.drawImage(source, 0, 0);
-  const image = c.getImageData(0, 0, canvas.width, canvas.height), d = image.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (!d[i + 3]) continue;
-    const t = Math.max(0, Math.min(1, ((d[i] + d[i + 1] + d[i + 2]) / 3 - 150) / 90));
-    d[i] = 4 + t * 24; d[i + 1] = 18 + t * 58; d[i + 2] = 24 + t * 60;
+  const image = c.getImageData(0, 0, canvas.width, canvas.height), pixels = new Uint32Array(image.data.buffer);
+  if (!shade) {
+    // One packed RGB per brightness sum (r+g+b, 0..765); pixels are little-endian RGBA.
+    shade = new Uint32Array(766);
+    for (let sum = 0; sum < 766; sum++) {
+      const t = Math.max(0, Math.min(1, (sum / 3 - 150) / 90));
+      shade[sum] = Math.round(4 + t * 24) | Math.round(18 + t * 58) << 8 | Math.round(24 + t * 60) << 16;
+    }
   }
-  c.putImageData(image, 0, 0); nightTerrain.set(source, canvas);
+  for (let i = 0; i < pixels.length; i++) {
+    const v = pixels[i], alpha = v >>> 24;
+    if (alpha) pixels[i] = (shade[(v & 255) + (v >>> 8 & 255) + (v >>> 16 & 255)] | alpha << 24) >>> 0;
+  }
+  c.putImageData(image, 0, 0);
   return canvas;
 }
+// The overview is the fallback under every tile, so it is converted at once.
+export function themedTerrain(source) {
+  if (INK.theme !== 'night' || !source?.width || !globalThis.document) return source;
+  if (!nightTerrain.has(source)) nightTerrain.set(source, recolour(source));
+  return nightTerrain.get(source);
+}
+// Detail tiles are converted a few at a time between frames; until a tile is ready the map shows the overview there.
+export function themedTile(source) {
+  if (INK.theme !== 'night' || !source?.width || !globalThis.document) return source;
+  const ready = nightTerrain.get(source);
+  if (ready) return ready;
+  if (!pendingTiles.includes(source)) pendingTiles.push(source);
+  if (!converting) { converting = true; setTimeout(convertTiles, 0); }
+  return null;
+}
+function convertTiles() {
+  const start = performance.now();
+  while (pendingTiles.length && performance.now() - start < 8) {
+    const source = pendingTiles.shift();
+    if (source.width && INK.theme === 'night' && !nightTerrain.has(source)) nightTerrain.set(source, recolour(source));
+  }
+  if (pendingTiles.length) { setTimeout(convertTiles, 0); return; }
+  converting = false; terrainReady?.();
+}
+// The map registers here to repaint once converted tiles are available.
+export function onTerrainReady(listener) { terrainReady = listener; }

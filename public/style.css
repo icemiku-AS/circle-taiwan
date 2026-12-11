@@ -5,7 +5,7 @@
   --accent: #4a6b5a; --accent-deep: #34503f; --accent-soft: #e4ebe5; --red: #c23a2e; --red-deep: #9e2a20; --red-soft: #f7e3de; --gold: #d9bf86;
   --card: #fffdf7; --paper-light: #fffaf0; --shadow: #2a2620; --hairline: #c9a96a; --grain: #7a5a2a; --gloss: #ffffff80; --backdrop: #34503f66;
   --land: #fffaf0; --atlas-sea: #f6eedd; --pin-rim: #fffaf0; --on-red: #fff; --heart-on: #ffd9d4; --ink-soft: #3b352c; --faint: #a89670;
-  --track: #d8d0bf; --track-soft: #ece2cc; --slot: #c9b993; --gold-deep: #c9a24a;
+  --track: #d8d0bf; --track-soft: #ece2cc; --slot: #c9b993; --gold-deep: #c9a24a; --sun: #8a6a1f;
   --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --mono: "Cascadia Mono", Consolas, monospace;
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -18,7 +18,7 @@
   --accent: #2fd2b0; --accent-deep: #8ff0db; --accent-soft: #10393d; --red: #ff7a59; --red-deep: #ff9b80; --red-soft: #3b2420; --gold: #ffd27a;
   --card: #0f2c37; --paper-light: #0c2e3c; --shadow: #000000; --hairline: #2fd2b0; --grain: #2fd2b0; --gloss: #ffffff12; --backdrop: #000000a6;
   --land: #10333a; --atlas-sea: #041018; --pin-rim: #08202b; --on-red: #08202b; --heart-on: #7a2412; --ink-soft: #cfe6e0; --faint: #6f9690;
-  --track: #24505a; --track-soft: #173c45; --slot: #2e6a66; --gold-deep: #ffd27a;
+  --track: #24505a; --track-soft: #173c45; --slot: #2e6a66; --gold-deep: #ffd27a; --sun: #ffd27a;
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--paper-light) 75%, transparent), transparent 36rem), repeating-linear-gradient(115deg, color-mix(in srgb, var(--grain) 3%, transparent) 0 2px, transparent 2px 7px), var(--paper); }
@@ -61,18 +61,24 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 /* Day / 夜光島 switch: a small pill with a sun and a moon; the knob slides under the active one. */
 .theme-toggle { position: relative; display: inline-flex; align-items: center; gap: 0; flex: none; min-height: 36px; width: 68px; padding: 3px; border-radius: 999px; border-color: var(--line); background: var(--card); color: var(--muted); }
 .theme-toggle svg { position: relative; z-index: 1; width: 30px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.theme-toggle .theme-sun { color: var(--gold-deep); }
+.theme-toggle .theme-sun { color: var(--sun); }
 .theme-toggle .theme-moon { fill: currentColor; stroke: none; }
 .theme-knob { position: absolute; top: 3px; left: 3px; width: 30px; height: calc(100% - 6px); border-radius: 999px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .theme-toggle[aria-pressed="true"] { background: var(--card); border-color: var(--line); }
 .theme-toggle[aria-pressed="true"] .theme-knob { transform: translateX(32px); background: color-mix(in srgb, var(--gold) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), 0 0 12px color-mix(in srgb, var(--gold) 35%, transparent); }
 .theme-toggle[aria-pressed="true"] .theme-moon { color: var(--gold); }
 .theme-toggle[aria-pressed="true"] .theme-sun { color: var(--muted); }
-/* In the play rail the switch is one round button that shows the current theme. */
+/* In the play rail, and in the page header on narrow phones, the switch is one round button that shows the current theme. */
 .theme-toggle.is-compact { width: 36px; padding: 0; justify-content: center; }
 .theme-toggle.is-compact .theme-knob, .theme-toggle.is-compact .theme-moon, .theme-toggle.is-compact[aria-pressed="true"] .theme-sun { display: none; }
 .theme-toggle.is-compact[aria-pressed="true"] .theme-moon { display: block; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gold) 70%, transparent)); }
 .theme-toggle.is-compact svg { width: 20px; height: 20px; }
+@media (max-width: 400px) {
+  .status-cluster .theme-toggle { width: 36px; padding: 0; justify-content: center; }
+  .status-cluster .theme-toggle .theme-knob, .status-cluster .theme-toggle .theme-moon, .status-cluster .theme-toggle[aria-pressed="true"] .theme-sun { display: none; }
+  .status-cluster .theme-toggle[aria-pressed="true"] .theme-moon { display: block; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gold) 70%, transparent)); }
+  .status-cluster .theme-toggle svg { width: 20px; height: 20px; }
+}
 
 /* Home: the atlas (map sheet and postcards) on the left, the trip panel on the right. */
 .home-main { padding-block: 8px 12px; }
@@ -158,6 +164,13 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .chips.cols-1 { grid-template-columns: minmax(0, 1fr); }
 .chips.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chips.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 359px) {
+  .chips.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Keeps logo, name, mode switch and theme button on one row at 320 px. */
+  .brand { gap: 8px; }
+  .site-header .brand-copy strong { font-size: 17px; letter-spacing: .04em; }
+  .site-header .mode-switch button { padding-inline: 10px; }
+}
 .chip { min-width: 0; min-height: 40px; padding: 0 4px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .chip[aria-pressed="true"] { color: var(--surface); background: var(--accent); border-color: var(--accent); font-weight: 700; }
 .chip .hearts { margin-left: 5px; color: var(--red); letter-spacing: -1px; }
@@ -213,7 +226,8 @@ input, select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 11px; 
 .invite-row { justify-content: space-between; align-items: flex-start; }
 .invite-qr { display: grid; justify-items: center; gap: 4px; margin: 0; }
 .invite-qr svg { width: 132px; height: 132px; border-radius: 8px; background: #fff; shape-rendering: crispEdges; }
-.invite-qr path { fill: var(--ink); }
+/* Scanners need dark modules on white in either theme, so the code ignores the page colours. */
+.invite-qr path { fill: #2a2620; }
 .invite-qr figcaption { font-size: 12px; color: var(--muted); }
 .player { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .player .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
@@ -338,15 +352,20 @@ meter::-moz-meter-bar { background: var(--accent); }
 .score-card-value { font: 900 52px/1.15 var(--serif); color: var(--accent-deep); font-variant-numeric: tabular-nums; }
 .score-card-value small { font: 15px var(--mono); color: inherit; }
 .score-card p { margin: 0; font-size: 13px; }
+.survival-note { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--accent-deep); }
+.survival-note.is-lost { color: var(--red); }
 :root[data-theme="night"] .score-card-value { color: var(--gold); text-shadow: 0 0 18px color-mix(in srgb, var(--gold) 55%, transparent); }
 :root[data-theme="night"] .stamp, :root[data-theme="night"] .result-postmark { filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 45%, transparent)); }
 .score-card .hit-rate { margin: 0 0 4px; font-size: 13px; white-space: nowrap; color: var(--accent-deep); }
-.result-postmark { position: absolute; z-index: 1; top: 142px; right: 258px; width: 210px; color: color-mix(in srgb, var(--red) 85%, transparent); transform: rotate(-9deg); pointer-events: none; }
+/* The circle (46 px radius, its centre 53 px in from the right) only touches the stamp's perforated edge, clear of its text. */
+.result-postmark { position: absolute; z-index: 1; top: 124px; right: 285px; width: 210px; color: color-mix(in srgb, var(--red) 85%, transparent); transform: rotate(-9deg); pointer-events: none; }
 .result-postmark svg { display: block; width: 100%; overflow: visible; }
 .result-postmark .waves, .result-postmark circle { fill: none; stroke: currentColor; stroke-width: 2; }
 .result-postmark circle + circle { stroke-width: 1; }
 .result-postmark text { font: 900 17px var(--serif); letter-spacing: .1em; fill: currentColor; }
 .result-postmark .postmark-date { font: 600 12px var(--mono); letter-spacing: .04em; }
+/* On mid-width cards the buttons wrap under the waves, so only the round mark stays. */
+@media (min-width: 761px) and (max-width: 960px) { .result-postmark .waves { display: none; } }
 .postcard-address { grid-area: address; align-self: end; display: grid; gap: 12px; margin: 0; }
 .postcard-address div { display: flex; align-items: baseline; gap: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .postcard-address dt { flex: none; font-size: 12px; letter-spacing: .12em; color: var(--muted); }
@@ -426,6 +445,8 @@ dialog.review-dialog { width: min(740px, calc(100% - 28px)); }
 .review-dialog-frame canvas { width: 100%; height: auto; max-height: 60dvh; object-fit: contain; display: block; }
 dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(5px); }
 dialog h2 { flex: 1; font-size: 23px; margin: 0; }
+/* Long help text scrolls under the title row, so the close button stays in reach on short screens. */
+dialog > form > .row:first-child { position: sticky; top: -24px; z-index: 1; margin: -24px -24px 0; padding: 18px 24px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
 dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
 .shortcut-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 14px 0 0; font-size: 14px; }
 .shortcut-list dt { white-space: nowrap; }
@@ -451,6 +472,10 @@ dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
   .trip-panel { gap: 14px; padding: 18px 16px 18px; }
   .trip-head h1 { font-size: 21px; }
   .home-side { position: static; }
+  /* Opened from an invite link: the join form comes before the map so the room code is on the first screen. */
+  .home-atlas.is-joining .home-side { order: -1; }
+  .atlas-lights .light-halo { stroke-width: 6px; }
+  .atlas-lights .light-2 { stroke-width: 2.6px; }
   .trip-panel { max-height: none; }
   .trip-scroll { display: contents; }
   .trip-foot { order: 2; }
@@ -556,6 +581,8 @@ dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
   .game-screen.has-panel { --result-width: min(46vw, 370px); }
   .has-panel .map-wrap { right: calc(var(--result-width) + 24px); bottom: 0; }
   .has-panel .zoom { right: calc(var(--result-width) + 20px); bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* On a short landscape screen the zoom stack reaches the top right corner, so the players button moves to the left. */
+  .players-toggle { top: 8px; left: 10px; right: auto; }
   .has-panel .map-north { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .has-panel .stamp, .is-single.is-reveal .stamp, .is-single.is-reveal.result-collapsed .stamp { top: 8px; bottom: auto; right: calc(var(--result-width) + 76px); width: 88px; }
   .is-single.is-landmark .landmark-verdict { padding-right: 0; }
@@ -631,8 +658,10 @@ dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
   .game-screen { --rail: 372px; --edge: 16px; position: relative; }
   .game-screen::before { content: ""; position: absolute; z-index: 0; top: var(--edge); right: var(--edge); bottom: var(--edge); width: var(--rail); border-radius: 20px; background: var(--surface); box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 14%, transparent), inset 0 0 0 7px var(--surface), inset 0 0 0 8px color-mix(in srgb, var(--hairline) 40%, transparent); }
   .game-header { position: absolute; z-index: 3; top: var(--edge); right: var(--edge); width: var(--rail); height: auto; padding: 20px 26px 16px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "left . right" "target target target"; gap: 12px 8px; border-bottom: 1px dashed var(--line); background: transparent; }
-  .game-header-left { grid-area: left; gap: 10px; }
-  .game-header-left button { min-height: 36px; padding: 4px 10px 4px 2px; white-space: nowrap; }
+  /* Leave and question number stack, so the timer ("已寄出・倒數 12 秒"), theme and help buttons fit the 320 px row beside them. */
+  .game-header-left { grid-area: left; flex-direction: column; align-items: flex-start; gap: 0; }
+  .game-header-left button { min-height: 30px; padding: 2px 10px 2px 2px; white-space: nowrap; }
+  .game-header-left .muted { padding-left: 2px; }
   .game-header-right { gap: 8px; }
   .game-header-right { grid-area: right; gap: 6px; }
   .help-button { min-height: 36px; min-width: 36px; padding: 0; }
@@ -647,7 +676,6 @@ dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
   .zoom, .has-panel .zoom, .result-collapsed .zoom { right: calc(var(--rail) + var(--edge) * 3 + 14px); bottom: calc(var(--edge) + 18px); }
   .map-north, .has-panel .map-north, .result-collapsed .map-north { left: calc(var(--edge) + 20px); bottom: calc(var(--edge) + 14px); }
   .stamp, .has-panel .stamp, .result-collapsed .stamp { top: calc(var(--edge) + 22px); right: calc(var(--rail) + var(--edge) * 3 + 22px); }
-  .map-overlay { left: calc(var(--edge) + (100% - var(--rail) - var(--edge) * 3) / 2); }
   .players-toggle { top: calc(var(--edge) + var(--head-h, 170px) + 12px); right: calc(var(--edge) + 24px); }
   .map-guide { top: calc(var(--edge) + 18px); left: calc(var(--edge) + 18px); }
   .is-answering.is-single .rail-body { display: flex; flex-direction: column; gap: 18px; position: absolute; z-index: 2; right: var(--edge); top: calc(var(--edge) + var(--head-h, 170px)); bottom: calc(var(--edge) + var(--dock-h, 220px)); width: var(--rail); padding: 20px 26px 14px; overflow: hidden; }

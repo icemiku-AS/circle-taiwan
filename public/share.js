@@ -77,9 +77,11 @@ export function landmarkFeedback(result) {
   if (result.status === 'skipped') return '已跳過';
   const detail = result.landmark;
   if (!detail || detail.hit === null) return '圈選無效';
-  return detail.hit ? `🟢 命中 · 面積 ${(detail.areaM2 / 1e6).toFixed(1)} km²`
+  return detail.hit ? `🟢 命中 · 面積 ${areaText(detail.areaM2)} km²`
     : `🔴 未中 · ${landmarkDistance(detail.outsideDistanceM)}`;
 }
+// Same rounding as the live estimate: small areas keep decimals, large ones get thousands separators.
+export const areaText = areaM2 => { const km2 = areaM2 / 1e6; return km2 < 1 ? km2.toFixed(2) : km2 < 100 ? km2.toFixed(1) : Math.round(km2).toLocaleString('zh-TW'); };
 const landmarkDistance = meters => meters < 100 ? '差不到 0.1 km' : `差 ${(meters / 1000).toFixed(1)} km`;
 export function landmarkDetails(detail) {
   if (!detail || detail.hit === null) return '圈選無效';
@@ -102,7 +104,7 @@ export function roundScoreText(result, challenge = 'county') {
 }
 
 export function multiplayerRulesText(rulesVersion, challenge = 'county', speedBonus = false) {
-  const fast = speedBonus ? '快手加成：50 分以上最早送出者多 1 點。' : '';
+  const fast = speedBonus ? `快手加成：${challenge === 'landmark' ? '50 分' : '吻合度 50%'}以上最早送出者多 1 點，該題最高 11 點。` : '';
   if (challenge === 'landmark') return '每題依名次與得分最高得 10 點；同分依平均得分排序，相同則並列。' + fast + '作廢題不計積分、平均與時間。';
   return (rulesVersion === 'circle-taiwan-0.5'
     ? '舊版：原始吻合度 > 50% 得 1 點；同分依平均吻合度、總時間排序。'
@@ -163,7 +165,7 @@ export function scoreImage(data, state, scope = {}, date = new Date()) {
   if (landmark) { c.font = `700 32px ${SANS}`; c.fillText(landmarkSummary(state.history, state.you), 60, 228, 820); }
   c.fillStyle = INK.red; c.font = `900 40px ${SERIF}`; c.fillText(`${landmark ? '平均得分' : '平均吻合度'} ${scoreText(mine.score, challenge)}`, 60, header - 62, 820);
   c.fillStyle = INK.muted; c.font = `20px ${SANS}`;
-  c.fillText(`作答 ${mine.time.toFixed(1)} 秒　${landmark ? '藍線：圈選　紅針：景點　虛線：最近距離' : '藍線：圈選　朱色虛線：正解　金色：圈對　灰色：不計分；海面不計分'}`, 60, header - 24, 1080);
+  c.fillText(`作答 ${mine.time.toFixed(1)} 秒　${landmark ? '實線：圈選　紅針：景點　虛線：最近距離' : '實線：圈選　朱色虛線：正解　金色：圈對　灰色：不計分；海面不計分'}`, 60, header - 24, 1080);
   state.history.forEach((round, i) => {
     const x = 50 + (i % 2) * 560, y = header + Math.floor(i / 2) * 440, r = round.results[state.you], verdict = stampVerdict(r, challenge);
     c.fillStyle = '#fffdf7'; c.fillRect(x, y, 540, 420); c.strokeStyle = INK.rule; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, 539, 419);

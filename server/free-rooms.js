@@ -100,7 +100,7 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       const r=await stmt(env,'SELECT * FROM rooms WHERE code=?',code).first();
       if (!r || r.expires_at<=at) throw fail('房間已過期或關閉。',410,'room_closed');
       if (r.phase!=='lobby') throw fail('本局已開始，請等待下局再加入。',409,'game_started');
-      if (JSON.stringify(input.versions)!==r.versions) throw fail('遊戲版本不同，請重新整理後再加入。',409,'version_mismatch');
+      if (JSON.stringify(input.versions)!==r.versions) throw fail('房間與你的遊戲版本不同。請先重新整理；仍出現的話，代表房間是用舊版開的，請房主回首頁開新房。',409,'version_mismatch');
       const name=nickname(input.nickname),id=key(),secret=key()+key(),capacity=JSON.parse(r.settings).capacity;
       await env.DB.batch([
         stmt(env,"INSERT OR IGNORE INTO room_players(room_id,id,token,join_key,name,seat) SELECT ?,?,?,?,?,(SELECT MIN(value) FROM json_each('[0,1,2,3,4,5,6,7]') WHERE value NOT IN(SELECT seat FROM room_players WHERE room_id=?)) WHERE EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby' AND expires_at>? AND plan_version=?) AND (SELECT COUNT(*) FROM room_players WHERE room_id=?)<?",r.id,id,secret,input.requestId,name,r.id,r.id,at,r.plan_version,r.id,capacity),
@@ -140,7 +140,7 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       if(!result[0].meta.changes)throw fail('房間狀態已更新，請重新確認。',409,'state_changed');
     } else if(type==='loaded' || type==='ready') {
       if(input.revision!==r.plan_version)throw fail('設定已更新，請重新載入。',409,'state_changed');
-      if(type==='loaded' && JSON.stringify(input.versions)!==r.versions)throw fail('遊戲版本不同，請重新整理。',409,'version_mismatch');
+      if(type==='loaded' && JSON.stringify(input.versions)!==r.versions)throw fail('房間與你的遊戲版本不同。請先重新整理；仍出現的話，代表房間是用舊版開的，請房主回首頁開新房。',409,'version_mismatch');
       await env.DB.batch([
         stmt(env,`UPDATE room_players SET ${type==='loaded'?'loaded_version=?':'ready=?'} WHERE room_id=? AND id=? AND left=0 AND EXISTS(SELECT 1 FROM rooms WHERE ${active} AND phase='lobby' AND plan_version=?) AND ${type==='loaded'?'loaded_version<>?':'loaded_version=? AND ready<>?'}`,
           type==='loaded'?r.plan_version:input.ready?1:0,r.id,p.id,r.id,at,r.plan_version,r.plan_version,...(type==='ready'?[input.ready?1:0]:[])),

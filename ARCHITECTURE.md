@@ -18,7 +18,7 @@ flowchart LR
 | `scripts/build-static.js`、`build-cloudflare.js` | 靜態圖資分包與 Worker 打包 |
 | `scripts/prepare-landmarks.js`、`data/landmarks*.json` | 觀光署來源快照、Wikidata／OSM 補充點、題包與審過的全部題庫、自動縣市精選、離線投影與版本追溯 |
 
-單人與多人都在瀏覽器計分。多人作答期間不做背景輪詢，全員交件後揭曉，由房主進入下一題。D1 保留房間狀態、成績與當題筆跡。
+單人與多人都在瀏覽器計分。多人作答期間不做背景輪詢，全員交件後揭曉；揭曉 10 秒後自動換題，房主也可提前換題。D1 保留房間狀態、成績與當題筆跡。
 
 景點中繼資料使用 `level: 'landmark'`、`packs`（熱門、畢旅與主題題包）、`countyPick`（縣市精選 20 題），答案以單一靜態壓縮包 `{ id, kind: 'landmark', point }` 提供。全島可選任一題包或全部；指定縣市只開放縣市精選或全部，舊設定的 `classic` 視為熱門。點資料不進入行政區多邊形處理；共用 Worker 依題型選擇 scorer，解包後只保留當局題目。
 

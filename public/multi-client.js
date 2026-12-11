@@ -81,7 +81,7 @@ export class MultiplayerHTTP {
   }
   async loadEngine() {
     const d=this.details,key=`${this.summary.room}:${this.summary.plan}`;
-    if(JSON.stringify(d.versions)!==JSON.stringify(this.versions))throw new Error('遊戲版本不同，請重新整理。');
+    if(JSON.stringify(d.versions)!==JSON.stringify(this.versions))throw new Error('房間與你的遊戲版本不同。請先重新整理；仍出現的話，代表房間是用舊版開的，請房主回首頁開新房。');
     if(this.engineKey!==key){
       const rules=landmarkRulesForSettings(d.settings,this.data.regions.find(r=>r.id===d.settings.county)?.areaM2);
       this.engine?.close();this.engineKey=key;this.engine=this.engineFactory(this.manifest,this.data,d.questions,rules);

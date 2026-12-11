@@ -1,7 +1,7 @@
 import { GameMap, drawPath } from './map.js';
-import { scoreImage, multiplayerScoreImage, challengeScope, roundScoreText, multiplayerRulesText, comparison, comparisonBounds, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM } from './share.js';
+import { areaText, scoreImage, multiplayerScoreImage, challengeScope, roundScoreText, multiplayerRulesText, comparison, comparisonBounds, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM } from './share.js';
 import { questionPool, extentForSettings, CHALLENGE_SECONDS, COUNTY_TOUR, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss } from '../shared/rules.js';
-import { area, landmarkRulesForSettings, landmarkScoreForArea } from '../shared/scoring.js';
+import { area, createScoring, landmarkRulesForSettings, landmarkScoreForArea } from '../shared/scoring.js';
 import { DraftSync } from './draft.js';
 import { MultiplayerHTTP } from './multi-client.js';
 import { SoloAssets } from './solo-assets.js';
@@ -26,7 +26,7 @@ const countLabel = n => n === SURVIVAL ? '生存' : `${n} 題`;
 // Clues are on by default; the hard setting is an opt-in "expert mode" that strips the map down.
 const difficultyName = s => s.challenge === 'landmark' ? '高手模式・只留邊界' : '高手模式・只留海岸';
 const expertNote = s => s.difficulty === 'hard' ? ` · ${difficultyName(s)}` : '';
-let data, map, socket, state, session, mode = 'single', settings = { ...defaultSettings }, nickname = '玩家';
+let data, map, socket, state, session, mode = 'single', settings = { ...defaultSettings }, nickname = '玩家', lobbyRender = {};
 // Day / 夜光島 switch in the page corner. CSS follows data-theme on <html>; canvases read INK when they paint, so a repaint is enough.
 // Share images stay on the day palette (they are postcards). theme-boot.js has already applied a saved choice before first paint.
 function setTheme(name, save = true) {
@@ -193,7 +193,7 @@ function settingsFields(s, whichMode, disabled = false) {
   return step('圈什麼', chips('challenge', '挑戰類型', [['county', '縣市'], ['town', '鄉鎮市區'], ['village', '家鄉村里'], ['landmark', '知名景點']]), challengeHelp(s))
     + scope + pools
     + (whichMode === 'multi' ? step('房間', `<div class="fields">${field('seconds', '每題時間', options(data.times, s.seconds, n => `${n} 秒`))}${field('capacity', '人數上限', options([2, 3, 4, 5, 6, 7, 8], s.capacity, n => `${n} 人`))}</div>`)
-      + step('快手加成', chips('speedBonus', '快手加成', [['false', '關閉'], ['true', '開啟']]), '50 分以上、最快送出的人多拿 1 點。') : '')
+      + step('快手加成', chips('speedBonus', '快手加成', [['false', '關閉'], ['true', '開啟']]), `${s.challenge === 'landmark' ? '50 分' : '吻合度 50%'}以上、最快送出的人多拿 1 點，該題最高 11 點。`) : '')
     + step('題數', chips('count', '題數', counts.map(n => [n, countTitle(n)])), countHelp(s, pool))
     + `<div class="expert"><input type="hidden" name="difficulty" data-setting value="${s.difficulty}"><button type="button" class="expert-switch" data-action="choose-setting" data-setting-key="difficulty" data-value="${s.difficulty === 'hard' ? 'easy' : 'hard'}" aria-pressed="${s.difficulty === 'hard'}" ${disabled ? 'disabled' : ''}><span class="expert-track" aria-hidden="true"></span><span class="expert-copy"><strong>高手模式</strong><small>${expertHelp(s)}</small></span></button></div>`;
 }
@@ -203,8 +203,16 @@ function formSettings(form, base) {
   return fixSelection(result, state?.mode || mode);
 }
 function tripNote(s) { return `${challengeScope(data, s)}${s.difficulty === 'hard' ? ' · 高手模式' : ''} · ${s.count === SURVIVAL ? `生存 ${SURVIVAL_LIVES} 命` : `${s.count} 題`}`; }
+// After a form is rebuilt, put the keyboard back on the same control. A switch changes its data-value when pressed,
+// so an exact match is tried first and then the same action and setting.
+function restoreFocus(container, active) {
+  if (!active || container.contains(active)) return;
+  const same = el => active.id ? el.id === active.id : active.name ? el.name === active.name : el.dataset.action === active.dataset.action && el.dataset.settingKey === active.dataset.settingKey;
+  const controls = [...container.querySelectorAll('button, input:not([type="hidden"]), select, textarea')];
+  (controls.find(el => same(el) && el.dataset.value === active.dataset.value) || controls.find(same))?.focus({ preventScroll: true });
+}
 function renderHome() {
-  const active = $('#home-form').contains(document.activeElement) ? document.activeElement : null;
+  const active = $('#home-form').contains(document.activeElement) ? document.activeElement : null, tripScroll = $('#home-form .trip-scroll')?.scrollTop || 0;
   show('home');
   if (!atlas && defaultData) {
     atlas = new Atlas($('#home-map'), defaultData, { reducedMotion });
@@ -214,6 +222,7 @@ function renderHome() {
   const actualCount = Math.min(settings.count, available(settings).length);
   for (const button of $('#mode-tabs').querySelectorAll('button')) button.setAttribute('aria-pressed', button.dataset.action === `${mode}-mode`);
   const joining = mode === 'multi' && homeEntry === 'join';
+  $('#home .home-atlas')?.classList.toggle('is-joining', joining);
   // One-tap trips sit above the form; the form itself already restores the last trip.
   const presets = mode !== 'single' ? '' : `<section class="presets" aria-labelledby="presets-title"><h2 id="presets-title">一鍵出發</h2><div class="preset-list">${PRESETS.map(t => `<button type="button" class="preset" data-action="quick-start" data-preset="${t.id}"><strong>${esc(t.title)}</strong><small>${esc(t.note)}</small><span class="preset-go" aria-hidden="true">→</span></button>`).join('')}</div></section>`;
   const go = mode === 'single' ? settings.count === SURVIVAL ? '出發・生存模式' : `出發・${actualCount} 題` : '開房';
@@ -229,8 +238,8 @@ function renderHome() {
     $('#setup').outerHTML = `<div class="trip-panel multi-entry"><div class="trip-head"><h1>${available ? '前往多人遊戲' : environment.multiplayer === 'unavailable' ? '多人服務暫時無法使用' : '多人遊戲準備中'}</h1></div><p>多人使用獨立遊戲服務；單人練習可在這裡繼續。</p>${available ? `<a class="entry-link" href="${esc(url.href)}">開啟多人入口 →</a>` : '<button disabled>多人入口尚未開放</button>'}</div>`;
     $('#join')?.remove();
   }
-  if (active) [...$('#home-form').querySelectorAll('button,input,select')].find(el => active.name ? el.name === active.name :
-    el.dataset.action === active.dataset.action && el.dataset.settingKey === active.dataset.settingKey && el.dataset.value === active.dataset.value)?.focus({ preventScroll: true });
+  const scroller = $('#home-form .trip-scroll'); if (scroller) scroller.scrollTop = tripScroll;
+  restoreFocus($('#home-form'), active);
 }
 function paddedBounds(bounds, padding = .25) {
   const dx = (bounds[2] - bounds[0]) * padding, dy = (bounds[3] - bounds[1]) * padding;
@@ -475,11 +484,19 @@ function renderLobby() {
   const canStart = loaded && participants.length >= (state.mode === 'single' ? 1 : 2) && (ready === participants.length || (host && !me.spectator && othersReady));
   const pending = participants.filter(p => p.id !== state.hostId && (!p.online || !p.loaded || !p.ready)).length;
   const status = roomLoadError || (!loaded ? '載入地圖中…' : host ? participants.length < 2 ? '至少需要 2 人' : !canStart ? `還差 ${pending} 人準備` : '' : me.ready ? '已準備，等待房主開始。' : '');
-  $('#lobby').innerHTML = state.mode === 'single' ? `<div class="card"><h1>準備單人挑戰</h1><p role="status">${roomLoadError ? esc(roomLoadError) : loaded ? '地圖已就緒，即將開始。' : '載入地圖中…'}</p>${roomLoadError ? `<button data-action="retry-load">重試載入</button><form id="room-settings"><div class="settings-fields">${settingsFields(state.settings, 'single')}</div></form>` : ''}<button data-action="leave">返回設定</button></div>` : `<div class="row lobby-head"><h1>多人房間</h1><div class="spacer"></div><button data-action="leave">離開房間</button></div><div class="lobby-grid"><div class="card lobby-room"><div class="row invite-row"><div><p>房號 <code class="room-code">${esc(state.code)}</code></p><button data-action="copy-invite">複製邀請連結</button></div>${inviteQr(state.code)}</div><span id="invite-status" class="sr-only" role="status"></span><p id="manual-invite" hidden><label>邀請連結（請選取複製）<input id="invite-url" type="url" readonly></label></p>
+  const lobbyMarkup = state.mode === 'single' ? `<div class="card"><h1>準備單人挑戰</h1><p role="status">${roomLoadError ? esc(roomLoadError) : loaded ? '地圖已就緒，即將開始。' : '載入地圖中…'}</p>${roomLoadError ? `<button data-action="retry-load">重試載入</button><form id="room-settings"><div class="settings-fields">${settingsFields(state.settings, 'single')}</div></form>` : ''}<button data-action="leave">返回設定</button></div>` : `<div class="row lobby-head"><h1>多人房間</h1><div class="spacer"></div><button data-action="leave">離開房間</button></div><div class="lobby-grid"><div class="card lobby-room"><div class="row invite-row"><div><p>房號 <code class="room-code">${esc(state.code)}</code></p><button data-action="copy-invite">複製邀請連結</button></div>${inviteQr(state.code)}</div><span id="invite-status" class="sr-only" role="status"></span><p id="manual-invite" hidden><label>邀請連結（請選取複製）<input id="invite-url" type="url" readonly></label></p>
     <p class="room-summary">參賽 ${participants.length}／${state.settings.capacity} 人</p>
     ${state.players.filter(p => !p.left).map(p => `<div class="player"><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}${p.id === state.hostId ? '（房主）' : ''}</span><span>${!p.online ? '離線' : !p.loaded || (p.id === state.you && !loaded) ? '載入地圖中' : p.spectator ? '觀戰' : p.ready ? '已準備' : p.id === state.hostId ? '已載入' : '未準備'}</span>${host && p.id !== state.you ? `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(p.name)}">移除</button>` : ''}</div>`).join('')}
     <p class="load-status" role="status">${esc(status)}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}
     <div class="row lobby-actions">${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>` : `<button class="primary" data-action="ready" ${me.spectator || !loaded ? 'disabled' : ''}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div>${notices()}</div>${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(state.settings, state.mode)}</div></form>` : `<section class="room-settings-summary" aria-label="本局設定"><h2>本局設定</h2><p>${esc(settingsSummary(state.settings))}</p></section>`}</div>`;
+  // Polling re-renders the lobby every few seconds; rebuilding unchanged markup would steal focus from the settings form.
+  const lobby = $('#lobby');
+  if (lobbyMarkup !== lobbyRender.markup || lobby.firstElementChild !== lobbyRender.node) {
+    const active = lobby.contains(document.activeElement) ? document.activeElement : null, settingsScroll = lobby.querySelector('.lobby-settings')?.scrollTop || 0;
+    lobby.innerHTML = lobbyMarkup; lobbyRender = { markup: lobbyMarkup, node: lobby.firstElementChild };
+    const settingsPanel = lobby.querySelector('.lobby-settings'); if (settingsPanel) settingsPanel.scrollTop = settingsScroll;
+    restoreFocus(lobby, active);
+  }
   for (const el of $('#lobby').querySelectorAll?.('[data-color]') || []) el.style.backgroundColor = tone(el.dataset.color);
   for (const el of $('#lobby').querySelectorAll?.('[data-text-color]') || []) el.style.color = tone(el.dataset.textColor);
   if (autoStart && state.mode === 'single' && loaded) {
@@ -593,7 +610,7 @@ function renderState() {
   $('#seen').hidden = state.free || state.mode === 'single' || state.phase !== 'reveal-scores' || me.spectator; $('#seen').disabled = me.seen || !comparisonReady;
   $('#seen').textContent = me.seen ? '已看完，等待其他人' : '我看完了';
   $('#next').hidden = state.mode !== 'single' || state.phase !== 'reveal-scores'; $('#next').disabled = false;
-  $('#next').textContent = (q.count == null ? state.lives === 0 : q.number === q.count) ? '看整局成績' : '下一題';
+  $('#next').textContent = (q.count == null ? state.lives === 0 || q.left === 0 : q.number === q.count) ? '看整局成績' : '下一題';
   $('#skip-question').hidden = state.mode !== 'single' || state.phase !== 'answering'; $('#skip-question').disabled = !map.editable;
   $('#force').hidden = state.mode === 'single' || state.hostId !== state.you || (!['scoring', 'error', 'reveal-scores'].includes(state.phase));
   $('#force').dataset.action = state.free && state.phase !== 'reveal-scores' ? 'force-settle' : 'force-next';
@@ -606,8 +623,8 @@ function renderState() {
   if (single && scored) {
     const result = q.results[state.you];
     if (landmark) {
-      $('#single-result').innerHTML = `<div class="score-big"><span class="count" data-value="${result.score}">${countedScore(q.id, result.score).toFixed(2)}</span><small>分</small></div><p class="landmark-verdict">${esc(landmarkFeedback(result))}</p><p class="score-message">${seconds(result.elapsed)}</p>${revealPlace(q)}`;
-    } else $('#single-result').innerHTML = `<div class="result-head single-result-head"><button type="button" class="quiet" data-action="toggle-result" aria-controls="single-result-details" aria-expanded="${!collapsed}">${collapsed ? '展開' : '收合'}</button></div><div class="score-big"><span class="count" data-value="${result.score}">${countedScore(q.id, result.score).toFixed(2)}</span><small>% 吻合度</small></div><p class="score-message">${result.status === 'skipped' ? '已跳過 · ' : missText(q.id, result, review)}${seconds(result.elapsed)}</p><div id="single-result-details" class="result-details"><div class="breakdown" aria-label="占聯集面積的比例">${[['hit', '圈對'], ['extra', '多圈'], ['miss', '漏圈']].map(([key, label]) => `<div class="breakdown-row"><span>${label}</span><meter min="0" max="100" value="${result.breakdown[key]}" aria-label="${label}占聯集面積"></meter><strong>${result.breakdown[key].toFixed(2)}%</strong></div>`).join('')}</div></div>`;
+      $('#single-result').innerHTML = `<div class="score-big"><span class="count" data-value="${result.score}">${countedScore(q.id, result.score).toFixed(2)}</span><small>分</small></div><p class="landmark-verdict">${esc(landmarkFeedback(result))}</p><p class="score-message">${seconds(result.elapsed)}</p>${survivalNote(result)}${revealPlace(q)}`;
+    } else $('#single-result').innerHTML = `<div class="result-head single-result-head"><button type="button" class="quiet" data-action="toggle-result" aria-controls="single-result-details" aria-expanded="${!collapsed}">${collapsed ? '展開' : '收合'}</button></div><div class="score-big"><span class="count" data-value="${result.score}">${countedScore(q.id, result.score).toFixed(2)}</span><small>% 吻合度</small></div><p class="score-message">${result.status === 'skipped' ? '已跳過 · ' : missText(q.id, result, review)}${seconds(result.elapsed)}</p>${survivalNote(result)}<div id="single-result-details" class="result-details"><div class="breakdown" aria-label="占聯集面積的比例">${[['hit', '圈對'], ['extra', '多圈'], ['miss', '漏圈']].map(([key, label]) => `<div class="breakdown-row"><span>${label}</span><meter min="0" max="100" value="${result.breakdown[key]}" aria-label="${label}占聯集面積"></meter><strong>${result.breakdown[key].toFixed(2)}%</strong></div>`).join('')}</div></div>`;
   }
   // One stamp per round for the player: verdict, score, and for multiplayer the points earned.
   const mine = q.results?.[state.you], stampEl = $('#stamp'), showStamp = Boolean(scored && mine && !me.spectator);
@@ -668,6 +685,12 @@ function missText(id, result, review) {
   return gap >= 50 ? `差 ${(gap / 1000).toFixed(gap < 10000 ? 1 : 0)} km · ` : '';
 }
 // While drawing a landmark answer, show the circled area and what it would score if the landmark is inside.
+// Survival: say whether this round cost a life. Scores show two decimals, so the region threshold is spelled out.
+function survivalNote(result) {
+  if (state.settings.count !== SURVIVAL) return '';
+  const lost = isMiss(result, state.settings.challenge), rule = state.settings.challenge === 'landmark' ? '圈中景點才保命' : '吻合度要超過 50% 才保命';
+  return `<p class="survival-note${lost ? ' is-lost' : ''}">${lost ? `♡ 扣 1 命・剩 ${state.lives} 命（${rule}）` : '♥ 保住生命'}</p>`;
+}
 // Where the landmark is, so a miss still teaches something; the official name only when it differs from the short one.
 function revealPlace(q) {
   const county = data.regions.find(r => r.id === q.county)?.name;
@@ -675,15 +698,32 @@ function revealPlace(q) {
   const official = q.officialName && q.officialName !== q.name ? `<small>${esc(q.officialName)}</small>` : '';
   return `<div class="reveal-place"><span>這裡是</span><strong>${esc(county)}</strong>${official}</div>`;
 }
+// The official score first unions the stroke (normalizeStroke in shared/scoring.js), so crossings and loops count once.
+// While drawing the estimate uses the raw ring; once the stroke is done it switches to that same union, loaded on first use.
+const strokeAreas = new WeakMap();
+let strokeUnion = null;
+function finishedArea(points) {
+  const known = strokeAreas.get(points);
+  if (known?.length === points.length) return known.areaM2;
+  const entry = { length: points.length, areaM2: undefined }; strokeAreas.set(points, entry);
+  strokeUnion ||= import('/vendor/polygon-clipping.umd.min.js').then(() => createScoring(globalThis.polygonClipping)).catch(() => null);
+  strokeUnion.then(scoring => {
+    if (!scoring || strokeAreas.get(points) !== entry) return;
+    try { entry.areaM2 = area(scoring.normalizeStroke(points)); } catch { entry.areaM2 = null; }
+    if (map?.points === points && state?.settings?.challenge === 'landmark' && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
+  });
+  return undefined;
+}
 // What the current circle would score if it contains the landmark.
 function landmarkEstimate(points = map?.points || []) {
   const s = state?.settings;
   if (s?.challenge !== 'landmark' || points.length < 3) return null;
-  const areaM2 = area([[points]]);
+  const official = map?.gesture?.drawing || map?.keyboardDrawing ? undefined : finishedArea(points);
+  const areaM2 = official ?? area([[points]]);
   if (!(areaM2 > 1)) return null;
   try {
     const rules = landmarkRulesForSettings(s, data.regions.find(r => r.id === s.county)?.areaM2);
-    const km2 = areaM2 / 1e6, size = km2 < 1 ? km2.toFixed(2) : km2 < 100 ? km2.toFixed(1) : Math.round(km2).toLocaleString('zh-TW');
+    const size = areaText(areaM2);
     return { size, score: Math.round(landmarkScoreForArea(areaM2, rules)) };
   } catch { return null; }
 }
@@ -872,9 +912,9 @@ document.addEventListener('click', async e => {
       $('#help-administrative').hidden = landmark; $('#help-landmark').hidden = !landmark;
       $('#help-clues').textContent = landmark ? '景點題有地形、河川與道路可以對照，全島顯示縣市界，指定縣市顯示外框與鄉鎮界；高手模式只留這些邊界。都不顯示地名。' : '行政區題有地形、河川與道路可以對照，不顯示地名與行政界線；高手模式只留海岸，計分相同。';
       const night = INK.theme === 'night';
-      $('#help-legend').textContent = landmark ? `實線是玩家圈選，${night ? '金色' : '紅色'}圖針是景點，虛線表示最近距離。` : night ? '實線是玩家圈選，金色虛線是正確邊界；金色圈對、青色多圈、珊瑚色漏圈、灰色不計分。' : '實線是玩家圈選，朱色虛線是正確邊界；金色圈對、綠色多圈、朱色漏圈、灰色不計分。';
+      $('#help-legend').textContent = landmark ? `實線是玩家圈選，${night ? '金色' : '紅色'}圖針是景點，虛線表示最近距離。` : night ? '實線是玩家圈選，金色虛線是正確邊界；金色圈對、青色多圈、珊瑚色漏圈、深色區塊不計分。' : '實線是玩家圈選，朱色虛線是正確邊界；金色圈對、綠色多圈、朱色漏圈、灰色不計分。';
       $('#multi-scoring-rule').textContent = multiplayerRulesText(state?.rulesVersion, landmark ? 'landmark' : 'county', (state?.settings || settings).speedBonus === true);
-      $('#multi-scoring-details').textContent = `每題以兩位小數的成績排名，並列採 1、1、3。名次分依開局人數由 8 至 1 點分配，且不超過成績每滿 10${unit} 的點數；再加神準獎勵：75${unit} 起加 1 點，90${unit} 起改加 2 點。未作答或無效筆畫為 0 點，離場不改變本局人數；時間只供檢視。`;
+      $('#multi-scoring-details').textContent = `每題以兩位小數的成績排名，並列採 1、1、3。名次分依開局人數由 8 至 1 點分配，且不超過成績每滿 10${unit} 的點數；再加神準獎勵：75${unit} 起加 1 點，90${unit} 起改加 2 點。未作答或無效筆畫為 0 點，離場不改變本局人數；${(state?.settings || settings).speedBonus === true ? '快手加成開啟時，送出時間決定誰多拿 1 點，該題最高 11 點。' : '時間只供檢視。'}`;
       $('#multi-scoring-details').hidden = state?.rulesVersion === 'circle-taiwan-0.5';
       $('#help-dialog').showModal();
     }
@@ -1004,7 +1044,7 @@ async function runLocal() {
   } catch (error) {
     if (generation !== bootstrapGeneration) return;
     bootstrappingLocal = false; bootstrapEngine?.close(); bootstrapEngine = null; vectorController?.abort(); vectorView = null;
-    $('#lobby').innerHTML = `<div class="card"><h1>載入失敗</h1><p role="alert">${esc(error.message)}</p><div class="row"><button class="primary" data-action="retry-local-load">重試</button>${clueFailure ? '<button data-action="use-hard">改用高階線索</button>' : ''}<button data-action="back-home">返回首頁</button></div></div>`;
+    $('#lobby').innerHTML = `<div class="card"><h1>載入失敗</h1><p role="alert">${esc(error.message)}</p><div class="row"><button class="primary" data-action="retry-local-load">重試</button>${clueFailure ? '<button data-action="use-hard">改用高手模式</button>' : ''}<button data-action="back-home">返回首頁</button></div></div>`;
     focusHeading('#lobby h1');
   }
 }
@@ -1012,14 +1052,16 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sta
 // Shortcuts press the visible button, so every rule about when an action is allowed stays in one place.
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.altKey || document.querySelector('dialog[open]') || e.target.closest?.('input, select, textarea, [contenteditable="true"]')) return;
-  const press = selector => { const el = $(selector); if (!el || el.hidden || el.disabled || el.closest('[hidden]')) return false; e.preventDefault(); el.click(); return true; };
+  // The same action can exist on several screens (home and play both have a help button): use the one on screen.
+  const press = selector => { const el = [...document.querySelectorAll(selector)].find(b => !b.disabled && !b.closest('[hidden]') && b.getClientRects().length); if (!el) return false; e.preventDefault(); el.click(); return true; };
+  const hostNext = () => state?.phase === 'reveal-scores' && press('#force');
   if (e.key === '?') { press('[data-action="help"]'); return; }
   if (document.body.dataset.screen !== 'play' || !map) return;
   if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') press('#undo'); return; }
-  if (e.key === 'Enter') { if (!e.target.closest?.('button, a, summary')) press('#submit') || press('#next') || press('#seen'); }
+  if (e.key === 'Enter') { if (!e.target.closest?.('button, a, summary')) press('#submit') || press('#next') || press('#seen') || hostNext(); }
   else if (e.key === 's' || e.key === 'S') press('#skip-question');
   else if (e.key === 'r' || e.key === 'R') press('#clear');
-  else if (e.key === 'n' || e.key === 'N') press('#next');
+  else if (e.key === 'n' || e.key === 'N') press('#next') || hostNext();
   else if (e.key === '+' || e.key === '=') { e.preventDefault(); map.zoom(1.4); }
   else if (e.key === '-' || e.key === '_') { e.preventDefault(); map.zoom(1 / 1.4); }
   else if (e.key === '0') press('[data-action="home-map"]');
@@ -1067,5 +1109,5 @@ try {
   const saved = savedSession(stored, invite);
   if (stored && !saved) persistSession(null);
   if (saved && environment.multiplayer === 'local') { session = saved; autoStart = session.mode === 'single'; connect({ type: 'resume', code: session.code, token: session.token }); }
-  else if (invite) { if (stored) persistSession(null); session = null; mode = 'multi'; homeEntry = 'join'; joinCode = invite; renderHome(); }
+  else if (invite) { if (stored) persistSession(null); session = null; mode = 'multi'; homeEntry = 'join'; joinCode = invite; renderHome(); focusHeading('#home-form h1'); }
 } catch (error) { console.error('Game loading failed', error); show('home'); const detail = error instanceof TypeError || error instanceof SyntaxError ? '請檢查網路並重試。' : error.message; $('#home-form').innerHTML = `<div class="card"><h1>地圖載入失敗</h1><p role="alert">${esc(detail)}</p><button data-action="reload-page">重試</button></div>`; }

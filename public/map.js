@@ -1,5 +1,5 @@
 import { drawClueTiles, intersects } from './clue-tiles.js';
-import { INK, tone, themedTerrain } from './theme.js';
+import { INK, tone, themedTerrain, themedTile, onTerrainReady } from './theme.js';
 
 export function drawPath(context, geometry) {
   context.beginPath();
@@ -36,6 +36,7 @@ export class GameMap {
   constructor(canvas, data, { onChange, onMessage, onViewChange }) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.data = data;
     this.onChange = onChange; this.onMessage = onMessage; this.points = []; this.reveal = null;
+    onTerrainReady(() => { this.baseKey = this.baseContentKey = null; this.render(); });
     this.onViewChange = onViewChange; this.background = document.createElement('canvas'); this.cluesVisible = false; this.clues = null;
     this.scopeOutline = this.internalBoundaries = null;
     this.extent = data.bounds; this.mode = 'draw'; this.editable = false; this.pointers = new Map(); this.view = null;
@@ -242,10 +243,11 @@ export class GameMap {
     if (this.cluesVisible && this.clues) {
       c.save(); c.clip('nonzero');
       const [x0, y0, x1, y1] = this.clues.terrain.bounds;
-      c.save(); c.translate(x0, y1); c.scale(1, -1); c.drawImage(themedTerrain(this.clues.canvas), 0, 0, x1 - x0, y1 - y0); c.restore();
+      const overview = themedTerrain(this.clues.canvas);
+      if (overview) { c.save(); c.translate(x0, y1); c.scale(1, -1); c.drawImage(overview, 0, 0, x1 - x0, y1 - y0); c.restore(); }
       const bounds = (this.baseFull ? b : this.visibleBounds(.2)).map((n, i) => n + (i < 2 ? -2 : 2) * px);
       const detail = px > 200 ? 0 : px > 35 ? 1 : 2;
-      if (this.clues.raster) drawClueTiles(c, this.clues.raster, bounds, { terrain: themedTerrain, alpha: INK.clueAlpha });
+      if (this.clues.raster) drawClueTiles(c, this.clues.raster, bounds, { terrain: themedTile, alpha: INK.clueAlpha });
       const paths = this.clues.raster ? { water: [], lines: [] } : this.cluePaths(detail);
       c.globalAlpha = INK.clueAlpha; c.fillStyle = INK.water;
       for (const f of paths.water) {

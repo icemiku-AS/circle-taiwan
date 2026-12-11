@@ -38,7 +38,7 @@ export class Atlas {
     // The south-west and north-west corners of the island's box are open sea: room for the scale bar and the compass.
     root.innerHTML = `<div class="atlas-sheet">
       <div class="atlas-cartouche"><p class="atlas-title">把記憶<span>圈成一座島</span></p><p class="atlas-lede">看到地名，憑印象把它圈在地圖上。每圈一題，就像從那裡寄出一張明信片，蓋上一枚當地郵戳。</p></div>
-      <svg class="atlas-svg" role="img" aria-label="臺灣地圖，紅色圖釘標出目前字卡介紹的景點" preserveAspectRatio="xMidYMid meet">
+      <svg class="atlas-svg" role="img" aria-label="臺灣地圖，圖釘標出目前字卡介紹的景點" preserveAspectRatio="xMidYMid meet">
         <defs><filter id="atlas-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs>
         <g class="atlas-grid"></g>
         <path class="atlas-shadow" d="${outline}"/>
@@ -78,22 +78,25 @@ export class Atlas {
     const box = this.svg.getBoundingClientRect(); if (!box.width || !box.height) return;
     // --atlas-bias puts more of the spare sea on the left (where the desktop title sits) or centres the island.
     const bias = parseFloat(getComputedStyle(this.svg).getPropertyValue('--atlas-bias')) || .5;
-    const width = Math.max(this.width, HEIGHT * box.width / box.height), left = -(width - this.width) * bias;
+    // Short sheets add sea above and below: 30 px over the north coast leaves room for a pin's head, 18 px under the south
+    // tip keeps it off the frame. Sheets tall enough already have that room inside PAD and keep the island's full size.
+    const k = Math.min(box.height / HEIGHT, (box.height - 48) / (HEIGHT - PAD * 2)), top = Math.min(0, PAD - 30 / k), span = Math.max(HEIGHT, box.height / k);
+    const width = Math.max(this.width, span * box.width / box.height), left = -(width - this.width) * bias;
     if (this.viewWidth === width && this.box === box.height && this.bias === bias) return; this.viewWidth = width; this.box = box.height; this.bias = bias;
     // u = user units per screen pixel; marks, text and offsets are sized in pixels through it.
-    const u = this.u = HEIGHT / Math.min(box.height, box.width * HEIGHT / width);
+    const u = this.u = span / Math.min(box.height, box.width * span / width);
     this.svg.style.setProperty('--u', u.toFixed(3));
     this.svg.querySelector('.atlas-shadow').setAttribute('transform', `translate(${(3 * u).toFixed(1)} ${(4 * u).toFixed(1)})`);
     // On small sheets the compass and the scale labels keep clear of the frame.
     const compass = this.svg.querySelector('.atlas-compass'), bar = this.svg.querySelector('.atlas-scale');
-    compass.setAttribute('transform', `translate(${Math.max(+compass.dataset.x, left + 34 * u).toFixed(1)} ${Math.max(+compass.dataset.y, 46 * u).toFixed(1)}) scale(${u.toFixed(3)})`);
-    bar.setAttribute('transform', `translate(${Math.max(+bar.dataset.x, left + 24 * u).toFixed(1)} ${Math.min(+bar.dataset.y, HEIGHT - 34 * u).toFixed(1)})`);
+    compass.setAttribute('transform', `translate(${Math.max(+compass.dataset.x, left + 34 * u).toFixed(1)} ${Math.max(+compass.dataset.y, top + 46 * u).toFixed(1)}) scale(${u.toFixed(3)})`);
+    bar.setAttribute('transform', `translate(${Math.max(+bar.dataset.x, left + 24 * u).toFixed(1)} ${Math.min(+bar.dataset.y, top + span - 34 * u).toFixed(1)})`);
     this.svg.querySelector('.atlas-pin-scale').setAttribute('transform', `scale(${u.toFixed(3)})`);
-    this.svg.setAttribute('viewBox', `${left.toFixed(1)} 0 ${width.toFixed(1)} ${HEIGHT}`);
+    this.svg.setAttribute('viewBox', `${left.toFixed(1)} ${top.toFixed(1)} ${width.toFixed(1)} ${span.toFixed(1)}`);
     const [x0, y0, , y1] = this.bounds, lines = [];
     const fromX = x0 + (left - PAD) / this.scale, toX = x0 + (left + width - PAD) / this.scale;
-    for (let x = Math.ceil(fromX / GRID) * GRID; x <= toX; x += GRID) { const px = this.project([x, y0])[0]; lines.push(`M${px.toFixed(1)} 0V${HEIGHT}`); }
-    for (let y = Math.ceil((y0 - PAD / this.scale) / GRID) * GRID; y <= y1 + PAD / this.scale; y += GRID) { const py = this.project([x0, y])[1]; lines.push(`M${left.toFixed(1)} ${py.toFixed(1)}h${width.toFixed(1)}`); }
+    for (let x = Math.ceil(fromX / GRID) * GRID; x <= toX; x += GRID) { const px = this.project([x, y0])[0]; lines.push(`M${px.toFixed(1)} ${top.toFixed(1)}V${(top + span).toFixed(1)}`); }
+    for (let y = Math.ceil((y0 - (top + span - HEIGHT + PAD) / this.scale) / GRID) * GRID; y <= y1 + (PAD - top) / this.scale; y += GRID) { const py = this.project([x0, y])[1]; lines.push(`M${left.toFixed(1)} ${py.toFixed(1)}h${width.toFixed(1)}`); }
     this.svg.querySelector('.atlas-grid').innerHTML = `<path d="${lines.join('')}"/>`;
   }
   show(spots) {
@@ -119,6 +122,9 @@ export class Atlas {
   running() { return !this.paused && !this.hovered && !this.reducedMotion() && !document.hidden && this.root.isConnected && this.root.offsetParent !== null; }
   syncPause() {
     const button = this.root.querySelector('[data-spot="pause"]');
+    // With reduced motion there is no autoplay, so the pause button and the 6-second promise go away.
+    const still = this.reducedMotion();
+    button.hidden = still; this.root.querySelector('.spotlight-tip').textContent = still ? '左右滑或按箭頭換一張' : '每 6 秒換一張，也可以左右滑';
     button.setAttribute('aria-pressed', String(this.paused)); button.setAttribute('aria-label', this.paused ? '繼續輪播' : '暫停輪播'); button.textContent = this.paused ? '▶' : '❚❚';
     this.root.querySelector('.spotlight').classList.toggle('is-still', !this.running());
   }
