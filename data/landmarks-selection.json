@@ -1,802 +1,1249 @@
-[
-  {
-    "id": "lm-taipei-101",
-    "recordId": "Attraction_379000000A_000217",
-    "name": "台北101",
-    "county": "63000",
-    "anchorLabel": "主塔",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-chiang-kai-shek-memorial",
-    "recordId": "Attraction_379000000A_000023",
-    "name": "中正紀念堂",
-    "county": "63000",
-    "anchorLabel": "紀念堂",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-sun-yat-sen-memorial",
-    "recordId": "Attraction_379000000A_000024",
-    "name": "國父紀念館",
-    "county": "63000",
-    "anchorLabel": "紀念館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-national-palace-museum",
-    "recordId": "Attraction_379000000A_000019",
-    "name": "國立故宮博物院",
-    "county": "63000",
-    "anchorLabel": "正館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-longshan-temple",
-    "recordId": "Attraction_379000000A_000068",
-    "name": "艋舺龍山寺",
-    "county": "63000",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-379000000a-000351",
-    "recordId": "Attraction_379000000A_000351",
-    "name": "臺北市立兒童新樂園",
-    "county": "63000",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-379000000a-000271",
-    "recordId": "Attraction_379000000A_000271",
-    "name": "臺北小巨蛋",
-    "county": "63000",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-fort-san-domingo",
-    "recordId": "Attraction_382000000A_109672",
-    "name": "淡水紅毛城",
-    "county": "65000",
-    "anchorLabel": "紅毛城主堡",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-lin-family-garden",
-    "recordId": "Attraction_382000000A_109673",
-    "name": "板橋林家花園",
-    "county": "65000",
-    "anchorLabel": "林本源園邸",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-yeliu-lighthouse",
-    "recordId": "Attraction_382000000A_109751",
-    "name": "野柳燈塔",
-    "county": "65000",
-    "anchorLabel": "燈塔",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-gold-museum",
-    "recordId": "Attraction_382000000A_109620",
-    "name": "金瓜石黃金博物館",
-    "county": "65000",
-    "anchorLabel": "博物館園區",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-yingge-ceramics-museum",
-    "recordId": "Attraction_382000000A_109616",
-    "name": "鶯歌陶瓷博物館",
-    "county": "65000",
-    "anchorLabel": "主館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-sanxia-zushi-temple",
-    "recordId": "Attraction_382000000A_109622",
-    "name": "三峽清水祖師廟",
-    "county": "65000",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-shifen-waterfall",
-    "recordId": "Attraction_382000000A_109612",
-    "name": "十分瀑布",
-    "county": "65000",
-    "anchorLabel": "瀑布",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376430000a-000347",
-    "recordId": "Attraction_376430000A_000347",
-    "name": "小人國",
-    "county": "68000",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-daxi-wude-hall",
-    "recordId": "Attraction_376430000A_000392",
-    "name": "大溪武德殿",
-    "county": "68000",
-    "anchorLabel": "館舍",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-taoyuan-shrine",
-    "recordId": "Attraction_376430000A_000012",
-    "name": "桃園神社",
-    "county": "68000",
-    "anchorLabel": "神社",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-zhongli-renhai-temple",
-    "recordId": "Attraction_376430000A_000993",
-    "name": "中壢仁海宮",
-    "county": "68000",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-daxi-bridge",
-    "recordId": "Attraction_376430000A_001003",
-    "name": "大溪橋",
-    "county": "68000",
-    "anchorLabel": "橋身",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-national-taichung-theater",
-    "recordId": "Attraction_387000000A_000942",
-    "name": "臺中國家歌劇院",
-    "county": "66000",
-    "anchorLabel": "劇院",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-science-museum",
-    "recordId": "Attraction_387000000A_000418",
-    "name": "國立自然科學博物館",
-    "county": "66000",
-    "anchorLabel": "本館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-dajia-jenn-lann-temple",
-    "recordId": "Attraction_387000000A_000609",
-    "name": "大甲鎮瀾宮",
-    "county": "66000",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-wufeng-lin-mansion",
-    "recordId": "Attraction_387000000A_000935",
-    "name": "霧峰林家宮保第",
-    "county": "66000",
-    "anchorLabel": "宮保第",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-gaomei-visitor-center",
-    "recordId": "Attraction_387000000A_001416",
-    "name": "高美濕地遊客中心",
-    "county": "66000",
-    "anchorLabel": "遊客服務中心",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-gaomei-lighthouse",
-    "recordId": "Attraction_387000000A_000948",
-    "name": "高美燈塔",
-    "county": "66000",
-    "anchorLabel": "燈塔",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-387000000a-000048",
-    "recordId": "Attraction_387000000A_000048",
-    "name": "麗寶樂園渡假區",
-    "county": "66000",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-chimei-museum",
-    "recordId": "Attraction_395000000A_000572",
-    "name": "奇美博物館",
-    "county": "67000",
-    "anchorLabel": "主館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-anping-fort",
-    "recordId": "Attraction_395000000A_000671",
-    "name": "安平古堡",
-    "county": "67000",
-    "anchorLabel": "古堡",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-chihkan-tower",
-    "recordId": "Attraction_395000000A_000674",
-    "name": "赤崁樓",
-    "county": "67000",
-    "anchorLabel": "樓閣",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-tainan-confucius-temple",
-    "recordId": "Attraction_395000000A_000800",
-    "name": "臺南孔廟",
-    "county": "67000",
-    "anchorLabel": "孔廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-hayashi-store",
-    "recordId": "Attraction_A25000000E_000052",
-    "name": "林百貨",
-    "county": "67000",
-    "anchorLabel": "百貨建築",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-jingzaijiao-salt-fields",
-    "recordId": "Attraction_A15011100H_000369",
-    "name": "井仔腳瓦盤鹽田",
-    "county": "67000",
-    "anchorLabel": "鹽田展區",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-395000000a-000476",
-    "recordId": "Attraction_395000000A_000476",
-    "name": "頑皮世界野生動物園",
-    "county": "67000",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-395000000a-000816",
-    "recordId": "Attraction_395000000A_000816",
-    "name": "十鼓文創園區",
-    "county": "67000",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-buddha-museum",
-    "recordId": "Attraction_397000000A_000579",
-    "name": "佛光山佛陀紀念館",
-    "county": "64000",
-    "anchorLabel": "紀念館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-formosa-boulevard",
-    "recordId": "Attraction_397000000A_000226",
-    "name": "美麗島站光之穹頂",
-    "county": "64000",
-    "anchorLabel": "車站大廳",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-weiwuying",
-    "recordId": "Attraction_397000000A_000247",
-    "name": "衛武營國家藝術文化中心",
-    "county": "64000",
-    "anchorLabel": "劇院建築",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-qishan-station",
-    "recordId": "Attraction_397000000A_000614",
-    "name": "旗山車站",
-    "county": "64000",
-    "anchorLabel": "車站",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-397000000a-000608",
-    "recordId": "Attraction_397000000A_000608",
-    "name": "義大世界",
-    "county": "64000",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-science-technology-museum",
-    "recordId": "Attraction_397000000A_000652",
-    "name": "國立科學工藝博物館",
-    "county": "64000",
-    "anchorLabel": "本館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-old-takao-station",
-    "recordId": "Attraction_397000000A_001215",
-    "name": "舊打狗驛故事館",
-    "county": "64000",
-    "anchorLabel": "車站館舍",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-zhengbin-color-houses",
-    "recordId": "Attraction_376570000A_000052",
-    "name": "正濱漁港色彩屋",
-    "county": "10017",
-    "anchorLabel": "彩色屋街區",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-keelung-zhongzheng-park",
-    "recordId": "Attraction_376570000A_000384",
-    "name": "基隆中正公園",
-    "county": "10017",
-    "anchorLabel": "公園代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-marine-science-museum",
-    "recordId": "Attraction_376570000A_000395",
-    "name": "國立海洋科技博物館",
-    "county": "10017",
-    "anchorLabel": "主題館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-dianji-temple",
-    "recordId": "Attraction_376570000A_000441",
-    "name": "基隆奠濟宮",
-    "county": "10017",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-hsinchu-east-gate",
-    "recordId": "Attraction_376580000A_000029",
-    "name": "新竹迎曦門",
-    "county": "10018",
-    "anchorLabel": "東門城",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-hsinchu-city-god-temple",
-    "recordId": "Attraction_376580000A_000030",
-    "name": "新竹都城隍廟",
-    "county": "10018",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-hsinchu-zoo",
-    "recordId": "Attraction_376580000A_000055",
-    "name": "新竹市立動物園",
-    "county": "10018",
-    "anchorLabel": "動物園",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-hinoki-village",
-    "recordId": "Attraction_376600000A_000015",
-    "name": "檜意森活村",
-    "county": "10020",
-    "anchorLabel": "木造宿舍群",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-chiayi-sun-shooting-tower",
-    "recordId": "Attraction_376600000A_000020",
-    "name": "嘉義射日塔",
-    "county": "10020",
-    "anchorLabel": "塔樓",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-beimen-station",
-    "recordId": "Attraction_376600000A_000057",
-    "name": "嘉義北門驛",
-    "county": "10020",
-    "anchorLabel": "車站",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-neiwan-station",
-    "recordId": "Attraction_376440000A_000416",
-    "name": "內灣車站",
-    "county": "10004",
-    "anchorLabel": "車站",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-beipu-citian-temple",
-    "recordId": "Attraction_376440000A_000087",
-    "name": "北埔慈天宮",
-    "county": "10004",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-leofoo-village",
-    "recordId": "Attraction_376440000A_000038",
-    "name": "六福村",
-    "county": "10004",
-    "anchorLabel": "遊樂園",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376440000a-000200",
-    "recordId": "Attraction_376440000A_000200",
-    "name": "小叮噹科學主題樂園",
-    "county": "10004",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-shengxing-station",
-    "recordId": "Attraction_376450000A_000030",
-    "name": "勝興車站",
-    "county": "10005",
-    "anchorLabel": "車站",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-longteng-bridge",
-    "recordId": "Attraction_376450000A_000035",
-    "name": "龍騰斷橋",
-    "county": "10005",
-    "anchorLabel": "北段斷橋",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-taiwan-hakka-museum",
-    "recordId": "Attraction_376450000A_000391",
-    "name": "臺灣客家文化館",
-    "county": "10005",
-    "anchorLabel": "主館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376450000a-000062",
-    "recordId": "Attraction_376450000A_000062",
-    "name": "飛牛牧場",
-    "county": "10005",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-baguashan-buddha",
-    "recordId": "Attraction_376470000A_000004",
-    "name": "八卦山大佛",
-    "county": "10007",
-    "anchorLabel": "大佛",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-changhua-roundhouse",
-    "recordId": "Attraction_376470000A_000017",
-    "name": "彰化扇形車庫",
-    "county": "10007",
-    "anchorLabel": "車庫",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-xihu-sugar-factory",
-    "recordId": "Attraction_376470000A_000018",
-    "name": "溪湖糖廠",
-    "county": "10007",
-    "anchorLabel": "糖廠主園區",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-lukang-tianhou-temple",
-    "recordId": "Attraction_376470000A_000091",
-    "name": "鹿港天后宮",
-    "county": "10007",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-lukang-longshan-temple",
-    "recordId": "Attraction_376470000A_000079",
-    "name": "鹿港龍山寺",
-    "county": "10007",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-xiangshan-visitor-center",
-    "recordId": "Attraction_A15010600H_000078",
-    "name": "日月潭向山遊客中心",
-    "county": "10008",
-    "anchorLabel": "遊客中心",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-a15010600h-000055",
-    "recordId": "Attraction_A15010600H_000055",
-    "name": "埔里酒廠",
-    "county": "10008",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376480000a-000312",
-    "recordId": "Attraction_376480000A_000312",
-    "name": "九族文化村",
-    "county": "10008",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376480000a-000253",
-    "recordId": "Attraction_376480000A_000253",
-    "name": "清境農場",
-    "county": "10008",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-checheng-station",
-    "recordId": "Attraction_A15010600H_000113",
-    "name": "車埕車站",
-    "county": "10008",
-    "anchorLabel": "車站",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-jiji-station",
-    "recordId": "Attraction_A15010600H_000046",
-    "name": "集集車站",
-    "county": "10008",
-    "anchorLabel": "車站",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-beigang-chaotian-temple",
-    "recordId": "Attraction_376490000A_000002",
-    "name": "北港朝天宮",
-    "county": "10009",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-xiluo-fuxing-temple",
-    "recordId": "Attraction_376490000A_000084",
-    "name": "西螺福興宮",
-    "county": "10009",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-huwei-iron-bridge",
-    "recordId": "Attraction_376490000A_000021",
-    "name": "虎尾鐵橋",
-    "county": "10009",
-    "anchorLabel": "鐵橋",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376490000a-000191",
-    "recordId": "Attraction_376490000A_000191",
-    "name": "劍湖山世界主題樂園",
-    "county": "10009",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-southern-palace-museum",
-    "recordId": "Attraction_A15011100H_000490",
-    "name": "故宮南院",
-    "county": "10010",
-    "anchorLabel": "博物館主館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-puzi-peitian-temple",
-    "recordId": "Attraction_376500000A_000002",
-    "name": "朴子配天宮",
-    "county": "10010",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-dongshi-fisherman-wharf",
-    "recordId": "Attraction_A15011100H_000035",
-    "name": "東石漁人碼頭",
-    "county": "10010",
-    "anchorLabel": "碼頭廣場",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-alishan-shouzhen-temple",
-    "recordId": "Attraction_A15010800H_000252",
-    "name": "阿里山受鎮宮",
-    "county": "10010",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-xingang-fengtian-temple",
-    "recordId": "Attraction_376500000A_000072",
-    "name": "新港奉天宮",
-    "county": "10010",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-donggang-donglong-temple",
-    "recordId": "Attraction_A15010400H_000427",
-    "name": "東港東隆宮",
-    "county": "10013",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-dapeng-visitor-center",
-    "recordId": "Attraction_A15010400H_000429",
-    "name": "大鵬灣遊客中心",
-    "county": "10013",
-    "anchorLabel": "遊客中心",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-pingtung-tobacco-museum",
-    "recordId": "Attraction_376530000A_000003",
-    "name": "屏菸1936文化基地",
-    "county": "10013",
-    "anchorLabel": "主展館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-pingtung-library",
-    "recordId": "Attraction_376530000A_000004",
-    "name": "屏東縣立圖書館總館",
-    "county": "10013",
-    "anchorLabel": "總館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-pingtung-cifong-temple",
-    "recordId": "Attraction_376530000A_000023",
-    "name": "屏東慈鳳宮",
-    "county": "10013",
-    "anchorLabel": "寺廟",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-kenting-forest",
-    "recordId": "Attraction_345040000G_000014",
-    "name": "墾丁森林遊樂區入口",
-    "county": "10013",
-    "anchorLabel": "入口服務區",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-lanyang-museum",
-    "recordId": "Attraction_376420000A_000321",
-    "name": "蘭陽博物館",
-    "county": "10002",
-    "anchorLabel": "主館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-yilan-traditional-arts",
-    "recordId": "Attraction_A15011300H_010087",
-    "name": "宜蘭傳藝中心",
-    "county": "10002",
-    "anchorLabel": "傳藝園區",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-luodong-forestry",
-    "recordId": "Attraction_376420000A_000426",
-    "name": "羅東林業文化園區",
-    "county": "10002",
-    "anchorLabel": "林場園區",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-tangweigou-park",
-    "recordId": "Attraction_376420000A_000092",
-    "name": "礁溪湯圍溝公園",
-    "county": "10002",
-    "anchorLabel": "溫泉公園",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376420000a-000258",
-    "recordId": "Attraction_376420000A_000258",
-    "name": "冬山河親水公園",
-    "county": "10002",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-pine-garden",
-    "recordId": "Attraction_376550000A_000012",
-    "name": "花蓮松園別館",
-    "county": "10015",
-    "anchorLabel": "館舍",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376550000a-001258",
-    "recordId": "Attraction_376550000A_001258",
-    "name": "遠雄海洋公園",
-    "county": "10015",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-guangfu-sugar-factory",
-    "recordId": "Attraction_A15010300H_000020",
-    "name": "光復糖廠",
-    "county": "10015",
-    "anchorLabel": "糖廠展售區",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-changchun-shrine",
-    "recordId": "Attraction_376550000A_009394",
-    "name": "太魯閣長春祠",
-    "county": "10015",
-    "anchorLabel": "祠堂",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376550000a-001466",
-    "recordId": "Attraction_376550000A_001466",
-    "name": "瑞穗牧場",
-    "county": "10015",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-prehistory-museum",
-    "recordId": "Attraction_376540000A_000309",
-    "name": "國立臺灣史前文化博物館",
-    "county": "10014",
-    "anchorLabel": "康樂本館",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-duoliang-station",
-    "recordId": "Attraction_376540000A_000429",
-    "name": "多良車站",
-    "county": "10014",
-    "anchorLabel": "車站",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-luye-highland",
-    "recordId": "Attraction_376540000A_000450",
-    "name": "鹿野高台",
-    "county": "10014",
-    "anchorLabel": "熱氣球草坪",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-sanxiantai-visitor-center",
-    "recordId": "Attraction_A15010100H_000211",
-    "name": "三仙台遊客中心",
-    "county": "10014",
-    "anchorLabel": "本島遊客中心",
-    "reviewedAt": "2026-10-26"
-  },
-  {
-    "id": "lm-376540000a-000285",
-    "recordId": "Attraction_376540000A_000285",
-    "name": "初鹿牧場",
-    "county": "10014",
-    "anchorLabel": "官方代表點",
-    "reviewedAt": "2026-10-26"
-  }
-]
+{
+  "schemaVersion": 2,
+  "reviewedAt": "2026-12-11",
+  "packs": {
+    "popular": [
+      "lm-taipei-101",
+      "lm-chiang-kai-shek-memorial",
+      "lm-national-palace-museum",
+      "lm-longshan-temple",
+      "lm-379000000a-001572",
+      "lm-379000000a-001536",
+      "lm-379000000a-001809",
+      "lm-379000000a-000246",
+      "lm-379000000a-000210",
+      "lm-x-taipei-zoo",
+      "lm-382000000a-109990",
+      "lm-382000000a-109658",
+      "lm-382000000a-109659",
+      "lm-382000000a-109735",
+      "lm-382000000a-110037",
+      "lm-382000000a-110660",
+      "lm-gold-museum",
+      "lm-382000000a-110661",
+      "lm-382000000a-403309",
+      "lm-dianji-temple",
+      "lm-376570000a-000059",
+      "lm-x-zhengbin-color-houses",
+      "lm-376430000a-000414",
+      "lm-376430000a-000351",
+      "lm-376430000a-000347",
+      "lm-345040000g-000006",
+      "lm-hsinchu-city-god-temple",
+      "lm-376580000a-000053",
+      "lm-x-hsinchu-big-city",
+      "lm-leofoo-village",
+      "lm-376440000a-000323",
+      "lm-376440000a-000221",
+      "lm-shengxing-station",
+      "lm-longteng-bridge",
+      "lm-376450000a-000637",
+      "lm-376450000a-000063",
+      "lm-387000000a-000039",
+      "lm-387000000a-001150",
+      "lm-science-museum",
+      "lm-national-taichung-theater",
+      "lm-387000000a-000574",
+      "lm-dajia-jenn-lann-temple",
+      "lm-387000000a-000068",
+      "lm-376470000a-000139",
+      "lm-baguashan-buddha",
+      "lm-changhua-roundhouse",
+      "lm-376470000a-000001",
+      "lm-xiangshan-visitor-center",
+      "lm-376480000a-000312",
+      "lm-376480000a-000253",
+      "lm-376480000a-000301",
+      "lm-a15010600h-000084",
+      "lm-jiji-station",
+      "lm-beigang-chaotian-temple",
+      "lm-376490000a-000191",
+      "lm-376490000a-000332",
+      "lm-345040000g-000012",
+      "lm-a15010800h-000157",
+      "lm-southern-palace-museum",
+      "lm-a15011100h-000493",
+      "lm-376600000a-000032",
+      "lm-hinoki-village",
+      "lm-anping-fort",
+      "lm-chihkan-tower",
+      "lm-tainan-confucius-temple",
+      "lm-chimei-museum",
+      "lm-395000000a-001324",
+      "lm-395000000a-000471",
+      "lm-hayashi-store",
+      "lm-x-tainan-nanfang-mall",
+      "lm-x-pier2",
+      "lm-397000000a-001219",
+      "lm-397000000a-001214",
+      "lm-397000000a-000637",
+      "lm-x-dragon-tiger-pagodas",
+      "lm-buddha-museum",
+      "lm-397000000a-000571",
+      "lm-x-eluanbi-lighthouse",
+      "lm-x-kenting-street",
+      "lm-x-nmmba",
+      "lm-a15010400h-000437",
+      "lm-a15010400h-000492",
+      "lm-x-checheng-fuan-temple",
+      "lm-yilan-traditional-arts",
+      "lm-376420000a-000097",
+      "lm-345040000g-000001",
+      "lm-376420000a-000246",
+      "lm-lanyang-museum",
+      "lm-376550000a-003072",
+      "lm-376550000a-001176",
+      "lm-376550000a-001190",
+      "lm-376550000a-001448",
+      "lm-376550000a-001258",
+      "lm-376550000a-001463",
+      "lm-345040000g-000010",
+      "lm-a15010100h-000041",
+      "lm-376540000a-000430",
+      "lm-luye-highland",
+      "lm-376540000a-000301",
+      "lm-376540000a-000284"
+    ],
+    "trip": [
+      "lm-leofoo-village",
+      "lm-376430000a-000347",
+      "lm-376490000a-000191",
+      "lm-376480000a-000312",
+      "lm-397000000a-000608",
+      "lm-387000000a-000048",
+      "lm-376440000a-000200",
+      "lm-376440000a-000144",
+      "lm-395000000a-000476",
+      "lm-376450000a-000033",
+      "lm-376450000a-000915",
+      "lm-382000000a-109652",
+      "lm-382000000a-403424",
+      "lm-376550000a-001258",
+      "lm-379000000a-000351",
+      "lm-x-taipei-zoo",
+      "lm-hsinchu-zoo",
+      "lm-376480000a-000313",
+      "lm-376450000a-000062",
+      "lm-376480000a-000253",
+      "lm-387000000a-001396",
+      "lm-376480000a-000301",
+      "lm-x-shanlinxi",
+      "lm-376540000a-000285",
+      "lm-376550000a-001466",
+      "lm-395000000a-000542",
+      "lm-387000000a-000068",
+      "lm-xiangshan-visitor-center",
+      "lm-a15010600h-000033",
+      "lm-a15010600h-000055",
+      "lm-jiji-station",
+      "lm-376480000a-000319",
+      "lm-345040000g-000012",
+      "lm-a15010800h-000157",
+      "lm-345040000g-000001",
+      "lm-yilan-traditional-arts",
+      "lm-lanyang-museum",
+      "lm-376420000a-000097",
+      "lm-382000000a-109735",
+      "lm-382000000a-109990",
+      "lm-382000000a-109658",
+      "lm-382000000a-109659",
+      "lm-382000000a-110037",
+      "lm-taipei-101",
+      "lm-national-palace-museum",
+      "lm-chiang-kai-shek-memorial",
+      "lm-379000000a-001536",
+      "lm-379000000a-001572",
+      "lm-379000000a-000021",
+      "lm-science-museum",
+      "lm-x-nstm",
+      "lm-marine-science-museum",
+      "lm-x-nmmba",
+      "lm-x-kenting-street",
+      "lm-x-eluanbi-lighthouse",
+      "lm-x-maobitou",
+      "lm-x-chuanfan-rock",
+      "lm-kenting-forest",
+      "lm-x-hengchun-old-town",
+      "lm-anping-fort",
+      "lm-chihkan-tower",
+      "lm-395000000a-000673",
+      "lm-tainan-confucius-temple",
+      "lm-395000000a-000471",
+      "lm-395000000a-001324",
+      "lm-395000000a-000806",
+      "lm-buddha-museum",
+      "lm-397000000a-001219",
+      "lm-397000000a-001214",
+      "lm-x-pier2",
+      "lm-x-dragon-tiger-pagodas",
+      "lm-397000000a-000228",
+      "lm-376470000a-000139",
+      "lm-lukang-tianhou-temple",
+      "lm-baguashan-buddha",
+      "lm-387000000a-000039",
+      "lm-376550000a-003072",
+      "lm-376550000a-009388",
+      "lm-changchun-shrine",
+      "lm-376550000a-001190",
+      "lm-376550000a-001176",
+      "lm-376550000a-001463",
+      "lm-376550000a-000271",
+      "lm-376550000a-000333",
+      "lm-a15010100h-000041",
+      "lm-376540000a-000301",
+      "lm-345040000g-000016",
+      "lm-shengxing-station",
+      "lm-longteng-bridge",
+      "lm-376450000a-000074",
+      "lm-x-wuling-pass"
+    ],
+    "night": [
+      "lm-379000000a-001536",
+      "lm-dianji-temple",
+      "lm-387000000a-000039",
+      "lm-376600000a-000032",
+      "lm-376420000a-000246",
+      "lm-376550000a-001448",
+      "lm-x-tainan-flower-night-market",
+      "lm-x-tainan-dadong-night-market",
+      "lm-x-liuhe-night-market",
+      "lm-x-ruifeng-night-market",
+      "lm-376540000a-000303",
+      "lm-387000000a-000849",
+      "lm-376430000a-000959",
+      "lm-379000000a-001564",
+      "lm-379000000a-001560",
+      "lm-382000000a-107161",
+      "lm-387000000a-000036",
+      "lm-379000000a-001535",
+      "lm-379000000a-001565",
+      "lm-379000000a-003813",
+      "lm-379000000a-001570",
+      "lm-379000000a-001561",
+      "lm-382000000a-110341",
+      "lm-376430000a-000965",
+      "lm-379000000a-001538",
+      "lm-387000000a-000122",
+      "lm-382000000a-109711",
+      "lm-379000000a-001568",
+      "lm-379000000a-001562",
+      "lm-376430000a-000969",
+      "lm-382000000a-107424",
+      "lm-376430000a-000966",
+      "lm-376420000a-000233",
+      "lm-376420000a-000462",
+      "lm-376530000a-000013",
+      "lm-379000000a-001563",
+      "lm-379000000a-001567",
+      "lm-382000000a-107166",
+      "lm-382000000a-402920",
+      "lm-387000000a-001625",
+      "lm-387000000a-001679",
+      "lm-397000000a-001460",
+      "lm-397000000a-001609",
+      "lm-376490000a-000341"
+    ],
+    "oldstreet": [
+      "lm-382000000a-109990",
+      "lm-382000000a-109658",
+      "lm-382000000a-110037",
+      "lm-382000000a-110660",
+      "lm-382000000a-110661",
+      "lm-376430000a-000414",
+      "lm-376440000a-000323",
+      "lm-376440000a-000221",
+      "lm-376450000a-000637",
+      "lm-376470000a-000139",
+      "lm-397000000a-001219",
+      "lm-x-qishan-old-street",
+      "lm-382000000a-109664",
+      "lm-382000000a-109911",
+      "lm-376440000a-000009",
+      "lm-a15010700h-005751",
+      "lm-376420000a-000234",
+      "lm-395000000a-000559",
+      "lm-387000000a-000380",
+      "lm-376430000a-000337",
+      "lm-376440000a-000208",
+      "lm-382000000a-110030",
+      "lm-376490000a-000118",
+      "lm-382000000a-109630",
+      "lm-395000000a-000943",
+      "lm-382000000a-109769",
+      "lm-395000000a-000494",
+      "lm-382000000a-110043",
+      "lm-376450000a-000115",
+      "lm-376430000a-000977",
+      "lm-376430000a-001173",
+      "lm-376430000a-001465",
+      "lm-376440000a-000276",
+      "lm-376440000a-000488",
+      "lm-376450000a-000875",
+      "lm-376470000a-000256",
+      "lm-376490000a-000006",
+      "lm-376490000a-000122",
+      "lm-376490000a-000146",
+      "lm-376490000a-000309",
+      "lm-376550000a-000079",
+      "lm-379000000a-002665",
+      "lm-382000000a-109987",
+      "lm-382000000a-110183",
+      "lm-382000000a-110659",
+      "lm-382000000a-110833",
+      "lm-382000000a-110857",
+      "lm-382000000a-110883",
+      "lm-382000000a-402150",
+      "lm-382000000a-403313",
+      "lm-382000000a-403565",
+      "lm-387000000a-000811",
+      "lm-387000000a-000827",
+      "lm-387000000a-000841",
+      "lm-387000000a-001811",
+      "lm-387000000a-001841",
+      "lm-395000000a-000812",
+      "lm-397000000a-000077",
+      "lm-397000000a-000194",
+      "lm-a15010700h-000044"
+    ],
+    "rail": [
+      "lm-shengxing-station",
+      "lm-changhua-roundhouse",
+      "lm-jiji-station",
+      "lm-376480000a-000319",
+      "lm-376580000a-000027",
+      "lm-a15010700h-000113",
+      "lm-395000000a-000726",
+      "lm-376600000a-000063",
+      "lm-379000000a-002576",
+      "lm-376440000a-000491",
+      "lm-379000000a-001740",
+      "lm-382000000a-109993",
+      "lm-395000000a-004257",
+      "lm-382000000a-110702",
+      "lm-376490000a-000325",
+      "lm-376490000a-000096",
+      "lm-382000000a-112146",
+      "lm-395000000a-000533",
+      "lm-382000000a-110967",
+      "lm-382000000a-110861",
+      "lm-382000000a-110042",
+      "lm-382000000a-110699",
+      "lm-387000000a-000819",
+      "lm-382000000a-110038",
+      "lm-376540000a-000468",
+      "lm-382000000a-109832",
+      "lm-387000000a-000349",
+      "lm-395000000a-000571",
+      "lm-376440000a-000416",
+      "lm-382000000a-110301",
+      "lm-376490000a-000018",
+      "lm-376420000a-000249",
+      "lm-376490000a-000019",
+      "lm-376550000a-001471",
+      "lm-387000000a-001837",
+      "lm-376580000a-000008",
+      "lm-376470000a-000529",
+      "lm-376470000a-000521",
+      "lm-376530000a-000012",
+      "lm-376540000a-000429",
+      "lm-376600000a-000017",
+      "lm-376600000a-000057",
+      "lm-379000000a-001726",
+      "lm-379000000a-001800",
+      "lm-382000000a-110901",
+      "lm-387000000a-000052",
+      "lm-387000000a-001519",
+      "lm-397000000a-000207",
+      "lm-397000000a-000614"
+    ],
+    "spring": [
+      "lm-376420000a-000097",
+      "lm-376540000a-000284",
+      "lm-x-sichongxi-hot-spring",
+      "lm-395000000a-000590",
+      "lm-376440000a-000421",
+      "lm-376540000a-000346",
+      "lm-382000000a-109666",
+      "lm-376480000a-000322",
+      "lm-a15010900h-000081",
+      "lm-376440000a-000450",
+      "lm-376440000a-000584",
+      "lm-376440000a-000585",
+      "lm-387000000a-002000",
+      "lm-387000000a-002001",
+      "lm-387000000a-002002",
+      "lm-395000000a-000908",
+      "lm-a15010300h-000170",
+      "lm-376420000a-000092",
+      "lm-376450000a-000272",
+      "lm-376550000a-000340",
+      "lm-379000000a-000011",
+      "lm-387000000a-000346",
+      "lm-a15010300h-000036",
+      "lm-a15011000h-000188"
+    ]
+  },
+  "landmarks": [
+    {
+      "id": "lm-taipei-101",
+      "recordId": "Attraction_379000000A_000217",
+      "name": "台北101",
+      "anchorLabel": "主塔",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-chiang-kai-shek-memorial",
+      "recordId": "Attraction_379000000A_000023",
+      "name": "中正紀念堂",
+      "anchorLabel": "紀念堂",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-national-palace-museum",
+      "recordId": "Attraction_379000000A_000019",
+      "name": "故宮博物院",
+      "anchorLabel": "正館",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-longshan-temple",
+      "recordId": "Attraction_379000000A_000068",
+      "name": "艋舺龍山寺",
+      "anchorLabel": "寺廟",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-379000000a-001572",
+      "recordId": "Attraction_379000000A_001572",
+      "name": "西門町",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-379000000a-001536",
+      "recordId": "Attraction_379000000A_001536",
+      "name": "士林夜市",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-379000000a-001809",
+      "recordId": "Attraction_379000000A_001809",
+      "name": "松山文創園區",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-379000000a-000246",
+      "recordId": "Attraction_379000000A_000246",
+      "name": "陽明山擎天崗",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-379000000a-000210",
+      "recordId": "Attraction_379000000A_000210",
+      "name": "北投地熱谷",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-109990",
+      "recordId": "Attraction_382000000A_109990",
+      "name": "九份老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-109658",
+      "recordId": "Attraction_382000000A_109658",
+      "name": "淡水老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-109659",
+      "recordId": "Attraction_382000000A_109659",
+      "name": "淡水漁人碼頭",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-109735",
+      "recordId": "Attraction_A15011000H_000040",
+      "name": "野柳地質公園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-110037",
+      "recordId": "Attraction_382000000A_110037",
+      "name": "十分老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-110660",
+      "recordId": "Attraction_382000000A_110660",
+      "name": "烏來老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-gold-museum",
+      "recordId": "Attraction_382000000A_109620",
+      "name": "金瓜石黃金博物館",
+      "anchorLabel": "博物館園區",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-110661",
+      "recordId": "Attraction_382000000A_110661",
+      "name": "鶯歌老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-403309",
+      "recordId": "Attraction_382000000A_403309",
+      "name": "林口三井Outlet",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-dianji-temple",
+      "recordId": "Attraction_376570000A_000120",
+      "name": "基隆廟口夜市",
+      "anchorLabel": "寺廟",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376570000a-000059",
+      "recordId": "Attraction_A15011000H_000155",
+      "name": "和平島公園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376430000a-000414",
+      "recordId": "Attraction_376430000A_000414",
+      "name": "大溪老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376430000a-000351",
+      "recordId": "Attraction_376430000A_000351",
+      "name": "石門水庫",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376430000a-000347",
+      "recordId": "Attraction_376430000A_000347",
+      "name": "小人國",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-345040000g-000006",
+      "recordId": "Attraction_345040000G_000006",
+      "name": "拉拉山",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-hsinchu-city-god-temple",
+      "recordId": "Attraction_376580000A_000030",
+      "name": "新竹城隍廟",
+      "anchorLabel": "寺廟",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376580000a-000053",
+      "recordId": "Attraction_376580000A_000053",
+      "name": "南寮漁港",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-leofoo-village",
+      "recordId": "Attraction_376440000A_000038",
+      "name": "六福村",
+      "anchorLabel": "遊樂園",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376440000a-000323",
+      "recordId": "Attraction_376440000A_000323",
+      "name": "內灣老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376440000a-000221",
+      "recordId": "Attraction_A15010700H_000008",
+      "name": "北埔老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-shengxing-station",
+      "recordId": "Attraction_376450000A_000030",
+      "name": "勝興車站",
+      "anchorLabel": "車站",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-longteng-bridge",
+      "recordId": "Attraction_376450000A_000035",
+      "name": "龍騰斷橋",
+      "anchorLabel": "北段斷橋",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376450000a-000637",
+      "recordId": "Attraction_376450000A_000637",
+      "name": "南庄老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376450000a-000063",
+      "recordId": "Attraction_376450000A_000063",
+      "name": "白沙屯拱天宮",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-387000000a-000039",
+      "recordId": "Attraction_387000000A_000039",
+      "name": "逢甲夜市",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-387000000a-001150",
+      "recordId": "Attraction_387000000A_001150",
+      "name": "高美濕地",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-science-museum",
+      "recordId": "Attraction_387000000A_000418",
+      "name": "自然科學博物館",
+      "anchorLabel": "本館",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-national-taichung-theater",
+      "recordId": "Attraction_387000000A_000942",
+      "name": "臺中國家歌劇院",
+      "anchorLabel": "劇院",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-387000000a-000574",
+      "recordId": "Attraction_387000000A_000574",
+      "name": "彩虹眷村",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-dajia-jenn-lann-temple",
+      "recordId": "Attraction_387000000A_000609",
+      "name": "大甲鎮瀾宮",
+      "anchorLabel": "寺廟",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-387000000a-000068",
+      "recordId": "Attraction_A15010700H_000075",
+      "name": "武陵農場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376470000a-000139",
+      "recordId": "Attraction_376470000A_000139",
+      "name": "鹿港老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-baguashan-buddha",
+      "recordId": "Attraction_A15010700H_000091",
+      "name": "八卦山大佛",
+      "anchorLabel": "大佛",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-changhua-roundhouse",
+      "recordId": "Attraction_376470000A_000017",
+      "name": "彰化扇形車庫",
+      "anchorLabel": "車庫",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376470000a-000001",
+      "recordId": "Attraction_376470000A_000001",
+      "name": "田尾公路花園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-xiangshan-visitor-center",
+      "recordId": "Attraction_A15010600H_000078",
+      "name": "日月潭",
+      "anchorLabel": "遊客中心",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376480000a-000312",
+      "recordId": "Attraction_376480000A_000312",
+      "name": "九族文化村",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376480000a-000253",
+      "recordId": "Attraction_376480000A_000253",
+      "name": "清境農場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376480000a-000301",
+      "recordId": "Attraction_376480000A_000301",
+      "name": "溪頭",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-a15010600h-000084",
+      "recordId": "Attraction_A15010600H_000084",
+      "name": "中台禪寺",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-jiji-station",
+      "recordId": "Attraction_A15010600H_000046",
+      "name": "集集車站",
+      "anchorLabel": "車站",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-beigang-chaotian-temple",
+      "recordId": "Attraction_376490000A_000002",
+      "name": "北港朝天宮",
+      "anchorLabel": "寺廟",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376490000a-000191",
+      "recordId": "Attraction_376490000A_000184",
+      "name": "劍湖山世界",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376490000a-000332",
+      "recordId": "Attraction_376490000A_000332",
+      "name": "古坑綠色隧道",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-345040000g-000012",
+      "recordId": "Attraction_345040000G_000012",
+      "name": "阿里山",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-a15010800h-000157",
+      "recordId": "Attraction_A15010800H_000157",
+      "name": "奮起湖",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-southern-palace-museum",
+      "recordId": "Attraction_A15011100H_000490",
+      "name": "故宮南院",
+      "anchorLabel": "博物館主館",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-a15011100h-000493",
+      "recordId": "Attraction_A15011100H_000493",
+      "name": "高跟鞋教堂",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376600000a-000032",
+      "recordId": "Attraction_376600000A_000032",
+      "name": "文化路夜市",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-hinoki-village",
+      "recordId": "Attraction_376600000A_000015",
+      "name": "檜意森活村",
+      "anchorLabel": "木造宿舍群",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-anping-fort",
+      "recordId": "Attraction_395000000A_000671",
+      "name": "安平古堡",
+      "anchorLabel": "古堡",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-chihkan-tower",
+      "recordId": "Attraction_395000000A_000674",
+      "name": "赤崁樓",
+      "anchorLabel": "樓閣",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-tainan-confucius-temple",
+      "recordId": "Attraction_395000000A_000800",
+      "name": "臺南孔廟",
+      "anchorLabel": "孔廟",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-chimei-museum",
+      "recordId": "Attraction_395000000A_000572",
+      "name": "奇美博物館",
+      "anchorLabel": "主館",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-395000000a-001324",
+      "recordId": "Attraction_395000000A_001324",
+      "name": "四草綠色隧道",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-395000000a-000471",
+      "recordId": "Attraction_395000000A_000471",
+      "name": "七股鹽山",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-hayashi-store",
+      "recordId": "Attraction_A25000000E_000052",
+      "name": "林百貨",
+      "anchorLabel": "百貨建築",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-397000000a-001219",
+      "recordId": "Attraction_397000000A_001219",
+      "name": "旗津老街",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-397000000a-001214",
+      "recordId": "Attraction_397000000A_001214",
+      "name": "西子灣",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-397000000a-000637",
+      "recordId": "Attraction_397000000A_000637",
+      "name": "愛河",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-buddha-museum",
+      "recordId": "Attraction_397000000A_000579",
+      "name": "佛光山佛陀紀念館",
+      "anchorLabel": "紀念館",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-397000000a-000571",
+      "recordId": "Attraction_397000000A_000571",
+      "name": "夢時代購物中心",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-a15010400h-000437",
+      "recordId": "Attraction_A15010400H_000437",
+      "name": "大鵬灣",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-a15010400h-000492",
+      "recordId": "Attraction_A15010400H_000492",
+      "name": "東港華僑市場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-yilan-traditional-arts",
+      "recordId": "Attraction_A15011300H_010087",
+      "name": "傳統藝術中心",
+      "anchorLabel": "傳藝園區",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376420000a-000097",
+      "recordId": "Attraction_376420000A_000097",
+      "name": "礁溪溫泉公園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-345040000g-000001",
+      "recordId": "Attraction_345040000G_000001",
+      "name": "太平山",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376420000a-000246",
+      "recordId": "Attraction_376420000A_000246",
+      "name": "羅東夜市",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-lanyang-museum",
+      "recordId": "Attraction_376420000A_000321",
+      "name": "蘭陽博物館",
+      "anchorLabel": "主館",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-003072",
+      "recordId": "Attraction_376550000A_003072",
+      "name": "太魯閣牌樓",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-001176",
+      "recordId": "Attraction_376550000A_001176",
+      "name": "清水斷崖",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-001190",
+      "recordId": "Attraction_376550000A_001190",
+      "name": "七星潭",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-001448",
+      "recordId": "Attraction_376550000A_001448",
+      "name": "東大門夜市",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-001258",
+      "recordId": "Attraction_376550000A_001258",
+      "name": "遠雄海洋公園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-001463",
+      "recordId": "Attraction_A15010300H_000001",
+      "name": "鯉魚潭",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-345040000g-000010",
+      "recordId": "Attraction_345040000G_000010",
+      "name": "合歡山",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-a15010100h-000041",
+      "recordId": "Attraction_A15010100H_000041",
+      "name": "三仙台",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376540000a-000430",
+      "recordId": "Attraction_A15010300H_000197",
+      "name": "伯朗大道",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-luye-highland",
+      "recordId": "Attraction_A15010300H_000053",
+      "name": "鹿野高台",
+      "anchorLabel": "熱氣球草坪",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376540000a-000301",
+      "recordId": "Attraction_A15010100H_000032",
+      "name": "小野柳",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376540000a-000284",
+      "recordId": "Attraction_376540000A_000284",
+      "name": "知本溫泉",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-397000000a-000608",
+      "recordId": "Attraction_397000000A_000608",
+      "name": "義大世界",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-387000000a-000048",
+      "recordId": "Attraction_387000000A_000048",
+      "name": "麗寶樂園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376440000a-000200",
+      "recordId": "Attraction_376440000A_000200",
+      "name": "小叮噹科學主題樂園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376440000a-000144",
+      "recordId": "Attraction_376440000A_000144",
+      "name": "綠世界生態農場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-395000000a-000476",
+      "recordId": "Attraction_395000000A_000476",
+      "name": "頑皮世界",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376450000a-000033",
+      "recordId": "Attraction_376450000A_000033",
+      "name": "西湖渡假村",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376450000a-000915",
+      "recordId": "Attraction_376450000A_000915",
+      "name": "尚順育樂世界",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-109652",
+      "recordId": "Attraction_382000000A_109652",
+      "name": "雲仙樂園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-382000000a-403424",
+      "recordId": "Attraction_382000000A_403424",
+      "name": "野柳海洋世界",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-379000000a-000351",
+      "recordId": "Attraction_379000000A_000351",
+      "name": "兒童新樂園",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-hsinchu-zoo",
+      "recordId": "Attraction_376580000A_000055",
+      "name": "新竹市立動物園",
+      "anchorLabel": "動物園",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376480000a-000313",
+      "recordId": "Attraction_376480000A_000313",
+      "name": "泰雅渡假村",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376450000a-000062",
+      "recordId": "Attraction_376450000A_000062",
+      "name": "飛牛牧場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-387000000a-001396",
+      "recordId": "Attraction_387000000A_001396",
+      "name": "東勢林場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376540000a-000285",
+      "recordId": "Attraction_376540000A_000285",
+      "name": "初鹿牧場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-001466",
+      "recordId": "Attraction_376550000A_001466",
+      "name": "瑞穗牧場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-395000000a-000542",
+      "recordId": "Attraction_395000000A_000542",
+      "name": "走馬瀨農場",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-a15010600h-000033",
+      "recordId": "Attraction_A15010600H_000033",
+      "name": "日月潭文武廟",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-a15010600h-000055",
+      "recordId": "Attraction_A15010600H_000055",
+      "name": "埔里酒廠",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376480000a-000319",
+      "recordId": "Attraction_376480000A_000319",
+      "name": "車埕車站",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-379000000a-000021",
+      "recordId": "Attraction_379000000A_000021",
+      "name": "國立臺灣科學教育館",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-marine-science-museum",
+      "recordId": "Attraction_A15011000H_000157",
+      "name": "海洋科技博物館",
+      "anchorLabel": "主題館",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-kenting-forest",
+      "recordId": "Attraction_345040000G_000014",
+      "name": "墾丁森林遊樂區",
+      "anchorLabel": "入口服務區",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-395000000a-000673",
+      "recordId": "Attraction_395000000A_000673",
+      "name": "億載金城",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-395000000a-000806",
+      "recordId": "Attraction_395000000A_000806",
+      "name": "安平樹屋",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-397000000a-000228",
+      "recordId": "Attraction_397000000A_000228",
+      "name": "美濃民俗村",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-lukang-tianhou-temple",
+      "recordId": "Attraction_376470000A_000091",
+      "name": "鹿港天后宮",
+      "anchorLabel": "寺廟",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-009388",
+      "recordId": "Attraction_376550000A_009388",
+      "name": "燕子口",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-changchun-shrine",
+      "recordId": "Attraction_376550000A_009394",
+      "name": "長春祠",
+      "anchorLabel": "祠堂",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-000271",
+      "recordId": "Attraction_376550000A_000271",
+      "name": "花蓮觀光糖廠",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376550000a-000333",
+      "recordId": "Attraction_A15010300H_000032",
+      "name": "北回歸線標誌",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-345040000g-000016",
+      "recordId": "Attraction_345040000G_000016",
+      "name": "知本森林遊樂區",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    },
+    {
+      "id": "lm-376450000a-000074",
+      "recordId": "Attraction_376450000A_000074",
+      "name": "大湖草莓文化館",
+      "anchorLabel": "官方代表點",
+      "reviewedAt": "2026-12-11"
+    }
+  ]
+}

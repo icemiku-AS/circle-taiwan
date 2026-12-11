@@ -12,7 +12,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 2
+      "const": 3
     },
     "version": {
       "type": "string",
@@ -67,9 +67,7 @@
       "required": [
         "datasetUrl",
         "recordId",
-        "licenseUrl",
-        "retrievedAt",
-        "snapshotSha256"
+        "licenseUrl"
       ],
       "properties": {
         "datasetUrl": {
@@ -96,7 +94,8 @@
           "type": "string",
           "minLength": 1
         }
-      }
+      },
+      "description": "觀光署紀錄另含 retrievedAt 與 snapshotSha256；Wikidata／OpenStreetMap 補充點的 recordId 為 wikidata:Q… 或 osm:way/…"
     },
     "landmark": {
       "type": "object",
@@ -110,14 +109,9 @@
         "wgs84",
         "point",
         "source",
-        "classicMainland",
-        "classicCounty"
-      ],
-      "allOf": [
-        {
-          "if": { "properties": { "classicMainland": { "const": true } } },
-          "then": { "required": ["reviewedAt"], "properties": { "classicCounty": { "const": true } } }
-        }
+        "packs",
+        "countyPick",
+        "reviewedAt"
       ],
       "properties": {
         "id": {
@@ -135,8 +129,23 @@
           "minLength": 1,
           "maxLength": 80
         },
-        "classicMainland": { "type": "boolean" },
-        "classicCounty": { "type": "boolean" },
+        "packs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "popular",
+              "trip",
+              "night",
+              "oldstreet",
+              "rail",
+              "spring"
+            ]
+          }
+        },
+        "countyPick": {
+          "type": "boolean"
+        },
         "county": {
           "type": "string",
           "pattern": "^[0-9]{5}$"

@@ -1,0 +1,4711 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-11",
+  "method": "中文維基條目與長度分級（A/B/C），加上逐縣人工撈回；冷門點、行政單位與遊客中心不收。順序即各縣精選的優先序。",
+  "landmarks": [
+    {
+      "recordId": "Attraction_376530000A_000037"
+    },
+    {
+      "recordId": "Attraction_345040000G_110037"
+    },
+    {
+      "recordId": "Attraction_382000000A_403091"
+    },
+    {
+      "recordId": "Attraction_376430000A_001379"
+    },
+    {
+      "recordId": "Attraction_379000000A_000264"
+    },
+    {
+      "recordId": "Attraction_379000000A_000001",
+      "name": "大稻埕碼頭"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000110",
+      "name": "橋仔頭糖廠"
+    },
+    {
+      "recordId": "Attraction_376580000A_000027"
+    },
+    {
+      "recordId": "Attraction_397000000A_001215"
+    },
+    {
+      "recordId": "Attraction_395000000A_000729",
+      "name": "臺灣城殘蹟"
+    },
+    {
+      "recordId": "Attraction_379000000A_000086"
+    },
+    {
+      "recordId": "Attraction_376500000A_000025"
+    },
+    {
+      "recordId": "Attraction_379000000A_003812"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000113"
+    },
+    {
+      "recordId": "Attraction_376550000A_000270"
+    },
+    {
+      "recordId": "Attraction_376470000A_000083"
+    },
+    {
+      "recordId": "Attraction_376440000A_000116"
+    },
+    {
+      "recordId": "Attraction_376570000A_000151"
+    },
+    {
+      "recordId": "Attraction_395000000A_000726"
+    },
+    {
+      "recordId": "Attraction_379000000A_000031"
+    },
+    {
+      "recordId": "Attraction_379000000A_002653"
+    },
+    {
+      "recordId": "Attraction_382000000A_400300"
+    },
+    {
+      "recordId": "Attraction_379000000A_002201"
+    },
+    {
+      "recordId": "Attraction_376490000A_000280"
+    },
+    {
+      "recordId": "Attraction_379000000A_000066"
+    },
+    {
+      "recordId": "Attraction_395000000A_000675",
+      "name": "祀典大天后宮"
+    },
+    {
+      "recordId": "Attraction_376600000A_000063"
+    },
+    {
+      "recordId": "Attraction_387000000A_000561"
+    },
+    {
+      "recordId": "Attraction_395000000A_000486"
+    },
+    {
+      "recordId": "Attraction_379000000A_000084"
+    },
+    {
+      "recordId": "Attraction_379000000A_000022"
+    },
+    {
+      "recordId": "Attraction_379000000A_001736",
+      "name": "臺博館南門館"
+    },
+    {
+      "recordId": "Attraction_379000000A_002576",
+      "name": "臺博館鐵道部園區"
+    },
+    {
+      "recordId": "Attraction_376600000A_000025"
+    },
+    {
+      "recordId": "Attraction_376440000A_000438"
+    },
+    {
+      "recordId": "Attraction_376440000A_000491"
+    },
+    {
+      "recordId": "Attraction_387000000A_000779"
+    },
+    {
+      "recordId": "Attraction_376550000A_000379"
+    },
+    {
+      "recordId": "Attraction_379000000A_001740"
+    },
+    {
+      "recordId": "Attraction_382000000A_109993"
+    },
+    {
+      "recordId": "Attraction_395000000A_004257"
+    },
+    {
+      "recordId": "Attraction_382000000A_110702"
+    },
+    {
+      "recordId": "Attraction_387000000A_000834"
+    },
+    {
+      "recordId": "Attraction_376490000A_000325"
+    },
+    {
+      "recordId": "Attraction_379000000A_000090"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000012"
+    },
+    {
+      "recordId": "Attraction_376490000A_000096"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000013"
+    },
+    {
+      "recordId": "Attraction_376490000A_000252"
+    },
+    {
+      "recordId": "Attraction_382000000A_112146"
+    },
+    {
+      "recordId": "Attraction_395000000A_004337"
+    },
+    {
+      "recordId": "Attraction_395000000A_000533"
+    },
+    {
+      "recordId": "Attraction_379000000A_000202"
+    },
+    {
+      "recordId": "Attraction_376430000A_000996"
+    },
+    {
+      "recordId": "Attraction_395000000A_000553"
+    },
+    {
+      "recordId": "Attraction_395000000A_000792"
+    },
+    {
+      "recordId": "Attraction_379000000A_000104",
+      "name": "玫瑰古蹟"
+    },
+    {
+      "recordId": "Attraction_382000000A_109674"
+    },
+    {
+      "recordId": "Attraction_382000000A_110967"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000011"
+    },
+    {
+      "recordId": "Attraction_382000000A_110861"
+    },
+    {
+      "recordId": "Attraction_379000000A_001573"
+    },
+    {
+      "recordId": "Attraction_382000000A_110042"
+    },
+    {
+      "recordId": "Attraction_379000000A_000190"
+    },
+    {
+      "recordId": "Attraction_387000000A_000271"
+    },
+    {
+      "recordId": "Attraction_382000000A_110699"
+    },
+    {
+      "recordId": "Attraction_379000000A_002256"
+    },
+    {
+      "recordId": "Attraction_379000000A_000009",
+      "name": "冷水坑"
+    },
+    {
+      "recordId": "Attraction_379000000A_000189"
+    },
+    {
+      "recordId": "Attraction_387000000A_000819"
+    },
+    {
+      "recordId": "Attraction_A15010700H_004755"
+    },
+    {
+      "recordId": "Attraction_382000000A_110038"
+    },
+    {
+      "recordId": "Attraction_376540000A_000468"
+    },
+    {
+      "recordId": "Attraction_379000000A_000218"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000106"
+    },
+    {
+      "recordId": "Attraction_387000000A_000028"
+    },
+    {
+      "recordId": "Attraction_379000000A_000393"
+    },
+    {
+      "recordId": "Attraction_387000000A_000041"
+    },
+    {
+      "recordId": "Attraction_376440000A_000037"
+    },
+    {
+      "recordId": "Attraction_379000000A_000024"
+    },
+    {
+      "recordId": "Attraction_382000000A_110398",
+      "name": "滬尾礮臺"
+    },
+    {
+      "recordId": "Attraction_376420000A_000094"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000591"
+    },
+    {
+      "recordId": "Attraction_382000000A_110354"
+    },
+    {
+      "recordId": "Attraction_376550000A_003119"
+    },
+    {
+      "recordId": "Attraction_376440000A_000484"
+    },
+    {
+      "recordId": "Attraction_379000000A_000074"
+    },
+    {
+      "recordId": "Attraction_382000000A_109832"
+    },
+    {
+      "recordId": "Attraction_379000000A_000026"
+    },
+    {
+      "recordId": "Attraction_387000000A_000976",
+      "name": "大甲溪發電廠生態園區"
+    },
+    {
+      "recordId": "Attraction_379000000A_000267"
+    },
+    {
+      "recordId": "Attraction_376430000A_000104"
+    },
+    {
+      "recordId": "Attraction_397000000A_000247"
+    },
+    {
+      "recordId": "Attraction_379000000A_000271"
+    },
+    {
+      "recordId": "Attraction_387000000A_000278"
+    },
+    {
+      "recordId": "Attraction_395000000A_000475"
+    },
+    {
+      "recordId": "Attraction_387000000A_000349"
+    },
+    {
+      "recordId": "Attraction_395000000A_000480"
+    },
+    {
+      "recordId": "Attraction_387000000A_000143"
+    },
+    {
+      "recordId": "Attraction_376480000A_000444"
+    },
+    {
+      "recordId": "Attraction_379000000A_001733"
+    },
+    {
+      "recordId": "Attraction_382000000A_110625"
+    },
+    {
+      "recordId": "Attraction_395000000A_000571"
+    },
+    {
+      "recordId": "Attraction_379000000A_000071"
+    },
+    {
+      "recordId": "Attraction_387000000A_000149"
+    },
+    {
+      "recordId": "Attraction_379000000A_000224",
+      "name": "草山行館"
+    },
+    {
+      "recordId": "Attraction_376440000A_000416"
+    },
+    {
+      "recordId": "Attraction_395000000A_000683"
+    },
+    {
+      "recordId": "Attraction_379000000A_000065"
+    },
+    {
+      "recordId": "Attraction_387000000A_000830"
+    },
+    {
+      "recordId": "Attraction_397000000A_000044"
+    },
+    {
+      "recordId": "Attraction_382000000A_110829"
+    },
+    {
+      "recordId": "Attraction_376500000A_000058"
+    },
+    {
+      "recordId": "Attraction_382000000A_110624"
+    },
+    {
+      "recordId": "Attraction_387000000A_000946"
+    },
+    {
+      "recordId": "Attraction_387000000A_001451"
+    },
+    {
+      "recordId": "Attraction_379000000A_000025"
+    },
+    {
+      "recordId": "Attraction_387000000A_001906"
+    },
+    {
+      "recordId": "Attraction_376530000A_000026"
+    },
+    {
+      "recordId": "Attraction_387000000A_000100"
+    },
+    {
+      "recordId": "Attraction_382000000A_109616"
+    },
+    {
+      "recordId": "Attraction_387000000A_000074"
+    },
+    {
+      "recordId": "Attraction_379000000A_000082"
+    },
+    {
+      "recordId": "Attraction_395000000A_001344"
+    },
+    {
+      "recordId": "Attraction_397000000A_001052"
+    },
+    {
+      "recordId": "Attraction_379000000A_000367"
+    },
+    {
+      "recordId": "Attraction_397000000A_000041"
+    },
+    {
+      "recordId": "Attraction_376450000A_000985"
+    },
+    {
+      "recordId": "Attraction_397000000A_000921"
+    },
+    {
+      "recordId": "Attraction_395000000A_000479"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000095"
+    },
+    {
+      "recordId": "Attraction_379000000A_000089"
+    },
+    {
+      "recordId": "Attraction_379000000A_000063"
+    },
+    {
+      "recordId": "Attraction_397000000A_000625"
+    },
+    {
+      "recordId": "Attraction_387000000A_000928"
+    },
+    {
+      "recordId": "Attraction_379000000A_002206"
+    },
+    {
+      "recordId": "Attraction_376470000A_000145"
+    },
+    {
+      "recordId": "Attraction_395000000A_000485"
+    },
+    {
+      "recordId": "Attraction_379000000A_000098"
+    },
+    {
+      "recordId": "Attraction_382000000A_110923"
+    },
+    {
+      "recordId": "Attraction_376580000A_000014"
+    },
+    {
+      "recordId": "Attraction_379000000A_000069"
+    },
+    {
+      "recordId": "Attraction_395000000A_005996",
+      "name": "河樂廣場"
+    },
+    {
+      "recordId": "Attraction_382000000A_110301"
+    },
+    {
+      "recordId": "Attraction_397000000A_001029"
+    },
+    {
+      "recordId": "Attraction_379000000A_000095",
+      "name": "景福門"
+    },
+    {
+      "recordId": "Attraction_379000000A_000223"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000013"
+    },
+    {
+      "recordId": "Attraction_379000000A_000388"
+    },
+    {
+      "recordId": "Attraction_376420000A_000005",
+      "name": "南方澳南天宮"
+    },
+    {
+      "recordId": "Attraction_376470000A_000251"
+    },
+    {
+      "recordId": "Attraction_376450000A_000499"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000831"
+    },
+    {
+      "recordId": "Attraction_382000000A_110309",
+      "name": "金瓜石神社"
+    },
+    {
+      "recordId": "Attraction_382000000A_109896"
+    },
+    {
+      "recordId": "Attraction_395000000A_000678"
+    },
+    {
+      "recordId": "Attraction_387000000A_000780"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000036"
+    },
+    {
+      "recordId": "Attraction_376540000A_000302"
+    },
+    {
+      "recordId": "Attraction_395000000A_000680",
+      "name": "臺南地方法院"
+    },
+    {
+      "recordId": "Attraction_387000000A_001072"
+    },
+    {
+      "recordId": "Attraction_376420000A_000312"
+    },
+    {
+      "recordId": "Attraction_382000000A_110802"
+    },
+    {
+      "recordId": "Attraction_379000000A_000073"
+    },
+    {
+      "recordId": "Attraction_376540000A_001369"
+    },
+    {
+      "recordId": "Attraction_379000000A_000359"
+    },
+    {
+      "recordId": "Attraction_382000000A_403482"
+    },
+    {
+      "recordId": "Attraction_379000000A_002273"
+    },
+    {
+      "recordId": "Attraction_376490000A_000099"
+    },
+    {
+      "recordId": "Attraction_376570000A_000158",
+      "name": "白米甕砲台"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000015"
+    },
+    {
+      "recordId": "Attraction_379000000A_000358"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000088"
+    },
+    {
+      "recordId": "Attraction_382000000A_109685"
+    },
+    {
+      "recordId": "Attraction_395000000A_000554"
+    },
+    {
+      "recordId": "Attraction_376430000A_000050"
+    },
+    {
+      "recordId": "Attraction_397000000A_000564"
+    },
+    {
+      "recordId": "Attraction_382000000A_110102"
+    },
+    {
+      "recordId": "Attraction_376580000A_000024"
+    },
+    {
+      "recordId": "Attraction_379000000A_000062",
+      "name": "照明淨寺"
+    },
+    {
+      "recordId": "Attraction_376490000A_000152"
+    },
+    {
+      "recordId": "Attraction_395000000A_000737"
+    },
+    {
+      "recordId": "Attraction_397000000A_000158"
+    },
+    {
+      "recordId": "Attraction_387000000A_000270"
+    },
+    {
+      "recordId": "Attraction_376490000A_000244"
+    },
+    {
+      "recordId": "Attraction_387000000A_000267"
+    },
+    {
+      "recordId": "Attraction_379000000A_000101"
+    },
+    {
+      "recordId": "Attraction_379000000A_000030"
+    },
+    {
+      "recordId": "Attraction_376430000A_000334"
+    },
+    {
+      "recordId": "Attraction_376470000A_000082"
+    },
+    {
+      "recordId": "Attraction_397000000A_000069"
+    },
+    {
+      "recordId": "Attraction_376470000A_000396"
+    },
+    {
+      "recordId": "Attraction_395000000A_000669"
+    },
+    {
+      "recordId": "Attraction_395000000A_000746",
+      "name": "西市場"
+    },
+    {
+      "recordId": "Attraction_395000000A_000641"
+    },
+    {
+      "recordId": "Attraction_382000000A_402791"
+    },
+    {
+      "recordId": "Attraction_387000000A_001641"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000088",
+      "name": "南鯤鯓代天府"
+    },
+    {
+      "recordId": "Attraction_376470000A_000093"
+    },
+    {
+      "recordId": "Attraction_376450000A_000019"
+    },
+    {
+      "recordId": "Attraction_379000000A_000064"
+    },
+    {
+      "recordId": "Attraction_379000000A_000193"
+    },
+    {
+      "recordId": "Attraction_376600000A_000031"
+    },
+    {
+      "recordId": "Attraction_387000000A_000268"
+    },
+    {
+      "recordId": "Attraction_376540000A_000360"
+    },
+    {
+      "recordId": "Attraction_376580000A_000020"
+    },
+    {
+      "recordId": "Attraction_376430000A_000536"
+    },
+    {
+      "recordId": "Attraction_395000000A_000529"
+    },
+    {
+      "recordId": "Attraction_376490000A_000022"
+    },
+    {
+      "recordId": "Attraction_376600000A_000034"
+    },
+    {
+      "recordId": "Attraction_395000000A_004282"
+    },
+    {
+      "recordId": "Attraction_387000000A_000165"
+    },
+    {
+      "recordId": "Attraction_387000000A_001423"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010075"
+    },
+    {
+      "recordId": "Attraction_376500000A_000064"
+    },
+    {
+      "recordId": "Attraction_395000000A_000499"
+    },
+    {
+      "recordId": "Attraction_387000000A_000809"
+    },
+    {
+      "recordId": "Attraction_395000000A_000753",
+      "name": "臺南市美術館一館"
+    },
+    {
+      "recordId": "Attraction_382000000A_302753"
+    },
+    {
+      "recordId": "Attraction_395000000A_000512"
+    },
+    {
+      "recordId": "Attraction_376500000A_000034",
+      "name": "布袋鹽場"
+    },
+    {
+      "recordId": "Attraction_376420000A_000316",
+      "name": "宜蘭酒廠"
+    },
+    {
+      "recordId": "Attraction_382000000A_403749"
+    },
+    {
+      "recordId": "Attraction_379000000A_001592"
+    },
+    {
+      "recordId": "Attraction_395000000A_001325"
+    },
+    {
+      "recordId": "Attraction_376470000A_000412"
+    },
+    {
+      "recordId": "Attraction_382000000A_109673"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000028"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000017"
+    },
+    {
+      "recordId": "Attraction_376570000A_000134",
+      "name": "劉銘傳隧道"
+    },
+    {
+      "recordId": "Attraction_382000000A_109664"
+    },
+    {
+      "recordId": "Attraction_379000000A_000242"
+    },
+    {
+      "recordId": "Attraction_395000000A_000815"
+    },
+    {
+      "recordId": "Attraction_376550000A_000106"
+    },
+    {
+      "recordId": "Attraction_376440000A_000352"
+    },
+    {
+      "recordId": "Attraction_395000000A_000677"
+    },
+    {
+      "recordId": "Attraction_376420000A_000430"
+    },
+    {
+      "recordId": "Attraction_376470000A_000105"
+    },
+    {
+      "recordId": "Attraction_387000000A_000502"
+    },
+    {
+      "recordId": "Attraction_376570000A_000137"
+    },
+    {
+      "recordId": "Attraction_387000000A_001856"
+    },
+    {
+      "recordId": "Attraction_387000000A_001857"
+    },
+    {
+      "recordId": "Attraction_387000000A_001858"
+    },
+    {
+      "recordId": "Attraction_387000000A_001859",
+      "name": "馬崙山步道"
+    },
+    {
+      "recordId": "Attraction_387000000A_001860"
+    },
+    {
+      "recordId": "Attraction_387000000A_001862"
+    },
+    {
+      "recordId": "Attraction_382000000A_109985"
+    },
+    {
+      "recordId": "Attraction_397000000A_000601"
+    },
+    {
+      "recordId": "Attraction_379000000A_000256"
+    },
+    {
+      "recordId": "Attraction_376580000A_000052"
+    },
+    {
+      "recordId": "Attraction_376570000A_000095"
+    },
+    {
+      "recordId": "Attraction_387000000A_000832"
+    },
+    {
+      "recordId": "Attraction_379000000A_000102",
+      "name": "臺北北門郵局"
+    },
+    {
+      "recordId": "Attraction_382000000A_110421"
+    },
+    {
+      "recordId": "Attraction_379000000A_000070"
+    },
+    {
+      "recordId": "Attraction_376440000A_000115"
+    },
+    {
+      "recordId": "Attraction_376490000A_000018"
+    },
+    {
+      "recordId": "Attraction_376600000A_000056"
+    },
+    {
+      "recordId": "Attraction_387000000A_001640",
+      "name": "LaLaport 台中"
+    },
+    {
+      "recordId": "Attraction_379000000A_000092",
+      "name": "小南門"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000256"
+    },
+    {
+      "recordId": "Attraction_382000000A_109911"
+    },
+    {
+      "recordId": "Attraction_387000000A_000341"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000736"
+    },
+    {
+      "recordId": "Attraction_379000000A_000032"
+    },
+    {
+      "recordId": "Attraction_387000000A_000056"
+    },
+    {
+      "recordId": "Attraction_376470000A_000409"
+    },
+    {
+      "recordId": "Attraction_376490000A_000021"
+    },
+    {
+      "recordId": "Attraction_387000000A_000419"
+    },
+    {
+      "recordId": "Attraction_397000000A_000353",
+      "name": "哨船頭山碉堡"
+    },
+    {
+      "recordId": "Attraction_379000000A_000087",
+      "name": "剝皮寮歷史街區"
+    },
+    {
+      "recordId": "Attraction_387000000A_000498"
+    },
+    {
+      "recordId": "Attraction_379000000A_000067"
+    },
+    {
+      "recordId": "Attraction_376470000A_000363"
+    },
+    {
+      "recordId": "Attraction_379000000A_000366"
+    },
+    {
+      "recordId": "Attraction_382000000A_109969"
+    },
+    {
+      "recordId": "Attraction_395000000A_000986",
+      "name": "安平天后宮"
+    },
+    {
+      "recordId": "Attraction_387000000A_000439"
+    },
+    {
+      "recordId": "Attraction_387000000A_002026"
+    },
+    {
+      "recordId": "Attraction_395000000A_000590",
+      "name": "關子嶺溫泉"
+    },
+    {
+      "recordId": "Attraction_379000000A_000260"
+    },
+    {
+      "recordId": "Attraction_379000000A_000389"
+    },
+    {
+      "recordId": "Attraction_395000000A_000852"
+    },
+    {
+      "recordId": "Attraction_382000000A_109770"
+    },
+    {
+      "recordId": "Attraction_382000000A_109684"
+    },
+    {
+      "recordId": "Attraction_387000000A_000797"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000006"
+    },
+    {
+      "recordId": "Attraction_376450000A_000017"
+    },
+    {
+      "recordId": "Attraction_382000000A_403483"
+    },
+    {
+      "recordId": "Attraction_397000000A_000623"
+    },
+    {
+      "recordId": "Attraction_345040000G_000002"
+    },
+    {
+      "recordId": "Attraction_376430000A_000964"
+    },
+    {
+      "recordId": "Attraction_376580000A_000003"
+    },
+    {
+      "recordId": "Attraction_395000000A_000765",
+      "name": "臺南二中講堂"
+    },
+    {
+      "recordId": "Attraction_376550000A_003058"
+    },
+    {
+      "recordId": "Attraction_376550000A_000035"
+    },
+    {
+      "recordId": "Attraction_395000000A_004290"
+    },
+    {
+      "recordId": "Attraction_376490000A_000020"
+    },
+    {
+      "recordId": "Attraction_397000000A_000070"
+    },
+    {
+      "recordId": "Attraction_376540000A_000309"
+    },
+    {
+      "recordId": "Attraction_387000000A_000146"
+    },
+    {
+      "recordId": "Attraction_379000000A_000222"
+    },
+    {
+      "recordId": "Attraction_376490000A_000078"
+    },
+    {
+      "recordId": "Attraction_376490000A_000060"
+    },
+    {
+      "recordId": "Attraction_382000000A_109677"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000036"
+    },
+    {
+      "recordId": "Attraction_387000000A_000275"
+    },
+    {
+      "recordId": "Attraction_387000000A_000796",
+      "name": "國家漫畫博物館"
+    },
+    {
+      "recordId": "Attraction_376430000A_000993"
+    },
+    {
+      "recordId": "Attraction_376490000A_000324"
+    },
+    {
+      "recordId": "Attraction_376490000A_000144"
+    },
+    {
+      "recordId": "Attraction_387000000A_000759"
+    },
+    {
+      "recordId": "Attraction_379000000A_002658"
+    },
+    {
+      "recordId": "Attraction_382000000A_110964"
+    },
+    {
+      "recordId": "Attraction_376430000A_000537"
+    },
+    {
+      "recordId": "Attraction_382000000A_110227",
+      "name": "八二三紀念公園"
+    },
+    {
+      "recordId": "Attraction_376500000A_000002"
+    },
+    {
+      "recordId": "Attraction_379000000A_002216"
+    },
+    {
+      "recordId": "Attraction_395000000A_000697"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000058"
+    },
+    {
+      "recordId": "Attraction_376430000A_000538"
+    },
+    {
+      "recordId": "Attraction_382000000A_109625"
+    },
+    {
+      "recordId": "Attraction_395000000A_000899"
+    },
+    {
+      "recordId": "Attraction_395000000A_000493"
+    },
+    {
+      "recordId": "Attraction_379000000A_001571"
+    },
+    {
+      "recordId": "Attraction_379000000A_000027"
+    },
+    {
+      "recordId": "Attraction_382000000A_110669"
+    },
+    {
+      "recordId": "Attraction_376570000A_000078"
+    },
+    {
+      "recordId": "Attraction_376550000A_003057"
+    },
+    {
+      "recordId": "Attraction_382000000A_109732"
+    },
+    {
+      "recordId": "Attraction_379000000A_000051"
+    },
+    {
+      "recordId": "Attraction_376420000A_000311"
+    },
+    {
+      "recordId": "Attraction_387000000A_000125"
+    },
+    {
+      "recordId": "Attraction_395000000A_000623"
+    },
+    {
+      "recordId": "Attraction_379000000A_001591"
+    },
+    {
+      "recordId": "Attraction_379000000A_002173",
+      "name": "新富町文化市場"
+    },
+    {
+      "recordId": "Attraction_376430000A_000992"
+    },
+    {
+      "recordId": "Attraction_376420000A_000249"
+    },
+    {
+      "recordId": "Attraction_395000000A_000780",
+      "name": "臺南神學院"
+    },
+    {
+      "recordId": "Attraction_395000000A_000682"
+    },
+    {
+      "recordId": "Attraction_376420000A_000416"
+    },
+    {
+      "recordId": "Attraction_376430000A_001659"
+    },
+    {
+      "recordId": "Attraction_376420000A_000007",
+      "name": "蘇澳晉安宮"
+    },
+    {
+      "recordId": "Attraction_382000000A_109670"
+    },
+    {
+      "recordId": "Attraction_395000000A_004260"
+    },
+    {
+      "recordId": "Attraction_379000000A_002261"
+    },
+    {
+      "recordId": "Attraction_395000000A_000689"
+    },
+    {
+      "recordId": "Attraction_387000000A_000073"
+    },
+    {
+      "recordId": "Attraction_382000000A_110409"
+    },
+    {
+      "recordId": "Attraction_376430000A_000376"
+    },
+    {
+      "recordId": "Attraction_376430000A_000383",
+      "name": "慈湖陵寢"
+    },
+    {
+      "recordId": "Attraction_376570000A_000132"
+    },
+    {
+      "recordId": "Attraction_379000000A_001801"
+    },
+    {
+      "recordId": "Attraction_395000000A_000580"
+    },
+    {
+      "recordId": "Attraction_379000000A_000317"
+    },
+    {
+      "recordId": "Attraction_376440000A_000303"
+    },
+    {
+      "recordId": "Attraction_387000000A_000083"
+    },
+    {
+      "recordId": "Attraction_376490000A_000073"
+    },
+    {
+      "recordId": "Attraction_376430000A_000276"
+    },
+    {
+      "recordId": "Attraction_387000000A_000633",
+      "name": "新社花海"
+    },
+    {
+      "recordId": "Attraction_395000000A_000706"
+    },
+    {
+      "recordId": "Attraction_376450000A_000840"
+    },
+    {
+      "recordId": "Attraction_376490000A_000019"
+    },
+    {
+      "recordId": "Attraction_376470000A_000018"
+    },
+    {
+      "recordId": "Attraction_376470000A_000074"
+    },
+    {
+      "recordId": "Attraction_376600000A_000008"
+    },
+    {
+      "recordId": "Attraction_A15011000H_000001"
+    },
+    {
+      "recordId": "Attraction_382000000A_110790"
+    },
+    {
+      "recordId": "Attraction_379000000A_000033"
+    },
+    {
+      "recordId": "Attraction_379000000A_002654"
+    },
+    {
+      "recordId": "Attraction_376600000A_000026"
+    },
+    {
+      "recordId": "Attraction_382000000A_109712"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000232"
+    },
+    {
+      "recordId": "Attraction_379000000A_000099"
+    },
+    {
+      "recordId": "Attraction_397000000A_000203"
+    },
+    {
+      "recordId": "Attraction_376570000A_000260"
+    },
+    {
+      "recordId": "Attraction_376430000A_000499"
+    },
+    {
+      "recordId": "Attraction_376470000A_000454"
+    },
+    {
+      "recordId": "Attraction_376440000A_000108"
+    },
+    {
+      "recordId": "Attraction_395000000A_001349"
+    },
+    {
+      "recordId": "Attraction_379000000A_001981"
+    },
+    {
+      "recordId": "Attraction_376440000A_000354"
+    },
+    {
+      "recordId": "Attraction_376440000A_000304"
+    },
+    {
+      "recordId": "Attraction_382000000A_110394"
+    },
+    {
+      "recordId": "Attraction_376540000A_001474"
+    },
+    {
+      "recordId": "Attraction_376540000A_000303"
+    },
+    {
+      "recordId": "Attraction_376570000A_000149"
+    },
+    {
+      "recordId": "Attraction_376530000A_000025"
+    },
+    {
+      "recordId": "Attraction_376600000A_000019"
+    },
+    {
+      "recordId": "Attraction_395000000A_000483"
+    },
+    {
+      "recordId": "Attraction_376490000A_000187"
+    },
+    {
+      "recordId": "Attraction_376550000A_000145"
+    },
+    {
+      "recordId": "Attraction_395000000A_001321"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000014"
+    },
+    {
+      "recordId": "Attraction_376440000A_000087"
+    },
+    {
+      "recordId": "Attraction_376430000A_000186"
+    },
+    {
+      "recordId": "Attraction_376470000A_000625"
+    },
+    {
+      "recordId": "Attraction_376440000A_000114"
+    },
+    {
+      "recordId": "Attraction_395000000A_000766"
+    },
+    {
+      "recordId": "Attraction_397000000A_001761"
+    },
+    {
+      "recordId": "Attraction_376570000A_000179"
+    },
+    {
+      "recordId": "Attraction_382000000A_109718"
+    },
+    {
+      "recordId": "Attraction_376580000A_000013"
+    },
+    {
+      "recordId": "Attraction_379000000A_002181"
+    },
+    {
+      "recordId": "Attraction_376440000A_000350"
+    },
+    {
+      "recordId": "Attraction_376440000A_000379"
+    },
+    {
+      "recordId": "Attraction_395000000A_004281"
+    },
+    {
+      "recordId": "Attraction_376530000A_000004"
+    },
+    {
+      "recordId": "Attraction_387000000A_000818"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000089"
+    },
+    {
+      "recordId": "Attraction_376600000A_000064"
+    },
+    {
+      "recordId": "Attraction_387000000A_000955"
+    },
+    {
+      "recordId": "Attraction_395000000A_000575"
+    },
+    {
+      "recordId": "Attraction_376570000A_000099"
+    },
+    {
+      "recordId": "Attraction_379000000A_000198"
+    },
+    {
+      "recordId": "Attraction_387000000A_001074"
+    },
+    {
+      "recordId": "Attraction_397000000A_000219"
+    },
+    {
+      "recordId": "Attraction_376420000A_000254"
+    },
+    {
+      "recordId": "Attraction_376530000A_000038"
+    },
+    {
+      "recordId": "Attraction_376530000A_000008"
+    },
+    {
+      "recordId": "Attraction_376420000A_000006",
+      "name": "南方澳進安宮"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000152",
+      "name": "北門鹽場"
+    },
+    {
+      "recordId": "Attraction_376490000A_000079"
+    },
+    {
+      "recordId": "Attraction_376420000A_000358"
+    },
+    {
+      "recordId": "Attraction_382000000A_110955"
+    },
+    {
+      "recordId": "Attraction_376600000A_000061"
+    },
+    {
+      "recordId": "Attraction_376550000A_001223"
+    },
+    {
+      "recordId": "Attraction_376500000A_000028",
+      "name": "蔗埕文化園區"
+    },
+    {
+      "recordId": "Attraction_379000000A_002172"
+    },
+    {
+      "recordId": "Attraction_395000000A_000667",
+      "name": "臺南市歷史館"
+    },
+    {
+      "recordId": "Attraction_379000000A_000362"
+    },
+    {
+      "recordId": "Attraction_379000000A_000203"
+    },
+    {
+      "recordId": "Attraction_382000000A_110844"
+    },
+    {
+      "recordId": "Attraction_379000000A_000262"
+    },
+    {
+      "recordId": "Attraction_387000000A_000082"
+    },
+    {
+      "recordId": "Attraction_376450000A_000596"
+    },
+    {
+      "recordId": "Attraction_376430000A_000086"
+    },
+    {
+      "recordId": "Attraction_376490000A_000124"
+    },
+    {
+      "recordId": "Attraction_376540000A_000229"
+    },
+    {
+      "recordId": "Attraction_376430000A_000359",
+      "name": "平鎮褒忠祠"
+    },
+    {
+      "recordId": "Attraction_382000000A_110797"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000038"
+    },
+    {
+      "recordId": "Attraction_397000000A_000240"
+    },
+    {
+      "recordId": "Attraction_376430000A_001376"
+    },
+    {
+      "recordId": "Attraction_376530000A_000002"
+    },
+    {
+      "recordId": "Attraction_387000000A_000400"
+    },
+    {
+      "recordId": "Attraction_395000000A_004274"
+    },
+    {
+      "recordId": "Attraction_395000000A_000500"
+    },
+    {
+      "recordId": "Attraction_379000000A_000418"
+    },
+    {
+      "recordId": "Attraction_376420000A_000002"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010090"
+    },
+    {
+      "recordId": "Attraction_376430000A_000979"
+    },
+    {
+      "recordId": "Attraction_397000000A_000087",
+      "name": "高雄關帝廟"
+    },
+    {
+      "recordId": "Attraction_382000000A_403340"
+    },
+    {
+      "recordId": "Attraction_376470000A_000422"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000095"
+    },
+    {
+      "recordId": "Attraction_376550000A_000363"
+    },
+    {
+      "recordId": "Attraction_382000000A_402934"
+    },
+    {
+      "recordId": "Attraction_376490000A_000303"
+    },
+    {
+      "recordId": "Attraction_387000000A_000826"
+    },
+    {
+      "recordId": "Attraction_395000000A_000760",
+      "name": "吳園"
+    },
+    {
+      "recordId": "Attraction_395000000A_004306"
+    },
+    {
+      "recordId": "Attraction_376450000A_000155"
+    },
+    {
+      "recordId": "Attraction_376490000A_000318"
+    },
+    {
+      "recordId": "Attraction_382000000A_110362",
+      "name": "石門風力發電站"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000087"
+    },
+    {
+      "recordId": "Attraction_387000000A_000849"
+    },
+    {
+      "recordId": "Attraction_379000000A_000401"
+    },
+    {
+      "recordId": "Attraction_376550000A_000364",
+      "name": "樂樂溪橋"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010058",
+      "name": "大里天公廟"
+    },
+    {
+      "recordId": "Attraction_382000000A_110096"
+    },
+    {
+      "recordId": "Attraction_387000000A_000962"
+    },
+    {
+      "recordId": "Attraction_376470000A_000107"
+    },
+    {
+      "recordId": "Attraction_387000000A_000003"
+    },
+    {
+      "recordId": "Attraction_397000000A_001054",
+      "name": "明德新村"
+    },
+    {
+      "recordId": "Attraction_376440000A_000189"
+    },
+    {
+      "recordId": "Attraction_376490000A_000092"
+    },
+    {
+      "recordId": "Attraction_382000000A_302764",
+      "name": "新北草嶺古道"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010060",
+      "name": "宜蘭草嶺古道"
+    },
+    {
+      "recordId": "Attraction_395000000A_000759",
+      "name": "原台南合同廳舍"
+    },
+    {
+      "recordId": "Attraction_376440000A_000104"
+    },
+    {
+      "recordId": "Attraction_387000000A_001501"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000085"
+    },
+    {
+      "recordId": "Attraction_376600000A_000052"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000025"
+    },
+    {
+      "recordId": "Attraction_376430000A_000959"
+    },
+    {
+      "recordId": "Attraction_379000000A_000052"
+    },
+    {
+      "recordId": "Attraction_379000000A_000072"
+    },
+    {
+      "recordId": "Attraction_376490000A_000340",
+      "name": "北港1911好庫文化產業園區"
+    },
+    {
+      "recordId": "Attraction_376600000A_000065"
+    },
+    {
+      "recordId": "Attraction_387000000A_000798"
+    },
+    {
+      "recordId": "Attraction_395000000A_000484"
+    },
+    {
+      "recordId": "Attraction_379000000A_002165"
+    },
+    {
+      "recordId": "Attraction_395000000A_004252"
+    },
+    {
+      "recordId": "Attraction_376470000A_000096"
+    },
+    {
+      "recordId": "Attraction_395000000A_000723",
+      "name": "原台南測候所"
+    },
+    {
+      "recordId": "Attraction_397000000A_000017"
+    },
+    {
+      "recordId": "Attraction_345040000G_000003"
+    },
+    {
+      "recordId": "Attraction_376430000A_001373"
+    },
+    {
+      "recordId": "Attraction_345040000G_000018"
+    },
+    {
+      "recordId": "Attraction_395000000A_000754",
+      "name": "土地銀行台南分行"
+    },
+    {
+      "recordId": "Attraction_376440000A_000056"
+    },
+    {
+      "recordId": "Attraction_376470000A_000097"
+    },
+    {
+      "recordId": "Attraction_395000000A_001346"
+    },
+    {
+      "recordId": "Attraction_376600000A_000020"
+    },
+    {
+      "recordId": "Attraction_382000000A_403344"
+    },
+    {
+      "recordId": "Attraction_376540000A_001547"
+    },
+    {
+      "recordId": "Attraction_376430000A_000411"
+    },
+    {
+      "recordId": "Attraction_397000000A_000626"
+    },
+    {
+      "recordId": "Attraction_382000000A_110399"
+    },
+    {
+      "recordId": "Attraction_379000000A_000079"
+    },
+    {
+      "recordId": "Attraction_376570000A_000166"
+    },
+    {
+      "recordId": "Attraction_397000000A_000661"
+    },
+    {
+      "recordId": "Attraction_397000000A_000609"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000035"
+    },
+    {
+      "recordId": "Attraction_345040000G_110036"
+    },
+    {
+      "recordId": "Attraction_376500000A_000062"
+    },
+    {
+      "recordId": "Attraction_382000000A_109613"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000830"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000270",
+      "name": "萡子寮濱海遊憩區"
+    },
+    {
+      "recordId": "Attraction_376550000A_000012"
+    },
+    {
+      "recordId": "Attraction_395000000A_006003"
+    },
+    {
+      "recordId": "Attraction_395000000A_004255"
+    },
+    {
+      "recordId": "Attraction_395000000A_000702"
+    },
+    {
+      "recordId": "Attraction_382000000A_109607"
+    },
+    {
+      "recordId": "Attraction_387000000A_001505"
+    },
+    {
+      "recordId": "Attraction_376440000A_000012"
+    },
+    {
+      "recordId": "Attraction_387000000A_000161"
+    },
+    {
+      "recordId": "Attraction_387000000A_001414"
+    },
+    {
+      "recordId": "Attraction_345040000G_000019"
+    },
+    {
+      "recordId": "Attraction_382000000A_109675"
+    },
+    {
+      "recordId": "Attraction_395000000A_000684"
+    },
+    {
+      "recordId": "Attraction_345040000G_000013"
+    },
+    {
+      "recordId": "Attraction_382000000A_403478"
+    },
+    {
+      "recordId": "Attraction_379000000A_000413"
+    },
+    {
+      "recordId": "Attraction_345040000G_030028"
+    },
+    {
+      "recordId": "Attraction_395000000A_004298"
+    },
+    {
+      "recordId": "Attraction_376470000A_000104"
+    },
+    {
+      "recordId": "Attraction_376490000A_000080",
+      "name": "振文書院"
+    },
+    {
+      "recordId": "Attraction_376530000A_000014"
+    },
+    {
+      "recordId": "Attraction_395000000A_001201"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000846"
+    },
+    {
+      "recordId": "Attraction_379000000A_001979"
+    },
+    {
+      "recordId": "Attraction_387000000A_000970"
+    },
+    {
+      "recordId": "Attraction_376430000A_001118"
+    },
+    {
+      "recordId": "Attraction_376430000A_000335"
+    },
+    {
+      "recordId": "Attraction_376550000A_000204"
+    },
+    {
+      "recordId": "Attraction_376580000A_000002"
+    },
+    {
+      "recordId": "Attraction_376450000A_000120"
+    },
+    {
+      "recordId": "Attraction_376470000A_000534",
+      "name": "彰化鐵路醫院"
+    },
+    {
+      "recordId": "Attraction_387000000A_001417",
+      "name": "台中港三井Outlet"
+    },
+    {
+      "recordId": "Attraction_A15011000H_000156"
+    },
+    {
+      "recordId": "Attraction_379000000A_002262"
+    },
+    {
+      "recordId": "Attraction_379000000A_000261"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010070"
+    },
+    {
+      "recordId": "Attraction_395000000A_000735"
+    },
+    {
+      "recordId": "Attraction_376440000A_000117"
+    },
+    {
+      "recordId": "Attraction_376450000A_000049"
+    },
+    {
+      "recordId": "Attraction_376550000A_000248"
+    },
+    {
+      "recordId": "Attraction_376490000A_000179"
+    },
+    {
+      "recordId": "Attraction_376540000A_000331"
+    },
+    {
+      "recordId": "Attraction_379000000A_001564"
+    },
+    {
+      "recordId": "Attraction_382000000A_110307"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000056"
+    },
+    {
+      "recordId": "Attraction_397000000A_000173"
+    },
+    {
+      "recordId": "Attraction_387000000A_001957",
+      "name": "臺中綠美圖"
+    },
+    {
+      "recordId": "Attraction_376470000A_000286"
+    },
+    {
+      "recordId": "Attraction_379000000A_000347"
+    },
+    {
+      "recordId": "Attraction_382000000A_110024"
+    },
+    {
+      "recordId": "Attraction_382000000A_109617"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010085"
+    },
+    {
+      "recordId": "Attraction_376570000A_000091"
+    },
+    {
+      "recordId": "Attraction_382000000A_109991"
+    },
+    {
+      "recordId": "Attraction_376490000A_000041",
+      "name": "李萬居故居"
+    },
+    {
+      "recordId": "Attraction_395000000A_000477"
+    },
+    {
+      "recordId": "Attraction_376500000A_000037",
+      "name": "眠月石猴"
+    },
+    {
+      "recordId": "Attraction_382000000A_109672",
+      "name": "紅毛城園區"
+    },
+    {
+      "recordId": "Attraction_382000000A_110071",
+      "name": "小白宮"
+    },
+    {
+      "recordId": "Attraction_387000000A_001821"
+    },
+    {
+      "recordId": "Attraction_387000000A_000684"
+    },
+    {
+      "recordId": "Attraction_379000000A_002177",
+      "name": "郭子儀紀念堂"
+    },
+    {
+      "recordId": "Attraction_376440000A_000317"
+    },
+    {
+      "recordId": "Attraction_376430000A_001372"
+    },
+    {
+      "recordId": "Attraction_379000000A_000400"
+    },
+    {
+      "recordId": "Attraction_382000000A_109728"
+    },
+    {
+      "recordId": "Attraction_382000000A_110343",
+      "name": "新北大都會公園"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000140"
+    },
+    {
+      "recordId": "Attraction_379000000A_000268"
+    },
+    {
+      "recordId": "Attraction_387000000A_000812"
+    },
+    {
+      "recordId": "Attraction_387000000A_001455"
+    },
+    {
+      "recordId": "Attraction_376470000A_000137"
+    },
+    {
+      "recordId": "Attraction_376490000A_000081"
+    },
+    {
+      "recordId": "Attraction_376550000A_000338"
+    },
+    {
+      "recordId": "Attraction_387000000A_000513"
+    },
+    {
+      "recordId": "Attraction_382000000A_403527"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000096"
+    },
+    {
+      "recordId": "Attraction_397000000A_000016"
+    },
+    {
+      "recordId": "Attraction_379000000A_000419"
+    },
+    {
+      "recordId": "Attraction_376550000A_001471"
+    },
+    {
+      "recordId": "Attraction_376540000A_000433"
+    },
+    {
+      "recordId": "Attraction_387000000A_000071"
+    },
+    {
+      "recordId": "Attraction_376480000A_000134"
+    },
+    {
+      "recordId": "Attraction_382000000A_403560"
+    },
+    {
+      "recordId": "Attraction_376420000A_000012"
+    },
+    {
+      "recordId": "Attraction_376550000A_003056"
+    },
+    {
+      "recordId": "Attraction_387000000A_000049"
+    },
+    {
+      "recordId": "Attraction_376470000A_000299"
+    },
+    {
+      "recordId": "Attraction_379000000A_000353"
+    },
+    {
+      "recordId": "Attraction_379000000A_001577"
+    },
+    {
+      "recordId": "Attraction_395000000A_001333"
+    },
+    {
+      "recordId": "Attraction_395000000A_000823"
+    },
+    {
+      "recordId": "Attraction_382000000A_110112"
+    },
+    {
+      "recordId": "Attraction_345040000G_100031"
+    },
+    {
+      "recordId": "Attraction_379000000A_000057"
+    },
+    {
+      "recordId": "Attraction_395000000A_000851"
+    },
+    {
+      "recordId": "Attraction_379000000A_002264"
+    },
+    {
+      "recordId": "Attraction_397000000A_000918"
+    },
+    {
+      "recordId": "Attraction_395000000A_000856"
+    },
+    {
+      "recordId": "Attraction_387000000A_001817"
+    },
+    {
+      "recordId": "Attraction_395000000A_000566"
+    },
+    {
+      "recordId": "Attraction_376440000A_000358"
+    },
+    {
+      "recordId": "Attraction_376540000A_000313"
+    },
+    {
+      "recordId": "Attraction_382000000A_110371"
+    },
+    {
+      "recordId": "Attraction_382000000A_403025"
+    },
+    {
+      "recordId": "Attraction_395000000A_001331"
+    },
+    {
+      "recordId": "Attraction_379000000A_000274",
+      "name": "北投垃圾焚化廠"
+    },
+    {
+      "recordId": "Attraction_397000000A_000594"
+    },
+    {
+      "recordId": "Attraction_387000000A_000010"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000104"
+    },
+    {
+      "recordId": "Attraction_382000000A_110430"
+    },
+    {
+      "recordId": "Attraction_387000000A_001502",
+      "name": "臺灣府儒考棚"
+    },
+    {
+      "recordId": "Attraction_376420000A_000247"
+    },
+    {
+      "recordId": "Attraction_376430000A_000314"
+    },
+    {
+      "recordId": "Attraction_387000000A_001512"
+    },
+    {
+      "recordId": "Attraction_379000000A_000100"
+    },
+    {
+      "recordId": "Attraction_376570000A_000113"
+    },
+    {
+      "recordId": "Attraction_379000000A_000197"
+    },
+    {
+      "recordId": "Attraction_397000000A_000607"
+    },
+    {
+      "recordId": "Attraction_376580000A_000023"
+    },
+    {
+      "recordId": "Attraction_387000000A_000751"
+    },
+    {
+      "recordId": "Attraction_376440000A_000425"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000203"
+    },
+    {
+      "recordId": "Attraction_376580000A_000010"
+    },
+    {
+      "recordId": "Attraction_387000000A_001421"
+    },
+    {
+      "recordId": "Attraction_387000000A_001383"
+    },
+    {
+      "recordId": "Attraction_376450000A_000118"
+    },
+    {
+      "recordId": "Attraction_382000000A_403524"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000007"
+    },
+    {
+      "recordId": "Attraction_382000000A_110427"
+    },
+    {
+      "recordId": "Attraction_376440000A_000009"
+    },
+    {
+      "recordId": "Attraction_395000000A_004261"
+    },
+    {
+      "recordId": "Attraction_376570000A_000116"
+    },
+    {
+      "recordId": "Attraction_379000000A_000212"
+    },
+    {
+      "recordId": "Attraction_387000000A_000782"
+    },
+    {
+      "recordId": "Attraction_395000000A_000967"
+    },
+    {
+      "recordId": "Attraction_376540000A_000221"
+    },
+    {
+      "recordId": "Attraction_376570000A_000165"
+    },
+    {
+      "recordId": "Attraction_376550000A_000161"
+    },
+    {
+      "recordId": "Attraction_379000000A_001560"
+    },
+    {
+      "recordId": "Attraction_379000000A_002636",
+      "name": "静心苑"
+    },
+    {
+      "recordId": "Attraction_376430000A_001424"
+    },
+    {
+      "recordId": "Attraction_A15011300H_000035"
+    },
+    {
+      "recordId": "Attraction_376570000A_000123"
+    },
+    {
+      "recordId": "Attraction_395000000A_004335"
+    },
+    {
+      "recordId": "Attraction_376440000A_000345"
+    },
+    {
+      "recordId": "Attraction_395000000A_000687"
+    },
+    {
+      "recordId": "Attraction_376600000A_000048"
+    },
+    {
+      "recordId": "Attraction_376440000A_000365"
+    },
+    {
+      "recordId": "Attraction_382000000A_109829"
+    },
+    {
+      "recordId": "Attraction_387000000A_001984"
+    },
+    {
+      "recordId": "Attraction_387000000A_000333"
+    },
+    {
+      "recordId": "Attraction_376440000A_000474"
+    },
+    {
+      "recordId": "Attraction_345040000G_000009"
+    },
+    {
+      "recordId": "Attraction_379000000A_000361"
+    },
+    {
+      "recordId": "Attraction_376540000A_000310"
+    },
+    {
+      "recordId": "Attraction_382000000A_110339",
+      "name": "碧華布街"
+    },
+    {
+      "recordId": "Attraction_387000000A_000835"
+    },
+    {
+      "recordId": "Attraction_376440000A_000308"
+    },
+    {
+      "recordId": "Attraction_387000000A_000032"
+    },
+    {
+      "recordId": "Attraction_382000000A_110431"
+    },
+    {
+      "recordId": "Attraction_387000000A_001503"
+    },
+    {
+      "recordId": "Attraction_387000000A_001837"
+    },
+    {
+      "recordId": "Attraction_376440000A_000421"
+    },
+    {
+      "recordId": "Attraction_395000000A_000502"
+    },
+    {
+      "recordId": "Attraction_382000000A_110404"
+    },
+    {
+      "recordId": "Attraction_387000000A_000093"
+    },
+    {
+      "recordId": "Attraction_376550000A_000094"
+    },
+    {
+      "recordId": "Attraction_395000000A_004286"
+    },
+    {
+      "recordId": "Attraction_376440000A_000017"
+    },
+    {
+      "recordId": "Attraction_376490000A_000276"
+    },
+    {
+      "recordId": "Attraction_395000000A_004263"
+    },
+    {
+      "recordId": "Attraction_376540000A_000349"
+    },
+    {
+      "recordId": "Attraction_376600000A_000055"
+    },
+    {
+      "recordId": "Attraction_395000000A_000768",
+      "name": "原臺灣總督府專賣局臺南支局"
+    },
+    {
+      "recordId": "Attraction_A15011300H_000058"
+    },
+    {
+      "recordId": "Attraction_345040000G_030025"
+    },
+    {
+      "recordId": "Attraction_379000000A_000381"
+    },
+    {
+      "recordId": "Attraction_376540000A_000420"
+    },
+    {
+      "recordId": "Attraction_376580000A_000001"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000253"
+    },
+    {
+      "recordId": "Attraction_397000000A_001217",
+      "name": "舊三和銀行"
+    },
+    {
+      "recordId": "Attraction_397000000A_000634"
+    },
+    {
+      "recordId": "Attraction_A15010700H_005751"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000070"
+    },
+    {
+      "recordId": "Attraction_A15011300H_000061"
+    },
+    {
+      "recordId": "Attraction_376580000A_000011"
+    },
+    {
+      "recordId": "Attraction_387000000A_000337"
+    },
+    {
+      "recordId": "Attraction_387000000A_000070"
+    },
+    {
+      "recordId": "Attraction_387000000A_000081"
+    },
+    {
+      "recordId": "Attraction_397000000A_000019"
+    },
+    {
+      "recordId": "Attraction_387000000A_001453"
+    },
+    {
+      "recordId": "Attraction_376420000A_000432"
+    },
+    {
+      "recordId": "Attraction_397000000A_000668"
+    },
+    {
+      "recordId": "Attraction_395000000A_004288"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000041"
+    },
+    {
+      "recordId": "Attraction_387000000A_000065"
+    },
+    {
+      "recordId": "Attraction_376440000A_000376"
+    },
+    {
+      "recordId": "Attraction_376600000A_000001"
+    },
+    {
+      "recordId": "Attraction_376430000A_000373"
+    },
+    {
+      "recordId": "Attraction_395000000A_004269"
+    },
+    {
+      "recordId": "Attraction_376450000A_000874"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000064",
+      "name": "涼山瀑布"
+    },
+    {
+      "recordId": "Attraction_376440000A_000364"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000100"
+    },
+    {
+      "recordId": "Attraction_376450000A_000937"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000063"
+    },
+    {
+      "recordId": "Attraction_382000000A_112548"
+    },
+    {
+      "recordId": "Attraction_376490000A_000308"
+    },
+    {
+      "recordId": "Attraction_382000000A_107161"
+    },
+    {
+      "recordId": "Attraction_382000000A_109644"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000284"
+    },
+    {
+      "recordId": "Attraction_376440000A_000360"
+    },
+    {
+      "recordId": "Attraction_382000000A_403630"
+    },
+    {
+      "recordId": "Attraction_395000000A_000711"
+    },
+    {
+      "recordId": "Attraction_376500000A_000071"
+    },
+    {
+      "recordId": "Attraction_376540000A_000281"
+    },
+    {
+      "recordId": "Attraction_376450000A_000366"
+    },
+    {
+      "recordId": "Attraction_376430000A_000188"
+    },
+    {
+      "recordId": "Attraction_382000000A_109639"
+    },
+    {
+      "recordId": "Attraction_395000000A_004307"
+    },
+    {
+      "recordId": "Attraction_387000000A_001738"
+    },
+    {
+      "recordId": "Attraction_395000000A_000532"
+    },
+    {
+      "recordId": "Attraction_395000000A_000790"
+    },
+    {
+      "recordId": "Attraction_382000000A_110400"
+    },
+    {
+      "recordId": "Attraction_379000000A_000045",
+      "name": "四四南村"
+    },
+    {
+      "recordId": "Attraction_376480000A_000334",
+      "name": "竹山天梯風景區"
+    },
+    {
+      "recordId": "Attraction_376420000A_000369"
+    },
+    {
+      "recordId": "Attraction_397000000A_000022",
+      "name": "佛光緣美術館"
+    },
+    {
+      "recordId": "Attraction_397000000A_000243"
+    },
+    {
+      "recordId": "Attraction_387000000A_001905"
+    },
+    {
+      "recordId": "Attraction_376540000A_000212"
+    },
+    {
+      "recordId": "Attraction_395000000A_001359"
+    },
+    {
+      "recordId": "Attraction_397000000A_000217"
+    },
+    {
+      "recordId": "Attraction_382000000A_110786"
+    },
+    {
+      "recordId": "Attraction_379000000A_001983"
+    },
+    {
+      "recordId": "Attraction_387000000A_000969"
+    },
+    {
+      "recordId": "Attraction_379000000A_000357"
+    },
+    {
+      "recordId": "Attraction_379000000A_000294"
+    },
+    {
+      "recordId": "Attraction_387000000A_000036"
+    },
+    {
+      "recordId": "Attraction_382000000A_110434"
+    },
+    {
+      "recordId": "Attraction_376440000A_000344"
+    },
+    {
+      "recordId": "Attraction_376470000A_000098"
+    },
+    {
+      "recordId": "Attraction_379000000A_001535"
+    },
+    {
+      "recordId": "Attraction_397000000A_000085"
+    },
+    {
+      "recordId": "Attraction_379000000A_001565"
+    },
+    {
+      "recordId": "Attraction_379000000A_003813",
+      "name": "艋舺夜市"
+    },
+    {
+      "recordId": "Attraction_397000000A_000190"
+    },
+    {
+      "recordId": "Attraction_387000000A_001835"
+    },
+    {
+      "recordId": "Attraction_379000000A_000038"
+    },
+    {
+      "recordId": "Attraction_376420000A_000093"
+    },
+    {
+      "recordId": "Attraction_379000000A_000390"
+    },
+    {
+      "recordId": "Attraction_395000000A_000545"
+    },
+    {
+      "recordId": "Attraction_395000000A_000695"
+    },
+    {
+      "recordId": "Attraction_376600000A_000018",
+      "name": "交趾陶館"
+    },
+    {
+      "recordId": "Attraction_382000000A_110370"
+    },
+    {
+      "recordId": "Attraction_395000000A_000700"
+    },
+    {
+      "recordId": "Attraction_387000000A_001410"
+    },
+    {
+      "recordId": "Attraction_387000000A_001642"
+    },
+    {
+      "recordId": "Attraction_387000000A_000939"
+    },
+    {
+      "recordId": "Attraction_397000000A_000171"
+    },
+    {
+      "recordId": "Attraction_379000000A_001730"
+    },
+    {
+      "recordId": "Attraction_345040000G_000011"
+    },
+    {
+      "recordId": "Attraction_382000000A_109667"
+    },
+    {
+      "recordId": "Attraction_376440000A_000490"
+    },
+    {
+      "recordId": "Attraction_379000000A_001737"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010063"
+    },
+    {
+      "recordId": "Attraction_379000000A_000392"
+    },
+    {
+      "recordId": "Attraction_382000000A_109727"
+    },
+    {
+      "recordId": "Attraction_379000000A_001570"
+    },
+    {
+      "recordId": "Attraction_395000000A_004309",
+      "name": "大豐南天宮"
+    },
+    {
+      "recordId": "Attraction_376420000A_000074"
+    },
+    {
+      "recordId": "Attraction_376420000A_000234"
+    },
+    {
+      "recordId": "Attraction_387000000A_000965"
+    },
+    {
+      "recordId": "Attraction_376430000A_001268",
+      "name": "龍岡圖書館"
+    },
+    {
+      "recordId": "Attraction_395000000A_000651"
+    },
+    {
+      "recordId": "Attraction_395000000A_001350"
+    },
+    {
+      "recordId": "Attraction_387000000A_000971"
+    },
+    {
+      "recordId": "Attraction_379000000A_002344"
+    },
+    {
+      "recordId": "Attraction_387000000A_000793"
+    },
+    {
+      "recordId": "Attraction_376540000A_001480"
+    },
+    {
+      "recordId": "Attraction_397000000A_000581",
+      "name": "曹公廟"
+    },
+    {
+      "recordId": "Attraction_382000000A_403335"
+    },
+    {
+      "recordId": "Attraction_376490000A_000157"
+    },
+    {
+      "recordId": "Attraction_376540000A_000252"
+    },
+    {
+      "recordId": "Attraction_376440000A_000105"
+    },
+    {
+      "recordId": "Attraction_376430000A_000984",
+      "name": "巴陵橋"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000096"
+    },
+    {
+      "recordId": "Attraction_376550000A_001433"
+    },
+    {
+      "recordId": "Attraction_376470000A_000111"
+    },
+    {
+      "recordId": "Attraction_395000000A_000469"
+    },
+    {
+      "recordId": "Attraction_395000000A_000559"
+    },
+    {
+      "recordId": "Attraction_376490000A_000095"
+    },
+    {
+      "recordId": "Attraction_376450000A_000214"
+    },
+    {
+      "recordId": "Attraction_395000000A_000987"
+    },
+    {
+      "recordId": "Attraction_376530000A_000006"
+    },
+    {
+      "recordId": "Attraction_376440000A_000392"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000006"
+    },
+    {
+      "recordId": "Attraction_395000000A_000758"
+    },
+    {
+      "recordId": "Attraction_376470000A_000103"
+    },
+    {
+      "recordId": "Attraction_376420000A_000314"
+    },
+    {
+      "recordId": "Attraction_395000000A_001336"
+    },
+    {
+      "recordId": "Attraction_376490000A_000105"
+    },
+    {
+      "recordId": "Attraction_382000000A_403421"
+    },
+    {
+      "recordId": "Attraction_395000000A_000681"
+    },
+    {
+      "recordId": "Attraction_395000000A_000755"
+    },
+    {
+      "recordId": "Attraction_376550000A_003073"
+    },
+    {
+      "recordId": "Attraction_376580000A_000026",
+      "name": "新竹市政府"
+    },
+    {
+      "recordId": "Attraction_395000000A_001326"
+    },
+    {
+      "recordId": "Attraction_A15011300H_000002"
+    },
+    {
+      "recordId": "Attraction_376570000A_000152"
+    },
+    {
+      "recordId": "Attraction_379000000A_000251"
+    },
+    {
+      "recordId": "Attraction_376440000A_000418"
+    },
+    {
+      "recordId": "Attraction_379000000A_000383"
+    },
+    {
+      "recordId": "Attraction_376440000A_000201"
+    },
+    {
+      "recordId": "Attraction_382000000A_403765"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000059"
+    },
+    {
+      "recordId": "Attraction_376470000A_000101"
+    },
+    {
+      "recordId": "Attraction_376540000A_000454"
+    },
+    {
+      "recordId": "Attraction_395000000A_000608"
+    },
+    {
+      "recordId": "Attraction_387000000A_000355"
+    },
+    {
+      "recordId": "Attraction_376440000A_000210"
+    },
+    {
+      "recordId": "Attraction_376540000A_000346"
+    },
+    {
+      "recordId": "Attraction_387000000A_001959"
+    },
+    {
+      "recordId": "Attraction_395000000A_000693"
+    },
+    {
+      "recordId": "Attraction_345040000G_000008"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000074"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000068"
+    },
+    {
+      "recordId": "Attraction_397000000A_000039"
+    },
+    {
+      "recordId": "Attraction_387000000A_001412"
+    },
+    {
+      "recordId": "Attraction_387000000A_000951"
+    },
+    {
+      "recordId": "Attraction_395000000A_000562"
+    },
+    {
+      "recordId": "Attraction_A15011200H_000025"
+    },
+    {
+      "recordId": "Attraction_379000000A_001582"
+    },
+    {
+      "recordId": "Attraction_376430000A_001418"
+    },
+    {
+      "recordId": "Attraction_395000000A_000716"
+    },
+    {
+      "recordId": "Attraction_382000000A_110406"
+    },
+    {
+      "recordId": "Attraction_387000000A_001066"
+    },
+    {
+      "recordId": "Attraction_395000000A_000696"
+    },
+    {
+      "recordId": "Attraction_376500000A_000013"
+    },
+    {
+      "recordId": "Attraction_395000000A_000934"
+    },
+    {
+      "recordId": "Attraction_376430000A_000106"
+    },
+    {
+      "recordId": "Attraction_379000000A_002655"
+    },
+    {
+      "recordId": "Attraction_376450000A_000114"
+    },
+    {
+      "recordId": "Attraction_387000000A_000947"
+    },
+    {
+      "recordId": "Attraction_387000000A_001139"
+    },
+    {
+      "recordId": "Attraction_A15011000H_000158"
+    },
+    {
+      "recordId": "Attraction_379000000A_000044"
+    },
+    {
+      "recordId": "Attraction_376440000A_000152"
+    },
+    {
+      "recordId": "Attraction_382000000A_110100"
+    },
+    {
+      "recordId": "Attraction_387000000A_001500"
+    },
+    {
+      "recordId": "Attraction_395000000A_000922"
+    },
+    {
+      "recordId": "Attraction_395000000A_006062"
+    },
+    {
+      "recordId": "Attraction_376540000A_000337"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000035"
+    },
+    {
+      "recordId": "Attraction_397000000A_000192"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000486"
+    },
+    {
+      "recordId": "Attraction_376550000A_000239"
+    },
+    {
+      "recordId": "Attraction_379000000A_001561"
+    },
+    {
+      "recordId": "Attraction_379000000A_000252"
+    },
+    {
+      "recordId": "Attraction_376440000A_000205"
+    },
+    {
+      "recordId": "Attraction_376470000A_000081"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000089",
+      "name": "慈恩塔"
+    },
+    {
+      "recordId": "Attraction_397000000A_000189"
+    },
+    {
+      "recordId": "Attraction_382000000A_403419"
+    },
+    {
+      "recordId": "Attraction_376450000A_000025"
+    },
+    {
+      "recordId": "Attraction_382000000A_402691"
+    },
+    {
+      "recordId": "Attraction_376600000A_000013"
+    },
+    {
+      "recordId": "Attraction_379000000A_002272"
+    },
+    {
+      "recordId": "Attraction_387000000A_000144"
+    },
+    {
+      "recordId": "Attraction_382000000A_109869"
+    },
+    {
+      "recordId": "Attraction_376430000A_001383"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000848"
+    },
+    {
+      "recordId": "Attraction_A15011200H_000030"
+    },
+    {
+      "recordId": "Attraction_376440000A_000219"
+    },
+    {
+      "recordId": "Attraction_376550000A_000154",
+      "name": "初音山"
+    },
+    {
+      "recordId": "Attraction_379000000A_002217",
+      "name": "中央藝文公園"
+    },
+    {
+      "recordId": "Attraction_387000000A_000954"
+    },
+    {
+      "recordId": "Attraction_376490000A_000223"
+    },
+    {
+      "recordId": "Attraction_376430000A_000135"
+    },
+    {
+      "recordId": "Attraction_376440000A_000150"
+    },
+    {
+      "recordId": "Attraction_395000000A_004304"
+    },
+    {
+      "recordId": "Attraction_397000000A_000617"
+    },
+    {
+      "recordId": "Attraction_376470000A_000136"
+    },
+    {
+      "recordId": "Attraction_395000000A_000655"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000037"
+    },
+    {
+      "recordId": "Attraction_376600000A_000033"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010084"
+    },
+    {
+      "recordId": "Attraction_376430000A_001571"
+    },
+    {
+      "recordId": "Attraction_345040000G_000015"
+    },
+    {
+      "recordId": "Attraction_376530000A_000009"
+    },
+    {
+      "recordId": "Attraction_382000000A_110341"
+    },
+    {
+      "recordId": "Attraction_397000000A_000156"
+    },
+    {
+      "recordId": "Attraction_A15010700H_004754"
+    },
+    {
+      "recordId": "Attraction_395000000A_000738"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000040"
+    },
+    {
+      "recordId": "Attraction_376500000A_000066",
+      "name": "璿宿上天宮"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000064",
+      "name": "四草砲台"
+    },
+    {
+      "recordId": "Attraction_395000000A_004303"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000102"
+    },
+    {
+      "recordId": "Attraction_376490000A_000008"
+    },
+    {
+      "recordId": "Attraction_376430000A_001382"
+    },
+    {
+      "recordId": "Attraction_382000000A_109836"
+    },
+    {
+      "recordId": "Attraction_382000000A_109666"
+    },
+    {
+      "recordId": "Attraction_376470000A_000085"
+    },
+    {
+      "recordId": "Attraction_382000000A_112549"
+    },
+    {
+      "recordId": "Attraction_376470000A_000395"
+    },
+    {
+      "recordId": "Attraction_395000000A_000543"
+    },
+    {
+      "recordId": "Attraction_387000000A_000380"
+    },
+    {
+      "recordId": "Attraction_387000000A_001629"
+    },
+    {
+      "recordId": "Attraction_379000000A_000199"
+    },
+    {
+      "recordId": "Attraction_376420000A_000259",
+      "name": "冬山河生態綠舟"
+    },
+    {
+      "recordId": "Attraction_395000000A_000645"
+    },
+    {
+      "recordId": "Attraction_376490000A_000235"
+    },
+    {
+      "recordId": "Attraction_376600000A_000041"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000035"
+    },
+    {
+      "recordId": "Attraction_376470000A_000076"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000046"
+    },
+    {
+      "recordId": "Attraction_376430000A_000337"
+    },
+    {
+      "recordId": "Attraction_376470000A_000078"
+    },
+    {
+      "recordId": "Attraction_397000000A_000170"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000247"
+    },
+    {
+      "recordId": "Attraction_397000000A_000665"
+    },
+    {
+      "recordId": "Attraction_376430000A_000965"
+    },
+    {
+      "recordId": "Attraction_379000000A_000226"
+    },
+    {
+      "recordId": "Attraction_395000000A_004270"
+    },
+    {
+      "recordId": "Attraction_382000000A_109859"
+    },
+    {
+      "recordId": "Attraction_376420000A_000258"
+    },
+    {
+      "recordId": "Attraction_395000000A_000501"
+    },
+    {
+      "recordId": "Attraction_376470000A_000095"
+    },
+    {
+      "recordId": "Attraction_376530000A_000003"
+    },
+    {
+      "recordId": "Attraction_376470000A_000090"
+    },
+    {
+      "recordId": "Attraction_397000000A_000202"
+    },
+    {
+      "recordId": "Attraction_387000000A_000119"
+    },
+    {
+      "recordId": "Attraction_397000000A_000654"
+    },
+    {
+      "recordId": "Attraction_376500000A_000017"
+    },
+    {
+      "recordId": "Attraction_387000000A_000060"
+    },
+    {
+      "recordId": "Attraction_A15010400H_000471"
+    },
+    {
+      "recordId": "Attraction_382000000A_403480"
+    },
+    {
+      "recordId": "Attraction_395000000A_000691"
+    },
+    {
+      "recordId": "Attraction_376550000A_001208"
+    },
+    {
+      "recordId": "Attraction_395000000A_000740"
+    },
+    {
+      "recordId": "Attraction_387000000A_000420"
+    },
+    {
+      "recordId": "Attraction_376420000A_000368"
+    },
+    {
+      "recordId": "Attraction_395000000A_001342"
+    },
+    {
+      "recordId": "Attraction_387000000A_000025"
+    },
+    {
+      "recordId": "Attraction_395000000A_004251"
+    },
+    {
+      "recordId": "Attraction_376430000A_001568"
+    },
+    {
+      "recordId": "Attraction_376430000A_000967"
+    },
+    {
+      "recordId": "Attraction_395000000A_005543"
+    },
+    {
+      "recordId": "Attraction_387000000A_000136"
+    },
+    {
+      "recordId": "Attraction_397000000A_000051"
+    },
+    {
+      "recordId": "Attraction_387000000A_001571"
+    },
+    {
+      "recordId": "Attraction_397000000A_000071"
+    },
+    {
+      "recordId": "Attraction_376470000A_000068"
+    },
+    {
+      "recordId": "Attraction_395000000A_000778"
+    },
+    {
+      "recordId": "Attraction_379000000A_002170"
+    },
+    {
+      "recordId": "Attraction_397000000A_000586"
+    },
+    {
+      "recordId": "Attraction_376470000A_000156"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000016"
+    },
+    {
+      "recordId": "Attraction_345040000G_000007"
+    },
+    {
+      "recordId": "Attraction_345040000G_000004"
+    },
+    {
+      "recordId": "Attraction_376570000A_000144"
+    },
+    {
+      "recordId": "Attraction_379000000A_001538"
+    },
+    {
+      "recordId": "Attraction_345040000G_000005"
+    },
+    {
+      "recordId": "Attraction_387000000A_000122"
+    },
+    {
+      "recordId": "Attraction_345040000G_000017"
+    },
+    {
+      "recordId": "Attraction_395000000A_000720",
+      "name": "臺灣府城巽方砲臺"
+    },
+    {
+      "recordId": "Attraction_382000000A_109920"
+    },
+    {
+      "recordId": "Attraction_376440000A_000208"
+    },
+    {
+      "recordId": "Attraction_382000000A_110030"
+    },
+    {
+      "recordId": "Attraction_382000000A_109711"
+    },
+    {
+      "recordId": "Attraction_379000000A_001568"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000035"
+    },
+    {
+      "recordId": "Attraction_382000000A_109680"
+    },
+    {
+      "recordId": "Attraction_376450000A_000462"
+    },
+    {
+      "recordId": "Attraction_376490000A_000118",
+      "name": "西螺延平老街"
+    },
+    {
+      "recordId": "Attraction_376480000A_000322"
+    },
+    {
+      "recordId": "Attraction_382000000A_109630"
+    },
+    {
+      "recordId": "Attraction_395000000A_000943"
+    },
+    {
+      "recordId": "Attraction_379000000A_001562"
+    },
+    {
+      "recordId": "Attraction_382000000A_109769",
+      "name": "金山老街"
+    },
+    {
+      "recordId": "Attraction_376430000A_000969"
+    },
+    {
+      "recordId": "Attraction_395000000A_000494"
+    },
+    {
+      "recordId": "Attraction_382000000A_107424",
+      "name": "蘆洲廟口夜市"
+    },
+    {
+      "recordId": "Attraction_382000000A_110043"
+    },
+    {
+      "recordId": "Attraction_376450000A_000115"
+    },
+    {
+      "recordId": "Attraction_376550000A_000040"
+    },
+    {
+      "recordId": "Attraction_376430000A_000977"
+    },
+    {
+      "recordId": "Attraction_379000000A_000228",
+      "name": "新生公園"
+    },
+    {
+      "recordId": "Attraction_A15011200H_000003"
+    },
+    {
+      "recordId": "Attraction_376420000A_000088"
+    },
+    {
+      "recordId": "Attraction_376420000A_000073"
+    },
+    {
+      "recordId": "Attraction_395000000A_000743",
+      "name": "葉石濤文學紀念館"
+    },
+    {
+      "recordId": "Attraction_397000000A_001047"
+    },
+    {
+      "recordId": "Attraction_376600000A_000045"
+    },
+    {
+      "recordId": "Attraction_376500000A_000061"
+    },
+    {
+      "recordId": "Attraction_397000000A_001461"
+    },
+    {
+      "recordId": "Attraction_382000000A_110417"
+    },
+    {
+      "recordId": "Attraction_376440000A_000092"
+    },
+    {
+      "recordId": "Attraction_376470000A_000125"
+    },
+    {
+      "recordId": "Attraction_395000000A_000699"
+    },
+    {
+      "recordId": "Attraction_395000000A_000773"
+    },
+    {
+      "recordId": "Attraction_376430000A_001423"
+    },
+    {
+      "recordId": "Attraction_395000000A_000495",
+      "name": "天鵝湖公園"
+    },
+    {
+      "recordId": "Attraction_382000000A_403681"
+    },
+    {
+      "recordId": "Attraction_395000000A_004300"
+    },
+    {
+      "recordId": "Attraction_376600000A_000010"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000139"
+    },
+    {
+      "recordId": "Attraction_382000000A_109642"
+    },
+    {
+      "recordId": "Attraction_395000000A_000670"
+    },
+    {
+      "recordId": "Attraction_395000000A_000705"
+    },
+    {
+      "recordId": "Attraction_395000000A_000771"
+    },
+    {
+      "recordId": "Attraction_376470000A_000134"
+    },
+    {
+      "recordId": "Attraction_395000000A_000783"
+    },
+    {
+      "recordId": "Attraction_376490000A_000246"
+    },
+    {
+      "recordId": "Attraction_376470000A_000229"
+    },
+    {
+      "recordId": "Attraction_A15010400H_000441"
+    },
+    {
+      "recordId": "Attraction_376490000A_000063"
+    },
+    {
+      "recordId": "Attraction_379000000A_002667"
+    },
+    {
+      "recordId": "Attraction_376430000A_001013"
+    },
+    {
+      "recordId": "Attraction_379000000A_000272"
+    },
+    {
+      "recordId": "Attraction_376540000A_001308"
+    },
+    {
+      "recordId": "Attraction_382000000A_112913"
+    },
+    {
+      "recordId": "Attraction_376470000A_000548"
+    },
+    {
+      "recordId": "Attraction_376430000A_001404"
+    },
+    {
+      "recordId": "Attraction_382000000A_110124"
+    },
+    {
+      "recordId": "Attraction_395000000A_000690"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000178",
+      "name": "鸞山部落"
+    },
+    {
+      "recordId": "Attraction_397000000A_000059"
+    },
+    {
+      "recordId": "Attraction_376450000A_000391"
+    },
+    {
+      "recordId": "Attraction_387000000A_000953"
+    },
+    {
+      "recordId": "Attraction_379000000A_000046"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000197"
+    },
+    {
+      "recordId": "Attraction_387000000A_001844",
+      "name": "勤美術館"
+    },
+    {
+      "recordId": "Attraction_387000000A_001422"
+    },
+    {
+      "recordId": "Attraction_376550000A_000090"
+    },
+    {
+      "recordId": "Attraction_376550000A_000073"
+    },
+    {
+      "recordId": "Attraction_387000000A_000836"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000084"
+    },
+    {
+      "recordId": "Attraction_376580000A_000029",
+      "name": "迎曦門"
+    },
+    {
+      "recordId": "Attraction_376430000A_000980"
+    },
+    {
+      "recordId": "Attraction_397000000A_000011"
+    },
+    {
+      "recordId": "Attraction_387000000A_000090"
+    },
+    {
+      "recordId": "Attraction_397000000A_000572"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000153"
+    },
+    {
+      "recordId": "Attraction_345040000G_020021"
+    },
+    {
+      "recordId": "Attraction_382000000A_109853"
+    },
+    {
+      "recordId": "Attraction_379000000A_000225"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010064"
+    },
+    {
+      "recordId": "Attraction_376600000A_000035"
+    },
+    {
+      "recordId": "Attraction_382000000A_109995"
+    },
+    {
+      "recordId": "Attraction_382000000A_110053"
+    },
+    {
+      "recordId": "Attraction_376490000A_000115"
+    },
+    {
+      "recordId": "Attraction_379000000A_002346"
+    },
+    {
+      "recordId": "Attraction_376490000A_000147"
+    },
+    {
+      "recordId": "Attraction_376430000A_001003"
+    },
+    {
+      "recordId": "Attraction_379000000A_000406"
+    },
+    {
+      "recordId": "Attraction_376530000A_000029"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000081"
+    },
+    {
+      "recordId": "Attraction_387000000A_000055"
+    },
+    {
+      "recordId": "Attraction_376420000A_000232",
+      "name": "幾米廣場"
+    },
+    {
+      "recordId": "Attraction_397000000A_000605"
+    },
+    {
+      "recordId": "Attraction_379000000A_001732"
+    },
+    {
+      "recordId": "Attraction_387000000A_000129"
+    },
+    {
+      "recordId": "Attraction_387000000A_001737"
+    },
+    {
+      "recordId": "Attraction_395000000A_004296"
+    },
+    {
+      "recordId": "Attraction_397000000A_001053"
+    },
+    {
+      "recordId": "Attraction_395000000A_000713"
+    },
+    {
+      "recordId": "Attraction_382000000A_112381"
+    },
+    {
+      "recordId": "Attraction_397000000A_000604"
+    },
+    {
+      "recordId": "Attraction_376580000A_000034"
+    },
+    {
+      "recordId": "Attraction_382000000A_110315",
+      "name": "翁山英故居"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000012"
+    },
+    {
+      "recordId": "Attraction_382000000A_110334",
+      "name": "三重林氏古厝"
+    },
+    {
+      "recordId": "Attraction_395000000A_004291"
+    },
+    {
+      "recordId": "Attraction_379000000A_001594"
+    },
+    {
+      "recordId": "Attraction_387000000A_001504",
+      "name": "潭子國小日式校舍"
+    },
+    {
+      "recordId": "Attraction_376430000A_000505"
+    },
+    {
+      "recordId": "Attraction_395000000A_000522"
+    },
+    {
+      "recordId": "Attraction_397000000A_000084"
+    },
+    {
+      "recordId": "Attraction_A15010400H_000504"
+    },
+    {
+      "recordId": "Attraction_395000000A_000568"
+    },
+    {
+      "recordId": "Attraction_376470000A_000117"
+    },
+    {
+      "recordId": "Attraction_397000000A_001206"
+    },
+    {
+      "recordId": "Attraction_382000000A_403793"
+    },
+    {
+      "recordId": "Attraction_397000000A_000169"
+    },
+    {
+      "recordId": "Attraction_376440000A_000151"
+    },
+    {
+      "recordId": "Attraction_376470000A_000102"
+    },
+    {
+      "recordId": "Attraction_379000000A_000221"
+    },
+    {
+      "recordId": "Attraction_382000000A_109612"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000092"
+    },
+    {
+      "recordId": "Attraction_395000000A_000732"
+    },
+    {
+      "recordId": "Attraction_395000000A_000788"
+    },
+    {
+      "recordId": "Attraction_376420000A_000104"
+    },
+    {
+      "recordId": "Attraction_376420000A_000392"
+    },
+    {
+      "recordId": "Attraction_376430000A_000966",
+      "name": "中原夜市"
+    },
+    {
+      "recordId": "Attraction_376550000A_001211"
+    },
+    {
+      "recordId": "Attraction_376490000A_000248"
+    },
+    {
+      "recordId": "Attraction_376550000A_000034"
+    },
+    {
+      "recordId": "Attraction_387000000A_001734"
+    },
+    {
+      "recordId": "Attraction_379000000A_000379"
+    },
+    {
+      "recordId": "Attraction_376490000A_000186"
+    },
+    {
+      "recordId": "Attraction_376530000A_000007"
+    },
+    {
+      "recordId": "Attraction_376450000A_000032"
+    },
+    {
+      "recordId": "Attraction_397000000A_001258"
+    },
+    {
+      "recordId": "Attraction_345040000G_120045"
+    },
+    {
+      "recordId": "Attraction_376580000A_000006"
+    },
+    {
+      "recordId": "Attraction_387000000A_001682"
+    },
+    {
+      "recordId": "Attraction_382000000A_109714"
+    },
+    {
+      "recordId": "Attraction_397000000A_000585"
+    },
+    {
+      "recordId": "Attraction_387000000A_001735"
+    },
+    {
+      "recordId": "Attraction_376480000A_000384"
+    },
+    {
+      "recordId": "Attraction_376470000A_000099"
+    },
+    {
+      "recordId": "Attraction_376420000A_000410"
+    },
+    {
+      "recordId": "Attraction_376580000A_000008"
+    },
+    {
+      "recordId": "Attraction_397000000A_000049",
+      "name": "甲仙化石館"
+    },
+    {
+      "recordId": "Attraction_379000000A_002342"
+    },
+    {
+      "recordId": "Attraction_376540000A_000325"
+    },
+    {
+      "recordId": "Attraction_376550000A_001241"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000042"
+    },
+    {
+      "recordId": "Attraction_376430000A_000506"
+    },
+    {
+      "recordId": "Attraction_376540000A_001295"
+    },
+    {
+      "recordId": "Attraction_376490000A_000100"
+    },
+    {
+      "recordId": "Attraction_376550000A_003144"
+    },
+    {
+      "recordId": "Attraction_382000000A_403410"
+    },
+    {
+      "recordId": "Attraction_395000000A_000733"
+    },
+    {
+      "recordId": "Attraction_376470000A_000150"
+    },
+    {
+      "recordId": "Attraction_376430000A_001378"
+    },
+    {
+      "recordId": "Attraction_376430000A_000583"
+    },
+    {
+      "recordId": "Attraction_376470000A_000146"
+    },
+    {
+      "recordId": "Attraction_376430000A_001001"
+    },
+    {
+      "recordId": "Attraction_395000000A_000551"
+    },
+    {
+      "recordId": "Attraction_379000000A_001729"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000219"
+    },
+    {
+      "recordId": "Attraction_387000000A_001440"
+    },
+    {
+      "recordId": "Attraction_376530000A_000010"
+    },
+    {
+      "recordId": "Attraction_382000000A_109669"
+    },
+    {
+      "recordId": "Attraction_376430000A_001264"
+    },
+    {
+      "recordId": "Attraction_379000000A_000010",
+      "name": "小油坑"
+    },
+    {
+      "recordId": "Attraction_387000000A_000089"
+    },
+    {
+      "recordId": "Attraction_376470000A_000086"
+    },
+    {
+      "recordId": "Attraction_395000000A_000581"
+    },
+    {
+      "recordId": "Attraction_A15011200H_000031"
+    },
+    {
+      "recordId": "Attraction_376490000A_000015"
+    },
+    {
+      "recordId": "Attraction_397000000A_000198"
+    },
+    {
+      "recordId": "Attraction_387000000A_001958"
+    },
+    {
+      "recordId": "Attraction_397000000A_000072"
+    },
+    {
+      "recordId": "Attraction_395000000A_000536"
+    },
+    {
+      "recordId": "Attraction_376440000A_000346"
+    },
+    {
+      "recordId": "Attraction_376420000A_000003"
+    },
+    {
+      "recordId": "Attraction_376540000A_000464"
+    },
+    {
+      "recordId": "Attraction_387000000A_001393"
+    },
+    {
+      "recordId": "Attraction_379000000A_002336"
+    },
+    {
+      "recordId": "Attraction_397000000A_000033"
+    },
+    {
+      "recordId": "Attraction_376480000A_000282"
+    },
+    {
+      "recordId": "Attraction_376470000A_000092"
+    },
+    {
+      "recordId": "Attraction_376540000A_001470"
+    },
+    {
+      "recordId": "Attraction_387000000A_000736"
+    },
+    {
+      "recordId": "Attraction_379000000A_000081"
+    },
+    {
+      "recordId": "Attraction_382000000A_110360"
+    },
+    {
+      "recordId": "Attraction_376490000A_000003"
+    },
+    {
+      "recordId": "Attraction_382000000A_403491"
+    },
+    {
+      "recordId": "Attraction_397000000A_000619"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000017"
+    },
+    {
+      "recordId": "Attraction_379000000A_000368"
+    },
+    {
+      "recordId": "Attraction_376490000A_000249"
+    },
+    {
+      "recordId": "Attraction_376540000A_000484"
+    },
+    {
+      "recordId": "Attraction_382000000A_110133"
+    },
+    {
+      "recordId": "Attraction_376490000A_000219"
+    },
+    {
+      "recordId": "Attraction_379000000A_002176",
+      "name": "林森康樂公園"
+    },
+    {
+      "recordId": "Attraction_376430000A_000134"
+    },
+    {
+      "recordId": "Attraction_379000000A_001584"
+    },
+    {
+      "recordId": "Attraction_382000000A_403316"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000095"
+    },
+    {
+      "recordId": "Attraction_376490000A_000180"
+    },
+    {
+      "recordId": "Attraction_397000000A_000061"
+    },
+    {
+      "recordId": "Attraction_395000000A_004305"
+    },
+    {
+      "recordId": "Attraction_395000000A_000880"
+    },
+    {
+      "recordId": "Attraction_379000000A_000043"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000039"
+    },
+    {
+      "recordId": "Attraction_376430000A_000591"
+    },
+    {
+      "recordId": "Attraction_397000000A_000666"
+    },
+    {
+      "recordId": "Attraction_382000000A_403764",
+      "name": "新店大碧潭商圈"
+    },
+    {
+      "recordId": "Attraction_379000000A_002663"
+    },
+    {
+      "recordId": "Attraction_345040000G_030024"
+    },
+    {
+      "recordId": "Attraction_387000000A_000024"
+    },
+    {
+      "recordId": "Attraction_376420000A_000087"
+    },
+    {
+      "recordId": "Attraction_376420000A_000417"
+    },
+    {
+      "recordId": "Attraction_387000000A_001736"
+    },
+    {
+      "recordId": "Attraction_376470000A_000529"
+    },
+    {
+      "recordId": "Attraction_382000000A_109946"
+    },
+    {
+      "recordId": "Attraction_382000000A_110075"
+    },
+    {
+      "recordId": "Attraction_376540000A_000308"
+    },
+    {
+      "recordId": "Attraction_376550000A_000146"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000243"
+    },
+    {
+      "recordId": "Attraction_376550000A_000201",
+      "name": "鈺展苗圃"
+    },
+    {
+      "recordId": "Attraction_376440000A_000608"
+    },
+    {
+      "recordId": "Attraction_376440000A_000385"
+    },
+    {
+      "recordId": "Attraction_376420000A_000096"
+    },
+    {
+      "recordId": "Attraction_376420000A_000233"
+    },
+    {
+      "recordId": "Attraction_376420000A_000462"
+    },
+    {
+      "recordId": "Attraction_376430000A_000970",
+      "name": "桃園孔廟"
+    },
+    {
+      "recordId": "Attraction_376430000A_001173"
+    },
+    {
+      "recordId": "Attraction_376430000A_001465"
+    },
+    {
+      "recordId": "Attraction_376440000A_000222",
+      "name": "老鷹溪瀑布"
+    },
+    {
+      "recordId": "Attraction_376440000A_000234"
+    },
+    {
+      "recordId": "Attraction_376440000A_000276"
+    },
+    {
+      "recordId": "Attraction_376440000A_000415"
+    },
+    {
+      "recordId": "Attraction_376440000A_000435"
+    },
+    {
+      "recordId": "Attraction_376440000A_000450"
+    },
+    {
+      "recordId": "Attraction_376440000A_000488"
+    },
+    {
+      "recordId": "Attraction_376440000A_000554"
+    },
+    {
+      "recordId": "Attraction_376440000A_000555"
+    },
+    {
+      "recordId": "Attraction_376440000A_000584"
+    },
+    {
+      "recordId": "Attraction_376440000A_000585"
+    },
+    {
+      "recordId": "Attraction_376450000A_000079"
+    },
+    {
+      "recordId": "Attraction_376450000A_000875"
+    },
+    {
+      "recordId": "Attraction_376470000A_000129"
+    },
+    {
+      "recordId": "Attraction_376470000A_000256"
+    },
+    {
+      "recordId": "Attraction_376490000A_000006"
+    },
+    {
+      "recordId": "Attraction_376490000A_000122",
+      "name": "土庫老街"
+    },
+    {
+      "recordId": "Attraction_376490000A_000146"
+    },
+    {
+      "recordId": "Attraction_376490000A_000177"
+    },
+    {
+      "recordId": "Attraction_376490000A_000234"
+    },
+    {
+      "recordId": "Attraction_376490000A_000309"
+    },
+    {
+      "recordId": "Attraction_376500000A_000014"
+    },
+    {
+      "recordId": "Attraction_376530000A_000013"
+    },
+    {
+      "recordId": "Attraction_376530000A_000041"
+    },
+    {
+      "recordId": "Attraction_376540000A_000219"
+    },
+    {
+      "recordId": "Attraction_376540000A_000472"
+    },
+    {
+      "recordId": "Attraction_376550000A_000079"
+    },
+    {
+      "recordId": "Attraction_376550000A_000255"
+    },
+    {
+      "recordId": "Attraction_376550000A_001434"
+    },
+    {
+      "recordId": "Attraction_376550000A_003128"
+    },
+    {
+      "recordId": "Attraction_376570000A_000124"
+    },
+    {
+      "recordId": "Attraction_376570000A_000161"
+    },
+    {
+      "recordId": "Attraction_376600000A_000007",
+      "name": "嘉義市孔廟"
+    },
+    {
+      "recordId": "Attraction_376600000A_000053",
+      "name": "嘉義城隍廟"
+    },
+    {
+      "recordId": "Attraction_379000000A_001563"
+    },
+    {
+      "recordId": "Attraction_379000000A_001567"
+    },
+    {
+      "recordId": "Attraction_379000000A_002656"
+    },
+    {
+      "recordId": "Attraction_379000000A_002665",
+      "name": "艋舺老街"
+    },
+    {
+      "recordId": "Attraction_382000000A_107166"
+    },
+    {
+      "recordId": "Attraction_382000000A_109751"
+    },
+    {
+      "recordId": "Attraction_382000000A_109822"
+    },
+    {
+      "recordId": "Attraction_382000000A_109987"
+    },
+    {
+      "recordId": "Attraction_382000000A_110183"
+    },
+    {
+      "recordId": "Attraction_382000000A_110382"
+    },
+    {
+      "recordId": "Attraction_382000000A_110603"
+    },
+    {
+      "recordId": "Attraction_382000000A_110659",
+      "name": "八里老街"
+    },
+    {
+      "recordId": "Attraction_382000000A_110833"
+    },
+    {
+      "recordId": "Attraction_382000000A_110857",
+      "name": "祈堂老街"
+    },
+    {
+      "recordId": "Attraction_382000000A_110883"
+    },
+    {
+      "recordId": "Attraction_382000000A_302751"
+    },
+    {
+      "recordId": "Attraction_382000000A_402150"
+    },
+    {
+      "recordId": "Attraction_382000000A_402920"
+    },
+    {
+      "recordId": "Attraction_382000000A_403313"
+    },
+    {
+      "recordId": "Attraction_382000000A_403565"
+    },
+    {
+      "recordId": "Attraction_387000000A_000811"
+    },
+    {
+      "recordId": "Attraction_387000000A_000827"
+    },
+    {
+      "recordId": "Attraction_387000000A_000841"
+    },
+    {
+      "recordId": "Attraction_387000000A_001625"
+    },
+    {
+      "recordId": "Attraction_387000000A_001679"
+    },
+    {
+      "recordId": "Attraction_387000000A_001811"
+    },
+    {
+      "recordId": "Attraction_387000000A_001841"
+    },
+    {
+      "recordId": "Attraction_387000000A_002000"
+    },
+    {
+      "recordId": "Attraction_387000000A_002001"
+    },
+    {
+      "recordId": "Attraction_387000000A_002002"
+    },
+    {
+      "recordId": "Attraction_395000000A_000510"
+    },
+    {
+      "recordId": "Attraction_395000000A_000812",
+      "name": "安平老街"
+    },
+    {
+      "recordId": "Attraction_395000000A_000908"
+    },
+    {
+      "recordId": "Attraction_397000000A_000045"
+    },
+    {
+      "recordId": "Attraction_397000000A_000077"
+    },
+    {
+      "recordId": "Attraction_397000000A_000194",
+      "name": "橋頭老街"
+    },
+    {
+      "recordId": "Attraction_397000000A_000236"
+    },
+    {
+      "recordId": "Attraction_397000000A_000621"
+    },
+    {
+      "recordId": "Attraction_397000000A_001460",
+      "name": "南華觀光夜市"
+    },
+    {
+      "recordId": "Attraction_397000000A_001609",
+      "name": "吉林夜市"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000170"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000044"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000188",
+      "name": "雲潭瀑布"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000108"
+    },
+    {
+      "recordId": "Attraction_345040000G_020022"
+    },
+    {
+      "recordId": "Attraction_345040000G_100033"
+    },
+    {
+      "recordId": "Attraction_345040000G_110035"
+    },
+    {
+      "recordId": "Attraction_345040000G_120042"
+    },
+    {
+      "recordId": "Attraction_376420000A_000008"
+    },
+    {
+      "recordId": "Attraction_376420000A_000011"
+    },
+    {
+      "recordId": "Attraction_376420000A_000085"
+    },
+    {
+      "recordId": "Attraction_376420000A_000092",
+      "name": "湯圍溝溫泉公園"
+    },
+    {
+      "recordId": "Attraction_376420000A_000251"
+    },
+    {
+      "recordId": "Attraction_376420000A_000388"
+    },
+    {
+      "recordId": "Attraction_376420000A_000442"
+    },
+    {
+      "recordId": "Attraction_376430000A_000012"
+    },
+    {
+      "recordId": "Attraction_376430000A_000332"
+    },
+    {
+      "recordId": "Attraction_376430000A_000479"
+    },
+    {
+      "recordId": "Attraction_376430000A_000973"
+    },
+    {
+      "recordId": "Attraction_376430000A_001009"
+    },
+    {
+      "recordId": "Attraction_376430000A_001011"
+    },
+    {
+      "recordId": "Attraction_376430000A_001442"
+    },
+    {
+      "recordId": "Attraction_376430000A_001454"
+    },
+    {
+      "recordId": "Attraction_376430000A_001576"
+    },
+    {
+      "recordId": "Attraction_376440000A_000306"
+    },
+    {
+      "recordId": "Attraction_376440000A_000417"
+    },
+    {
+      "recordId": "Attraction_376440000A_000426"
+    },
+    {
+      "recordId": "Attraction_376440000A_000447"
+    },
+    {
+      "recordId": "Attraction_376450000A_000042"
+    },
+    {
+      "recordId": "Attraction_376450000A_000081"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000005"
+    },
+    {
+      "recordId": "Attraction_376450000A_000272"
+    },
+    {
+      "recordId": "Attraction_376450000A_000574"
+    },
+    {
+      "recordId": "Attraction_376450000A_000647"
+    },
+    {
+      "recordId": "Attraction_376450000A_000939"
+    },
+    {
+      "recordId": "Attraction_376450000A_001000"
+    },
+    {
+      "recordId": "Attraction_376470000A_000079"
+    },
+    {
+      "recordId": "Attraction_376470000A_000130"
+    },
+    {
+      "recordId": "Attraction_376470000A_000131"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000114"
+    },
+    {
+      "recordId": "Attraction_376470000A_000450"
+    },
+    {
+      "recordId": "Attraction_376470000A_000521",
+      "name": "彰化車站"
+    },
+    {
+      "recordId": "Attraction_376480000A_000291"
+    },
+    {
+      "recordId": "Attraction_376480000A_000299"
+    },
+    {
+      "recordId": "Attraction_376480000A_000342"
+    },
+    {
+      "recordId": "Attraction_376480000A_000381",
+      "name": "鳶峰觀景台"
+    },
+    {
+      "recordId": "Attraction_376480000A_000382"
+    },
+    {
+      "recordId": "Attraction_376480000A_000427"
+    },
+    {
+      "recordId": "Attraction_376490000A_000140"
+    },
+    {
+      "recordId": "Attraction_376490000A_000181"
+    },
+    {
+      "recordId": "Attraction_376490000A_000319"
+    },
+    {
+      "recordId": "Attraction_376500000A_000065",
+      "name": "北回歸線標誌公園"
+    },
+    {
+      "recordId": "Attraction_376500000A_000073"
+    },
+    {
+      "recordId": "Attraction_376530000A_000001",
+      "name": "勝利星村"
+    },
+    {
+      "recordId": "Attraction_376530000A_000012"
+    },
+    {
+      "recordId": "Attraction_376530000A_000023"
+    },
+    {
+      "recordId": "Attraction_376530000A_000030"
+    },
+    {
+      "recordId": "Attraction_376540000A_000300"
+    },
+    {
+      "recordId": "Attraction_376540000A_000304"
+    },
+    {
+      "recordId": "Attraction_376540000A_000312"
+    },
+    {
+      "recordId": "Attraction_376540000A_000319"
+    },
+    {
+      "recordId": "Attraction_376540000A_000322"
+    },
+    {
+      "recordId": "Attraction_376540000A_000345"
+    },
+    {
+      "recordId": "Attraction_376540000A_000347"
+    },
+    {
+      "recordId": "Attraction_376540000A_000429"
+    },
+    {
+      "recordId": "Attraction_376540000A_000487"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000236"
+    },
+    {
+      "recordId": "Attraction_376550000A_000340"
+    },
+    {
+      "recordId": "Attraction_376550000A_001276"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000033"
+    },
+    {
+      "recordId": "Attraction_376550000A_001455"
+    },
+    {
+      "recordId": "Attraction_376550000A_003210"
+    },
+    {
+      "recordId": "Attraction_376550000A_009385"
+    },
+    {
+      "recordId": "Attraction_376550000A_009389"
+    },
+    {
+      "recordId": "Attraction_376570000A_000011"
+    },
+    {
+      "recordId": "Attraction_376570000A_000012"
+    },
+    {
+      "recordId": "Attraction_376570000A_000076"
+    },
+    {
+      "recordId": "Attraction_376570000A_000084"
+    },
+    {
+      "recordId": "Attraction_376570000A_000133"
+    },
+    {
+      "recordId": "Attraction_A15011000H_000151"
+    },
+    {
+      "recordId": "Attraction_376580000A_000042"
+    },
+    {
+      "recordId": "Attraction_376580000A_000048"
+    },
+    {
+      "recordId": "Attraction_376580000A_000058"
+    },
+    {
+      "recordId": "Attraction_376600000A_000017"
+    },
+    {
+      "recordId": "Attraction_376600000A_000043"
+    },
+    {
+      "recordId": "Attraction_376600000A_000057"
+    },
+    {
+      "recordId": "Attraction_376600000A_000058",
+      "name": "嘉義舊監獄"
+    },
+    {
+      "recordId": "Attraction_379000000A_000011"
+    },
+    {
+      "recordId": "Attraction_379000000A_000028"
+    },
+    {
+      "recordId": "Attraction_379000000A_000076",
+      "name": "關渡宮"
+    },
+    {
+      "recordId": "Attraction_379000000A_000088",
+      "name": "臺北北門"
+    },
+    {
+      "recordId": "Attraction_379000000A_000105",
+      "name": "迪化街"
+    },
+    {
+      "recordId": "Attraction_379000000A_000185",
+      "name": "象山親山步道"
+    },
+    {
+      "recordId": "Attraction_379000000A_000186",
+      "name": "仙跡岩親山步道"
+    },
+    {
+      "recordId": "Attraction_379000000A_000241",
+      "name": "青田七六"
+    },
+    {
+      "recordId": "Attraction_379000000A_000273"
+    },
+    {
+      "recordId": "Attraction_379000000A_000319"
+    },
+    {
+      "recordId": "Attraction_379000000A_000356"
+    },
+    {
+      "recordId": "Attraction_379000000A_000394"
+    },
+    {
+      "recordId": "Attraction_379000000A_000404",
+      "name": "農禪寺"
+    },
+    {
+      "recordId": "Attraction_379000000A_000414"
+    },
+    {
+      "recordId": "Attraction_379000000A_001540",
+      "name": "五分埔商圈"
+    },
+    {
+      "recordId": "Attraction_379000000A_001546",
+      "name": "重慶南路書店街"
+    },
+    {
+      "recordId": "Attraction_379000000A_001574"
+    },
+    {
+      "recordId": "Attraction_379000000A_001585",
+      "name": "永樂市場"
+    },
+    {
+      "recordId": "Attraction_379000000A_001587"
+    },
+    {
+      "recordId": "Attraction_379000000A_001726"
+    },
+    {
+      "recordId": "Attraction_379000000A_001800"
+    },
+    {
+      "recordId": "Attraction_379000000A_002168"
+    },
+    {
+      "recordId": "Attraction_379000000A_002373",
+      "name": "天母棒球場"
+    },
+    {
+      "recordId": "Attraction_379000000A_002651"
+    },
+    {
+      "recordId": "Attraction_382000000A_109621"
+    },
+    {
+      "recordId": "Attraction_382000000A_109622"
+    },
+    {
+      "recordId": "Attraction_382000000A_109631"
+    },
+    {
+      "recordId": "Attraction_382000000A_109656"
+    },
+    {
+      "recordId": "Attraction_382000000A_109671"
+    },
+    {
+      "recordId": "Attraction_382000000A_109774",
+      "name": "筠園"
+    },
+    {
+      "recordId": "Attraction_382000000A_109793",
+      "name": "金包里大路"
+    },
+    {
+      "recordId": "Attraction_382000000A_109961"
+    },
+    {
+      "recordId": "Attraction_382000000A_109981"
+    },
+    {
+      "recordId": "Attraction_382000000A_109986"
+    },
+    {
+      "recordId": "Attraction_382000000A_110001"
+    },
+    {
+      "recordId": "Attraction_382000000A_110132"
+    },
+    {
+      "recordId": "Attraction_382000000A_110246",
+      "name": "緬甸街"
+    },
+    {
+      "recordId": "Attraction_382000000A_110378"
+    },
+    {
+      "recordId": "Attraction_382000000A_110657",
+      "name": "天元宮"
+    },
+    {
+      "recordId": "Attraction_382000000A_110819"
+    },
+    {
+      "recordId": "Attraction_382000000A_110901"
+    },
+    {
+      "recordId": "Attraction_382000000A_110915"
+    },
+    {
+      "recordId": "Attraction_382000000A_111403"
+    },
+    {
+      "recordId": "Attraction_382000000A_209657"
+    },
+    {
+      "recordId": "Attraction_382000000A_402583"
+    },
+    {
+      "recordId": "Attraction_382000000A_402692"
+    },
+    {
+      "recordId": "Attraction_387000000A_000052",
+      "name": "臺中火車站舊站"
+    },
+    {
+      "recordId": "Attraction_387000000A_000346"
+    },
+    {
+      "recordId": "Attraction_387000000A_000372",
+      "name": "新社薰衣草森林"
+    },
+    {
+      "recordId": "Attraction_387000000A_000786"
+    },
+    {
+      "recordId": "Attraction_387000000A_000944"
+    },
+    {
+      "recordId": "Attraction_387000000A_000948"
+    },
+    {
+      "recordId": "Attraction_387000000A_001519"
+    },
+    {
+      "recordId": "Attraction_395000000A_000473"
+    },
+    {
+      "recordId": "Attraction_395000000A_000523"
+    },
+    {
+      "recordId": "Attraction_395000000A_000685"
+    },
+    {
+      "recordId": "Attraction_395000000A_000710"
+    },
+    {
+      "recordId": "Attraction_395000000A_000721"
+    },
+    {
+      "recordId": "Attraction_395000000A_000805"
+    },
+    {
+      "recordId": "Attraction_395000000A_000816"
+    },
+    {
+      "recordId": "Attraction_395000000A_001142",
+      "name": "國立臺灣文學館"
+    },
+    {
+      "recordId": "Attraction_395000000A_001328",
+      "name": "後壁無米樂社區"
+    },
+    {
+      "recordId": "Attraction_395000000A_001345"
+    },
+    {
+      "recordId": "Attraction_395000000A_001351"
+    },
+    {
+      "recordId": "Attraction_395000000A_006047"
+    },
+    {
+      "recordId": "Attraction_397000000A_000081"
+    },
+    {
+      "recordId": "Attraction_397000000A_000207",
+      "name": "大樹舊鐵橋"
+    },
+    {
+      "recordId": "Attraction_397000000A_000209"
+    },
+    {
+      "recordId": "Attraction_397000000A_000214"
+    },
+    {
+      "recordId": "Attraction_397000000A_000230"
+    },
+    {
+      "recordId": "Attraction_397000000A_000563"
+    },
+    {
+      "recordId": "Attraction_397000000A_000584"
+    },
+    {
+      "recordId": "Attraction_397000000A_000614",
+      "name": "旗山車站"
+    },
+    {
+      "recordId": "Attraction_397000000A_001496"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000014"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000034"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000036"
+    },
+    {
+      "recordId": "Attraction_A15010100H_000037"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000036"
+    },
+    {
+      "recordId": "Attraction_A15010300H_000169"
+    },
+    {
+      "recordId": "Attraction_A15010400H_000427"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000043"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000058"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000128"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000148"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000013"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000080"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000084"
+    },
+    {
+      "recordId": "Attraction_A15010700H_000903"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000124",
+      "name": "祝山"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000135"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000180"
+    },
+    {
+      "recordId": "Attraction_A15010800H_000254"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000063"
+    },
+    {
+      "recordId": "Attraction_A15010900H_000147"
+    },
+    {
+      "recordId": "Attraction_A15011000H_000014"
+    },
+    {
+      "recordId": "Attraction_A15011000H_000023"
+    },
+    {
+      "recordId": "Attraction_A15011000H_000188"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000492"
+    },
+    {
+      "recordId": "Attraction_A15011200H_000037"
+    },
+    {
+      "recordId": "Attraction_A15011200H_000150"
+    },
+    {
+      "recordId": "Attraction_A15011300H_000007"
+    },
+    {
+      "recordId": "Attraction_A15011300H_000021"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010066"
+    },
+    {
+      "recordId": "Attraction_A15011300H_010094"
+    },
+    {
+      "recordId": "Attraction_A15011300H_020563"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000040"
+    },
+    {
+      "recordId": "Attraction_A15010600H_000004"
+    },
+    {
+      "recordId": "Attraction_376430000A_000963"
+    },
+    {
+      "recordId": "Attraction_376500000A_000072",
+      "name": "新港奉天宮"
+    },
+    {
+      "recordId": "Attraction_376440000A_000011",
+      "name": "馬武督探索森林"
+    },
+    {
+      "recordId": "Attraction_387000000A_000001",
+      "name": "臺中大遠百"
+    },
+    {
+      "recordId": "Attraction_387000000A_000163",
+      "name": "新光三越台中中港店"
+    },
+    {
+      "recordId": "Attraction_387000000A_000781"
+    },
+    {
+      "recordId": "Attraction_376470000A_000012",
+      "name": "台灣玻璃館"
+    },
+    {
+      "recordId": "Attraction_397000000A_000180"
+    },
+    {
+      "recordId": "Attraction_397000000A_000182",
+      "name": "旗后燈塔"
+    },
+    {
+      "recordId": "Attraction_397000000A_000183"
+    },
+    {
+      "recordId": "Attraction_397000000A_000184"
+    },
+    {
+      "recordId": "Attraction_397000000A_000616"
+    },
+    {
+      "recordId": "Attraction_397000000A_000900"
+    },
+    {
+      "recordId": "Attraction_376570000A_000097"
+    },
+    {
+      "recordId": "Attraction_A15011100H_000047",
+      "name": "布袋漁港"
+    },
+    {
+      "recordId": "Attraction_376440000A_000239"
+    },
+    {
+      "recordId": "Attraction_376490000A_000009"
+    },
+    {
+      "recordId": "Attraction_376420000A_000360"
+    },
+    {
+      "recordId": "Attraction_376490000A_000341"
+    },
+    {
+      "recordId": "Attraction_379000000A_003824"
+    },
+    {
+      "recordId": "Attraction_376570000A_000009"
+    },
+    {
+      "recordId": "Attraction_A25000000E_000047"
+    }
+  ]
+}

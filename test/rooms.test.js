@@ -25,7 +25,7 @@ test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局�
   const outdated = await command({ ...plan, versions: { ...versions, rulesVersion: 'circle-taiwan-0.5' } }, null, 409);
   assert.equal(outdated.error, 'version_mismatch');
   const created = await command(plan), players = [created.session];
-  assert.equal(created.details.settings.pool, 'classic');
+  assert.equal(created.details.settings.pool, 'popular'); assert.equal(created.details.settings.speedBonus, false);
   for (const nickname of ['B', 'C', 'D']) players.push((await command({ type: 'join', code: created.details.code, nickname, versions })).session);
   for (const session of players) {
     await command({ type: 'loaded', revision: 1, versions }, session);
@@ -70,12 +70,12 @@ test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局�
   await db.prepare('UPDATE rooms SET versions=?,metadata_version=metadata_version+1 WHERE id=?').bind(JSON.stringify({ ...versions, rulesVersion: 'circle-taiwan-0.5' }), roomId).run();
   const legacy = await command({ type: 'resume' }, players[0]);
   assert.deepEqual(legacy.details.cumulativeStandings.map(p => [p.points, p.rank]), [[1, 1], [1, 2], [1, 3], [0, 4]]);
-  for (const input of [{ pool: 'unknown' }, { scope: 'town' }, { scope: 'county', county: '' }, { scope: 'county', county: 63000 }]) {
+  for (const input of [{ pool: 'unknown' }, { scope: 'county', county: '63000', pool: 'trip' }, { scope: 'town' }, { scope: 'county', county: '' }, { scope: 'county', county: 63000 }]) {
     await command({ ...plan, settings: { ...settings, challenge: 'landmark', ...input } }, null, 400);
   }
   for (const difficulty of ['easy', 'hard']) await t.test(`景點 ${difficulty}：範圍／題庫設定、既有收件、回執、揭曉、結算與重開`, async () => {
     const config = { ...settings, challenge: 'landmark', difficulty, count: 1, capacity: 2,
-      scope: difficulty === 'easy' ? 'county' : 'mainland', county: difficulty === 'easy' ? '63000' : '', pool: difficulty === 'easy' ? 'classic' : 'all' };
+      scope: difficulty === 'easy' ? 'county' : 'mainland', county: difficulty === 'easy' ? '63000' : '', pool: difficulty === 'easy' ? 'popular' : 'trip' };
     const host = await command({ ...plan, settings: config, questions: ['lm-taipei-101'] });
     assert.equal(host.details.settings.pool, config.pool); assert.equal(host.details.settings.scope, config.scope);
     assert.equal(host.details.settings.county, config.county);

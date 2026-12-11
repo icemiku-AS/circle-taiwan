@@ -94,6 +94,12 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
 input, select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fffdf7; font-size: 16px; }
 .question-count-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+/* Landmark packs: headline packs on top, whole-island themes underneath. */
+.pool-picker { display: grid; gap: 8px; justify-items: start; }
+.pool-themes { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pool-themes small { color: var(--muted); font-size: 13px; }
+.pool-picker .segmented { flex-wrap: wrap; }
+.pool-picker .segmented button { padding: 5px 14px; }
 .pool-note { font-size: 12px; color: var(--muted); margin: 0; }
 .data-notes { padding-block: 30px; }
 .data-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; }

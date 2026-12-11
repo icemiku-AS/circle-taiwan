@@ -2,51 +2,59 @@
 
 ## 景點題庫轉檔
 
-來源為交通部觀光署的[景點－觀光資訊資料庫](https://data.gov.tw/dataset/7777)，依[政府資料開放授權條款第 1 版](https://data.gov.tw/license)使用。繁體中文下載為 [Attraction-json.zip](https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Attraction-json.zip)。先保存來源快照，再離線轉檔，不在遊玩時呼叫觀光 API。
+主要來源為交通部觀光署的[景點－觀光資訊資料庫](https://data.gov.tw/dataset/7777)，依[政府資料開放授權條款第 1 版](https://data.gov.tw/license)使用。繁體中文下載為 [Attraction-json.zip](https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Attraction-json.zip)。先保存來源快照，再離線轉檔，不在遊玩時呼叫觀光 API。
 
-`scripts/prepare-landmarks.js` 讀取 ZIP 內的 `AttractionList.json`，或已解開的同格式 JSON；根物件須含非空 `Attractions` 陣列。每筆來源紀錄依 [landmarks-source.schema.json](landmarks-source.schema.json) 的必要欄位驗證，經緯度必須為 JSON number。先依有效座標、本島最大連通面與所屬縣市篩選全量紀錄，再套用全島經典 100 題的名稱與錨點覆寫。輸出格式見 [landmarks.schema.json](landmarks.schema.json)。正式題庫 [landmarks.json](landmarks.json) 為 `landmarks-2026-10-26-05`，收錄本島 19 縣市共 5,554 筆，全島 classic 100 題，各縣 classic 自動補足 20 題，排除金門、連江、澎湖及其他分離島嶼。
+官方資料沒有收錄的知名地點，以及新快照代表點落在海面或明顯偏離（與同一地點的 Wikidata 座標相差超過 1 公里，而舊快照原本正確）的少數景點，另從 [Wikidata](https://www.wikidata.org/)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)）或 [OpenStreetMap](https://www.openstreetmap.org/)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，署名 **© OpenStreetMap contributors**）各取一個代表點，記錄在 [landmarks-supplement.json](landmarks-supplement.json)：目前 45 筆，Wikidata 31 筆、OpenStreetMap 14 筆；其中正濱漁港彩色屋（官方點落在港內水面）與四草大眾廟（官方點偏離 1.3 公里）是替換官方點。每筆保存項目編號（`Q…` 或 `node/…`、`way/…`）與原始經緯度；Wikidata 座標明顯錯誤或缺少時才改用 OpenStreetMap。轉檔時逐筆確認落在所屬縣市的陸地上，否則停止。
 
-正式來源快照為 [landmarks-source.zip](landmarks-source.zip)，2026-10-26 取得，3,111,006 bytes、6,182 筆 Attractions；SHA-256 為 `b929a8c8b64f1fa107aedcd04ecaba6e3aba4d10b6213dd652813bc747ba1246`。來源資訊及選題分別保存於 [landmarks-source-info.json](landmarks-source-info.json)、[landmarks-selection.json](landmarks-selection.json)。新批次先在 `.cache/landmarks/` 保存並核對。來源資訊格式如下，時間與雜湊須填入該次快照的實際值；若輸入已解開的 JSON，雜湊也須改為該 JSON 的雜湊。
+`scripts/prepare-landmarks.js` 讀取 ZIP 內的 `AttractionList.json`，或已解開的同格式 JSON；根物件須含非空 `Attractions` 陣列。每筆來源紀錄依 [landmarks-source.schema.json](landmarks-source.schema.json) 的必要欄位驗證，經緯度必須為 JSON number。輸出格式見 [landmarks.schema.json](landmarks.schema.json)。正式題庫 [landmarks.json](landmarks.json) 為 `landmarks-2026-12-11-02`，收錄本島 19 縣市共 1,683 題。
+
+正式來源快照為 [landmarks-source.zip](landmarks-source.zip)，2026-12-11 取得（ZIP 內 `AttractionList.json` 產生於同日 02:30），3,015,798 bytes、5,945 筆 Attractions；SHA-256 為 `61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba`。前一版題庫使用 2026-10-26 快照（6,182 筆）；換快照時官方有重新編號的紀錄，依名稱與縣市對回原審查結果，再檢查代表點移動超過 1 公里者。來源資訊保存於 [landmarks-source-info.json](landmarks-source-info.json)。新批次先在 `.cache/landmarks/` 保存並核對。來源資訊格式如下，時間與雜湊須填入該次快照的實際值；若輸入已解開的 JSON，雜湊也須改為該 JSON 的雜湊。
 
 ```json
 {
   "sourceUrl": "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Attraction-json.zip",
-  "retrievedAt": "2026-10-26T07:16:03.222Z",
+  "retrievedAt": "2026-12-11T05:59:07.530Z",
   "sourceSha256": "<來源檔案的 64 位 SHA-256>"
 }
 ```
 
-選題清單 `landmarks-selection.json` 為下列物件的陣列；全島經典 100 題納入 17 個園區／場館替換，保留鹿野高台。縣市 classic 先保留這些題目，再按來源 ID 排序自動補足 20 題，避免同縣同名；不另增人工審查。範例只說明格式；正式收錄前須核對題名、代表點、縣市及遊戲覆蓋範圍。題目優先顯示整理後的 `name`，缺少時才使用 `officialName`；錨點仍保存在資料中，玩法說明交代代表點判定。大型景區採官方代表點時不能未查核就改稱某個入口或核心設施。
+題庫由三份人工審查檔決定：
+
+- [landmarks-selection.json](landmarks-selection.json)：題包。`landmarks` 是逐筆核對題名與代表點的精選題（官方紀錄 ID、顯示名稱、定位對象、審查日期），`packs` 列出各題包的景點 ID：`popular`（熱門 100，必須剛好 100 題）、`trip`（畢旅回憶）、`night`（夜市）、`oldstreet`（老街）、`rail`（鐵道車站）、`spring`（溫泉）。題包可引用精選題、全部題庫或補充點。
+- [landmarks-pool.json](landmarks-pool.json)：全部題庫收錄的官方紀錄與整理後的顯示名稱，順序就是縣市精選的補題順序。審查以中文維基百科條目是否存在與條目長度分級，再逐縣人工撈回漏掉的知名地點；冷門點、行政設施、遊客中心、同一地點的重複紀錄，以及自行車道、公路、高爾夫球場等不是定點的紀錄不收。
+- [landmarks-supplement.json](landmarks-supplement.json)：上述 Wikidata／OpenStreetMap 補充點。
 
 ```json
-[
-  {
-    "id": "lm-taipei-101",
-    "recordId": "Attraction_379000000A_000217",
-    "name": "台北101",
-    "county": "63000",
-    "anchorLabel": "主塔",
-    "reviewedAt": "2026-10-26"
-  }
-]
+{
+  "schemaVersion": 2,
+  "reviewedAt": "2026-12-11",
+  "packs": { "popular": ["lm-taipei-101", "…"], "trip": ["…"] },
+  "landmarks": [
+    { "id": "lm-taipei-101", "recordId": "Attraction_379000000A_000217", "name": "台北101", "anchorLabel": "主塔", "reviewedAt": "2026-12-11" }
+  ]
+}
 ```
 
 在專案根目錄執行：
 
 ```sh
-npm run data:landmarks -- --source data/landmarks-source.zip --selection data/landmarks-selection.json --source-info data/landmarks-source-info.json --version landmarks-2026-10-26-05
+npm run data:landmarks -- --source data/landmarks-source.zip --selection data/landmarks-selection.json --pool data/landmarks-pool.json --supplement data/landmarks-supplement.json --source-info data/landmarks-source-info.json --version landmarks-2026-12-11-02
 ```
 
-工具驗證來源與行政圖資雜湊，沿用 `data/manifest.json` 的投影，把 `[PositionLon, PositionLat]` 轉為 EPSG:3826 公尺座標，不另外四捨五入。100 題選中紀錄缺漏或不合格時停止，不靜默遺失經典題；自動來源將無效欄位、非本島縣市、bounds 外、本島面外與所屬縣市不符分類排除。此快照從 6,182 筆依序排除非 19 縣市 450 筆、bounds 外 1 筆、本島面外 152 筆、所屬縣市不符 25 筆，產出 5,554 筆；必要欄位無效為 0。遮罩只扣海洋，沒有扣內陸湖泊，並不代表排除點都經現地判定為海面。
+工具驗證來源與行政圖資雜湊，沿用 `data/manifest.json` 的投影，把經緯度轉為 EPSG:3826 公尺座標，不另外四捨五入。精選題缺漏、不合格或不在陸地上時停止，不靜默遺失題目。官方紀錄依序排除：非 19 縣市、必要欄位無效、未列入審查清單、超出圖資範圍、不在地圖陸地上。此快照從 5,945 筆排除非 19 縣市 452 筆、未列入審查清單 3,855 筆，其餘欄位、範圍與陸地檢查皆為 0 筆，加上 45 個補充點，共 1,683 題。
 
-代表點以官方紀錄的原始座標為準；100 題已核對題名、描述、縣市與定位對象，新增的 17 題標註「官方代表點」。清境農場保留農場整體題義，仍只以指定代表點判定命中；不宣稱該點為某個入口。自動補充題與 all 其餘題直接使用「官方登錄代表點」，不填人工審查日期。這是資料及圖資檢查，並非現地測量。公園、園區及博物館複合建物仍以資料所定代表點出題，不能把整座景區任何位置都算命中；沒有自行吸附、移動座標或使用 Google 擷取座標。
+「陸地」指地圖畫出的本島與六組近岸島塊（見下方遊戲範圍），所以旗津、和平島、布袋等地的景點可以出題；綠島、蘭嶼、小琉球、龜山島與落在海面上的代表點不收。縣市以代表點在地圖上實際所在的縣市為準：此快照有 4 筆跟著地圖改屬鄰縣（獅頭山、西螺大橋、福山植物園、思源埡口）。
+
+縣市精選每縣 20 題：先取該縣的熱門 100 與畢旅回憶題，再依全部題庫的順序補足，同縣不重複名稱。
+
+代表點以來源的原始座標為準；精選題已核對題名、縣市與定位對象，其餘題目使用「官方登錄代表點」。這是資料及圖資檢查，並非現地測量。公園、園區及博物館複合建物仍以資料所定代表點出題，不能把整座景區任何位置都算命中；沒有自行吸附、移動座標或使用 Google 擷取座標。
 
 預設輸出到**全新**的 `.cache/landmarks/<version>/`，亦可用 `--output <全新目錄>` 指定位置。先完整驗證才寫入暫存檔，題庫改名完成後最後寫入 manifest；目錄已存在就停止，不覆寫已產出的版本。中斷目錄不可拿來發布，重建請指定新的空間。輸出為：
 
-- `landmarks.json`：按穩定 ID 排序的題庫，保留 WGS84 原值、投影座標、代表點說明、官方名稱、來源、classicMainland／classicCounty 旗標；只有人工核對的原題保留審查日期。
-- `landmarks-manifest.json`：題數、版本、來源網址與取得時間，以及來源、選題、投影、腳本和產物 SHA-256，以及來源排除數與各縣題數。
+- `landmarks.json`：按穩定 ID 排序的題庫，保留 WGS84 原值、投影座標、代表點說明、官方名稱、來源、審查日期、所屬題包（`packs`）與是否為縣市精選（`countyPick`）。補充點的來源 ID 為 `wikidata:Q…` 或 `osm:way/…`。
+- `landmarks-manifest.json`：題數、版本、來源網址與取得時間；來源、題包、全部題庫、補充點、投影、腳本和產物的 SHA-256；排除數、改屬鄰縣數、各題包與各縣題數。
 
-相同輸入與版本可重建相同產物；修改選題、座標或計分規則時須依版本規則更新題庫或引擎版本。確認固定數量、排除報告與重建測試後把兩個產物放回 `data/`，`build-static.js` 會核對雜湊並建立獨立的景點答案包，將題庫版本納入 `dataVersion`／fingerprint。瀏覽器 Worker 取得點答案；API 不載入景點座標或幾何 scorer。
+相同輸入與版本可重建相同產物；修改題包、座標或計分規則時須依版本規則更新題庫或引擎版本。確認排除報告與重建測試後把兩個產物放回 `data/`，`build-static.js` 會核對雜湊並建立獨立的景點答案包，將題庫版本納入 `dataVersion`／fingerprint。瀏覽器 Worker 取得點答案；API 不載入景點座標或幾何 scorer。
 
 `.gitattributes` 將景點 JSON 與轉檔腳本固定為 LF 換行，避免 Windows checkout 改寫換行後使來源或產物雜湊失效。
 

@@ -1,0 +1,636 @@
+{
+  "schemaVersion": 1,
+  "reviewedAt": "2026-12-11",
+  "landmarks": [
+    {
+      "id": "lm-x-taipei-zoo",
+      "name": "臺北市立動物園",
+      "county": "63000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.582,
+        25.0026
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q591131"
+      }
+    },
+    {
+      "id": "lm-x-dalongdong-baoan-temple",
+      "name": "大龍峒保安宮",
+      "county": "63000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.5155586,
+        25.0731822
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q699348"
+      }
+    },
+    {
+      "id": "lm-x-puxin-ranch",
+      "name": "埔心牧場",
+      "county": "68000",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        121.1784064,
+        24.9263239
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/339503485"
+      }
+    },
+    {
+      "id": "lm-x-hsinchu-big-city",
+      "name": "新竹巨城購物中心",
+      "county": "10018",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.9776318,
+        24.8101466
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10846609"
+      }
+    },
+    {
+      "id": "lm-x-fangyuan-lighthouse",
+      "name": "芳苑燈塔",
+      "county": "10007",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.324,
+        23.9711
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q15927547"
+      }
+    },
+    {
+      "id": "lm-x-shanlinxi",
+      "name": "杉林溪",
+      "county": "10008",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.8041472,
+        23.6302038
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/744071919"
+      }
+    },
+    {
+      "id": "lm-x-xitou-monster-village",
+      "name": "溪頭妖怪村",
+      "county": "10008",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.7958327,
+        23.6740119
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "node/2804279345"
+      }
+    },
+    {
+      "id": "lm-x-fenghuanggu-bird-park",
+      "name": "鳳凰谷鳥園",
+      "county": "10008",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.7927778,
+        23.7288889
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10927153"
+      }
+    },
+    {
+      "id": "lm-x-huisun-forest",
+      "name": "惠蓀林場",
+      "county": "10008",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.0209167,
+        24.0727222
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q11073464"
+      }
+    },
+    {
+      "id": "lm-x-wuling-pass",
+      "name": "武嶺",
+      "county": "10008",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.2758056,
+        24.1372222
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q11124165"
+      }
+    },
+    {
+      "id": "lm-x-tataka",
+      "name": "塔塔加",
+      "county": "10008",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.89041,
+        23.48764
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10930746"
+      }
+    },
+    {
+      "id": "lm-x-tainan-nanfang-mall",
+      "name": "南紡購物中心",
+      "county": "67000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.2329722,
+        22.9907222
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10908826"
+      }
+    },
+    {
+      "id": "lm-x-tainan-flower-night-market",
+      "name": "花園夜市",
+      "county": "67000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.2,
+        23.0107
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q5360584"
+      }
+    },
+    {
+      "id": "lm-x-tainan-dadong-night-market",
+      "name": "大東夜市",
+      "county": "67000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.217788,
+        22.983621
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10935753"
+      }
+    },
+    {
+      "id": "lm-x-tainan-guohua-street",
+      "name": "國華街",
+      "county": "67000",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.198489,
+        22.9963049
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/497943357"
+      }
+    },
+    {
+      "id": "lm-x-tainan-zhengxing-street",
+      "name": "正興街",
+      "county": "67000",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.1950202,
+        22.9948604
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/158782352"
+      }
+    },
+    {
+      "id": "lm-x-yuguang-island",
+      "name": "漁光島",
+      "county": "67000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.15626,
+        22.98043
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q28409976"
+      }
+    },
+    {
+      "id": "lm-x-pier2",
+      "name": "駁二藝術特區",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.282,
+        22.6199
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10566573"
+      }
+    },
+    {
+      "id": "lm-x-dragon-tiger-pagodas",
+      "name": "蓮池潭龍虎塔",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.293,
+        22.6806
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q3847247"
+      }
+    },
+    {
+      "id": "lm-x-takao-british-consulate",
+      "name": "打狗英國領事館",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.2669,
+        22.61888
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q5470078"
+      }
+    },
+    {
+      "id": "lm-x-liuhe-night-market",
+      "name": "六合夜市",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.3021944,
+        22.633
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q701113"
+      }
+    },
+    {
+      "id": "lm-x-ruifeng-night-market",
+      "name": "瑞豐夜市",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.3,
+        22.666
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q7378744"
+      }
+    },
+    {
+      "id": "lm-x-hanshin-arena",
+      "name": "漢神巨蛋",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.3022967,
+        22.6698104
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q15940036"
+      }
+    },
+    {
+      "id": "lm-x-kaohsiung-music-center",
+      "name": "高雄流行音樂中心",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.2888889,
+        22.6177778
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q11150975"
+      }
+    },
+    {
+      "id": "lm-x-qishan-old-street",
+      "name": "旗山老街",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.4819467,
+        22.8854479
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q11085455"
+      }
+    },
+    {
+      "id": "lm-x-shoushan-zoo",
+      "name": "壽山動物園",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.27495,
+        22.63461
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q9097841"
+      }
+    },
+    {
+      "id": "lm-x-eluanbi-lighthouse",
+      "name": "鵝鑾鼻燈塔",
+      "county": "10013",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.852778,
+        21.902222
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q5367908"
+      }
+    },
+    {
+      "id": "lm-x-maobitou",
+      "name": "貓鼻頭",
+      "county": "10013",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.7373466,
+        21.9222406
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/301659871"
+      }
+    },
+    {
+      "id": "lm-x-kenting-street",
+      "name": "墾丁大街",
+      "county": "10013",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.7989736,
+        21.9450865
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "node/1741566804"
+      }
+    },
+    {
+      "id": "lm-x-nmmba",
+      "name": "海洋生物博物館",
+      "county": "10013",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.697678,
+        22.046485
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q697507"
+      }
+    },
+    {
+      "id": "lm-x-hengchun-old-town",
+      "name": "恆春古城",
+      "county": "10013",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.7479757,
+        22.0080487
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q5811477"
+      }
+    },
+    {
+      "id": "lm-x-chuanfan-rock",
+      "name": "船帆石",
+      "county": "10013",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.823889,
+        21.933611
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "node/4252465645"
+      }
+    },
+    {
+      "id": "lm-x-nanwan",
+      "name": "南灣",
+      "county": "10013",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.766389,
+        21.959444
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "node/4252468395"
+      }
+    },
+    {
+      "id": "lm-x-longpan-park",
+      "name": "龍磐公園",
+      "county": "10013",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.8469736,
+        21.9278015
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/390104128"
+      }
+    },
+    {
+      "id": "lm-x-jialeshui",
+      "name": "佳樂水",
+      "county": "10013",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.873576,
+        22.0028186
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10887005"
+      }
+    },
+    {
+      "id": "lm-x-sichongxi-hot-spring",
+      "name": "四重溪溫泉",
+      "county": "10013",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.7457938,
+        22.0952585
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10925395"
+      }
+    },
+    {
+      "id": "lm-x-checheng-fuan-temple",
+      "name": "車城福安宮",
+      "county": "10013",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.7113223,
+        22.0712663
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q15930723"
+      }
+    },
+    {
+      "id": "lm-x-houbihu",
+      "name": "後壁湖",
+      "county": "10013",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.7408588,
+        21.9452905
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/226945937"
+      }
+    },
+    {
+      "id": "lm-x-sheding-park",
+      "name": "社頂自然公園",
+      "county": "10013",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.8268995,
+        21.9523992
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/556891685"
+      }
+    },
+    {
+      "id": "lm-x-wanjin-basilica",
+      "name": "萬金聖母聖殿",
+      "county": "10013",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.611111,
+        22.595
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q3846849"
+      }
+    },
+    {
+      "id": "lm-x-xuhai",
+      "name": "旭海",
+      "county": "10013",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        120.8807573,
+        22.1930203
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "node/4252470351"
+      }
+    },
+    {
+      "id": "lm-x-tiehua-village",
+      "name": "鐵花村",
+      "county": "10014",
+      "anchorLabel": "OpenStreetMap 標示位置",
+      "wgs84": [
+        121.1466686,
+        22.752104
+      ],
+      "source": {
+        "kind": "osm",
+        "ref": "way/253330615"
+      }
+    },
+    {
+      "id": "lm-x-nstm",
+      "name": "科學工藝博物館",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.3227,
+        22.6417
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10927140"
+      }
+    },
+    {
+      "id": "lm-x-zhengbin-color-houses",
+      "name": "正濱漁港彩色屋",
+      "county": "10017",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.7689936,
+        25.1525042
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q136747059"
+      }
+    },
+    {
+      "id": "lm-x-sicao-dazhong-temple",
+      "name": "四草大眾廟",
+      "county": "67000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.1351658,
+        23.0197839
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10925292"
+      }
+    }
+  ]
+}

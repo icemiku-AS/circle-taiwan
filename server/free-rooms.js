@@ -1,4 +1,4 @@
-import { COUNTS, TIMES, MAX_POINTS, RULES_VERSION, standings } from '../shared/rules.js';
+import { COUNTS, TIMES, MAX_POINTS, RULES_VERSION, POOLS, COUNTY_POOLS, standings } from '../shared/rules.js';
 
 const TTL = 30 * 60 * 1000, BUFFER = 6000, GRACE = 10000, REVEAL = 10000, BODY_LIMIT = 128 * 1024;
 const COLORS = ['#D55E00', '#0072B2', '#CC79A7', '#9A7300', '#5B3F8C', '#009E73', '#B14444', '#495057'];
@@ -6,7 +6,9 @@ const json = (value, status = 200) => Response.json(value, { status, headers: { 
 const fail = (message, status = 400, code = 'invalid') => Object.assign(new Error(message), { status, code });
 const ident = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 const key = () => crypto.randomUUID();
-const autoNext = room => JSON.parse(room.versions).rulesVersion === 'circle-taiwan-0.9';
+// Rooms from 0.9 on advance by themselves after the reveal; only older live rooms wait for the host.
+const MANUAL_NEXT = ['circle-taiwan-0.5', 'circle-taiwan-0.6', 'circle-taiwan-0.7', 'circle-taiwan-0.8'];
+const autoNext = room => !MANUAL_NEXT.includes(JSON.parse(room.versions).rulesVersion);
 function nickname(value) {
   if (typeof value !== 'string' || !value.trim() || [...value.trim()].length > 16 || /[\u0000-\u001f\u007f]/u.test(value)) throw fail('暱稱需為 1～16 個可顯示字元');
   return value.trim();
@@ -15,13 +17,13 @@ function plan(input) {
   const s = input.settings, q = input.questions, v = input.versions;
   if (!s || !COUNTS.multi.includes(s.count) || !TIMES.includes(s.seconds) || !Number.isInteger(s.capacity) || s.capacity < 2 || s.capacity > 8 ||
     !['county', 'town', 'village', 'landmark'].includes(s.challenge) || !['easy', 'hard'].includes(s.difficulty) || !['mainland', 'county', 'town'].includes(s.scope)) throw fail('遊戲設定無效');
-  const pool = s.challenge === 'landmark' ? s.pool ?? 'classic' : 'classic';
-  if (s.challenge === 'landmark' && (!['classic', 'all'].includes(pool) || !['mainland', 'county'].includes(s.scope) ||
-    (s.scope === 'county' && (typeof s.county !== 'string' || !/^[0-9]{5}$/.test(s.county))))) throw fail('景點設定無效');
+  const pool = s.challenge === 'landmark' && s.pool !== 'classic' ? s.pool ?? 'popular' : 'popular';
+  if (s.challenge === 'landmark' && (!POOLS.includes(pool) || !['mainland', 'county'].includes(s.scope) ||
+    (s.scope === 'county' && (!COUNTY_POOLS.includes(pool) || typeof s.county !== 'string' || !/^[0-9]{5}$/.test(s.county))))) throw fail('景點設定無效');
   if (!Array.isArray(q) || !q.length || q.length > s.count || new Set(q).size !== q.length || q.some(id => typeof id !== 'string' || !/^[\w-]{1,40}$/.test(id))) throw fail('題目清單無效');
   if (!v || ['dataVersion', 'rulesVersion', 'runtimeVersion'].some(k => typeof v[k] !== 'string' || v[k].length > 128 || !v[k])) throw fail('圖資版本無效');
   if (v.rulesVersion !== RULES_VERSION) throw fail('遊戲已更新，請重新整理後開新局。',409,'version_mismatch');
-  const settings = { challenge: s.challenge, difficulty: s.difficulty, scope: s.scope, pool, county: String(s.county || '').slice(0,40), town: String(s.town || '').slice(0,40), count:s.count, seconds:s.seconds, capacity:s.capacity };
+  const settings = { challenge: s.challenge, difficulty: s.difficulty, scope: s.scope, pool, county: String(s.county || '').slice(0,40), town: String(s.town || '').slice(0,40), count:s.count, seconds:s.seconds, capacity:s.capacity, speedBonus:s.speedBonus === true };
   return [JSON.stringify(settings), JSON.stringify(q), JSON.stringify(v)];
 }
 function answer(input, room) {
@@ -69,8 +71,8 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       for (const round of rounds) round.voided=Object.values(round.results).some(a=>a.status==='calculation_failed');
       const current = rounds.find(q=>q.id===r.round_id);
       response.details = { code:r.code,settings,questions,versions,players:roster,rounds,
-        roundStandings:current?standings(roster,[current],settings.seconds,'multi',versions.rulesVersion):null,
-        cumulativeStandings:rounds.length?standings(roster,rounds,settings.seconds,'multi',versions.rulesVersion):null };
+        roundStandings:current?standings(roster,[current],settings.seconds,'multi',versions.rulesVersion,{speedBonus:settings.speedBonus===true}):null,
+        cumulativeStandings:rounds.length?standings(roster,rounds,settings.seconds,'multi',versions.rulesVersion,{speedBonus:settings.speedBonus===true}):null };
     }
     return { response, room:r, player:me, players };
   }
@@ -180,7 +182,7 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       if(p.id!==r.host_id){if(!autoNext(r))host();if(r.phase==='reveal'&&at<r.deadline)throw fail('還沒到換題時間。',409,'reveal_active');}
       const last=r.round_index+1>=JSON.parse(r.questions).length,question=last?null:key();
       const result=await env.DB.batch([
-        stmt(env,"UPDATE rooms SET phase=?,round_id=?,round_index=?,start_at=?,deadline=?,version=version+1,metadata_version=metadata_version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='reveal' AND expires_at>? AND EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND id=? AND in_game=1 AND left=0) AND (host_id=? OR (json_extract(versions,'$.rulesVersion')='circle-taiwan-0.9' AND deadline<=?))",last?'results':'playing',question,r.round_index+(last?0:1),last?null:at+BUFFER,last?null:at+BUFFER+JSON.parse(r.settings).seconds*1000,until,r.id,r.game_id,r.round_id,at,p.id,p.id,at),
+        stmt(env,"UPDATE rooms SET phase=?,round_id=?,round_index=?,start_at=?,deadline=?,version=version+1,metadata_version=metadata_version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='reveal' AND expires_at>? AND EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND id=? AND in_game=1 AND left=0) AND (host_id=? OR (json_extract(versions,'$.rulesVersion') NOT IN ('circle-taiwan-0.5','circle-taiwan-0.6','circle-taiwan-0.7','circle-taiwan-0.8') AND deadline<=?))",last?'results':'playing',question,r.round_index+(last?0:1),last?null:at+BUFFER,last?null:at+BUFFER+JSON.parse(r.settings).seconds*1000,until,r.id,r.game_id,r.round_id,at,p.id,p.id,at),
         stmt(env,'UPDATE room_answers SET points=NULL WHERE room_id=? AND round_id=? AND changes()=1',r.id,r.round_id)
       ]);
       if(!result[0].meta.changes)throw fail('回合已更新。',409,'round_changed');

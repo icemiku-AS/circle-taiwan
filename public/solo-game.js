@@ -1,4 +1,4 @@
-import { validateSettings, questionPool, extentForSettings, standings } from '../shared/rules.js';
+import { validateSettings, questionPool, extentForSettings, standings, displayName, roundScore, SURVIVAL, SURVIVAL_LIVES, isMiss, HINT_FACTOR, hintAvailable } from '../shared/rules.js';
 import { validatePoints } from '../shared/scoring.js';
 
 let sequence = 0;
@@ -7,7 +7,24 @@ function localId() {
   return `${Date.now().toString(36)}-${++sequence}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function selectQuestions(data, input, random = Math.random, mode = 'single') {
+// Questions this browser asked recently go last, oldest first, so repeats wait until the pool runs out.
+function freshFirst(list, recent) {
+  if (!recent?.length) return list;
+  const age = new Map(recent.map((id, i) => [id, i]));
+  return [...list.filter(r => !age.has(r.id)), ...list.filter(r => age.has(r.id)).sort((a, b) => age.get(a.id) - age.get(b.id))];
+}
+
+// Town games rotate through small, medium and large towns so one game is not all tiny city districts.
+function mixSizes(list, random) {
+  if (list.length < 6 || !list.every(r => Number.isFinite(r.areaM2))) return list;
+  const ranked = [...list].sort((a, b) => a.areaM2 - b.areaM2), size = Math.ceil(ranked.length / 3);
+  const tier = new Map(ranked.map((r, i) => [r.id, Math.floor(i / size)]));
+  const buckets = [0, 1, 2].map(t => list.filter(r => tier.get(r.id) === t)), out = [], start = Math.floor(random() * 3);
+  for (let i = 0; out.length < list.length; i++) { const bucket = buckets[(start + i) % 3]; if (bucket.length) out.push(bucket.shift()); }
+  return out;
+}
+
+export function selectQuestions(data, input, random = Math.random, mode = 'single', recent = []) {
   const settings = validateSettings(input, mode, data.regions), pool = questionPool(settings, data.regions);
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const seen = new Set();
@@ -16,7 +33,9 @@ export function selectQuestions(data, input, random = Math.random, mode = 'singl
     if (seen.has(key)) return false;
     seen.add(key); return true;
   });
-  return { settings, questions: unique.slice(0, settings.count).map(r => r.id) };
+  const ordered = freshFirst(unique, recent);
+  const picked = settings.challenge === 'town' ? mixSizes(ordered, random) : ordered;
+  return { settings, questions: picked.slice(0, settings.count).map(r => r.id) };
 }
 export function createSoloRecord(settings, questions, nickname, now = Date.now(), id = localId) {
   return { id: id(), settings, questions, nickname, phase: 'answering', index: 0,
@@ -31,7 +50,16 @@ export class SoloGame {
   }
   prewarm() { this.engine.prepare?.(this.current.regionId).catch(() => {}); }
   get current() { return this.record.rounds.at(-1); }
+  nameOf(region) { return displayName(region, this.record.settings, this.data.regions); }
   get extent() { return extentForSettings(this.record.settings, this.data.regions, this.data.bounds); }
+  get survival() { return this.record.settings.count === SURVIVAL; }
+  get misses() { return this.record.rounds.filter(q => q.result && isMiss(q.result, this.record.settings.challenge)).length; }
+  get hintable() { return hintAvailable(this.record.settings, 'single'); }
+  // The hint frames the target's county for the rest of the question; the score is multiplied by HINT_FACTOR.
+  hint(questionId) {
+    if (!this.active || !this.hintable || this.record.phase !== 'answering' || this.current.id !== questionId || this.current.hint) return;
+    this.current.hint = true; this.publish();
+  }
   publish() { if (this.active) this.onChange(this.view()); }
   draft(points, closed = true) {
     if (!this.active || this.record.phase !== 'answering') return;
@@ -53,7 +81,7 @@ export class SoloGame {
         this.record.phase = 'answering'; q.submittedAt = null; q.skipped = false;
         this.onMessage('請圈出一個範圍，或跳過本題');
       } else {
-        q.result = { score: result.score, status: result.status, elapsed: result.elapsed, breakdown: result.breakdown, ...(result.landmark ? { landmark: result.landmark } : {}) };
+        q.result = { score: result.score, status: result.status, elapsed: result.elapsed, breakdown: result.breakdown, ...(result.landmark ? { landmark: result.landmark } : {}), ...(result.hint ? { hint: true } : {}) };
         this.reviews.set(q.id, review); this.record.phase = 'reveal-scores';
       }
     } catch (error) {
@@ -73,7 +101,7 @@ export class SoloGame {
   }
   next(questionId) {
     if (!this.active || this.record.phase !== 'reveal-scores' || this.current.id !== questionId) return;
-    if (this.record.rounds.length === this.record.questions.length) { this.record.phase = 'results'; this.engine.close(); }
+    if (this.record.rounds.length === this.record.questions.length || (this.survival && this.misses >= SURVIVAL_LIVES)) { this.record.phase = 'results'; this.engine.close(); }
     else {
       this.record.index++; this.record.phase = 'answering';
       this.record.rounds.push({ id: this.id(), regionId: this.record.questions[this.record.index], start: this.now(), points: [], revision: 0, closed: true, submittedAt: null, skipped: false, result: null });
@@ -87,8 +115,9 @@ export class SoloGame {
     const { answer, ...summary } = value.result;
     const result = { ...summary, elapsed: Math.max(0, q.submittedAt - q.start) };
     if (q.skipped) { result.status = 'skipped'; result.score = 0; }
+    else if (q.hint && result.status === 'valid') { result.score = roundScore(result.score * HINT_FACTOR); result.hint = true; }
     const region = this.byId.get(q.regionId);
-    return { name: region.name, officialName: region.officialName, anchorLabel: region.anchorLabel,
+    return { name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel,
       points: q.points, target: value.target, neutral: value.neutral, neutralNames: region.neutralNames || [], results: { solo: result },
       ...(value.targetPoint ? { targetPoint: value.targetPoint, answer: value.answer } : {}) };
   }
@@ -100,14 +129,14 @@ export class SoloGame {
   view() {
     const r = this.record, q = this.current, revealed = r.phase === 'reveal-scores';
     const player = { id: 'solo', name: r.nickname, color: '#22397a', loaded: true, online: true, left: false, spectator: false };
-    const region = this.byId.get(q.regionId);
+    const region = this.byId.get(q.regionId), hintBounds = q.hint ? this.byId.get(region.county)?.bounds || null : null;
     return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player],
-      serverNow: this.now(), error: '計分失敗，圈選已保留。請重試或重畫。', notices: [],
-      question: r.phase === 'results' ? null : { id: q.id, name: region.name, officialName: region.officialName, anchorLabel: region.anchorLabel,
-        number: r.index + 1, count: r.questions.length, start: q.start, deadline: null,
+      serverNow: this.now(), error: '計分失敗，圈選已保留。請重試或重畫。', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
+      question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel,
+        number: r.index + 1, count: this.survival ? null : r.questions.length, start: q.start, deadline: null, hintable: this.hintable, hint: Boolean(q.hint), hintBounds,
         points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null },
       history: r.phase === 'results' ? r.rounds.map(q => { const region = this.byId.get(q.regionId); return {
-        id: q.id, name: region.name, officialName: region.officialName, anchorLabel: region.anchorLabel, results: { solo: q.result } }; }) : null,
+        id: q.id, regionId: q.regionId, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, results: { solo: q.result } }; }) : null,
       standings: r.phase === 'results' ? standings([player], r.rounds.map(q => ({ results: { solo: q.result } })), 0, 'single') : null };
   }
   stop() { this.active = false; this.reviews.clear(); this.engine.close(); }

@@ -344,7 +344,15 @@ export class GameMap {
       const progress = motion && r.targetPoint ? Math.min(1, (performance.now() - this.pinStart) / 700) : 1;
       drawLandmarkTarget(c, r.targetPoint, r.landmark, v.scale, progress);
       if (progress < 1) this.render();
-    } else { this.pinPoint = null; this.line(this.points, this.strokeColor || INK.stroke, false, true, !this.gesture?.drawing && !this.keyboardDrawing); }
+    } else {
+      this.pinPoint = null;
+      // Hint: a dashed frame around the target's county, drawn under the player's circle.
+      if (this.hint) {
+        const [x0, y0, x1, y1] = this.hint;
+        c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
+        c.strokeStyle = INK.red; c.lineWidth = 2 * px; c.setLineDash([10 * px, 6 * px]); c.strokeRect(x0, y0, x1 - x0, y1 - y0); c.setLineDash([]);
+      }
+      this.line(this.points, this.strokeColor || INK.stroke, false, true, !this.gesture?.drawing && !this.keyboardDrawing); }
     if (document.activeElement === this.canvas && this.mode === 'draw' && this.editable) {
       const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = INK.navy; c.lineWidth = 1.5 * px; c.stroke();
     }

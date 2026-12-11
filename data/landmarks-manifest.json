@@ -1,105 +1,115 @@
 {
-  "schemaVersion": 2,
-  "version": "landmarks-2026-10-26-05",
-  "count": 5554,
+  "schemaVersion": 3,
+  "version": "landmarks-2026-12-11-02",
+  "count": 1683,
   "crs": "EPSG:3826",
   "sourceUrl": "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Attraction-json.zip",
-  "retrievedAt": "2026-10-26T07:16:03.222Z",
-  "sourceSha256": "b929a8c8b64f1fa107aedcd04ecaba6e3aba4d10b6213dd652813bc747ba1246",
-  "selectionSha256": "8e82b504f341f78f42d97e06d2caa2c2cd6cb85ffba96a7e3d4a12b8df5a1879",
+  "retrievedAt": "2026-12-11T05:59:07.530Z",
+  "sourceSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
+  "selectionSha256": "c673d75b158c0a84f0a07b2736deb75c41113bd15dbbacfbe6aab8dd71df9870",
+  "poolSha256": "176067ae2f64b4cefb76225a71209d525326619c91fa2e0e89472e7b347ca3ee",
+  "supplementSha256": "4eae2d76e64ca06847b5d8c8eb13284ae55b4d54465df4a6aa4c03ec519a8419",
   "projectionSha256": "127a4b9e98d24eef4679f27f50244fb1fea52c54a0ebb80b2b0dba9b9a68bbd3",
-  "scriptSha256": "7a74b06f624ff6bf13f65eae12706775c9eb9fc182f812e4f262f254a162bfb0",
-  "outputSha256": "f09b9371e6b282e32d3aaac4e83346d2b8cf8d7232f43fcf8b7cfc3a86ffd12a",
+  "scriptSha256": "7d9ff6049f73491baf42e2b6f3d4d0d49519d66c47f352a063718d7380c6bca4",
+  "outputSha256": "06b1a1f02d689c1d44951331eaed8e4c3b6413d8ca68133d25d0868f613ebf8c",
   "licenseUrl": "https://data.gov.tw/license",
-  "sourceCount": 6182,
+  "sourceCount": 5945,
   "excludedCounts": {
-    "nonMainlandCounty": 450,
+    "nonMainlandCounty": 452,
     "invalidRequiredFields": 0,
-    "outsideBounds": 1,
-    "outsideMainland": 152,
-    "outsideDeclaredCounty": 25
+    "outsideBounds": 0,
+    "offLand": 0,
+    "notReviewed": 3855
   },
+  "reassignedCounty": 4,
+  "poolUnavailable": [],
+  "supplementCount": 45,
   "poolCounts": {
-    "all": 5554,
-    "classicMainland": 100,
-    "classicCounty": 380
+    "all": 1683,
+    "popular": 100,
+    "trip": 91,
+    "night": 44,
+    "oldstreet": 60,
+    "rail": 49,
+    "spring": 24,
+    "countyPick": 380
   },
   "countyCounts": {
     "10002": {
-      "all": 171,
-      "classic": 20
+      "all": 62,
+      "pick": 20
     },
     "10004": {
-      "all": 501,
-      "classic": 20
+      "all": 77,
+      "pick": 20
     },
     "10005": {
-      "all": 213,
-      "classic": 20
+      "all": 42,
+      "pick": 20
     },
     "10007": {
-      "all": 298,
-      "classic": 20
+      "all": 73,
+      "pick": 20
     },
     "10008": {
-      "all": 174,
-      "classic": 20
+      "all": 52,
+      "pick": 20
     },
     "10009": {
-      "all": 358,
-      "classic": 20
+      "all": 65,
+      "pick": 20
     },
     "10010": {
-      "all": 240,
-      "classic": 20
+      "all": 39,
+      "pick": 20
     },
     "10013": {
-      "all": 109,
-      "classic": 20
+      "all": 50,
+      "pick": 20
     },
     "10014": {
-      "all": 231,
-      "classic": 20
+      "all": 65,
+      "pick": 20
     },
     "10015": {
-      "all": 341,
-      "classic": 20
+      "all": 68,
+      "pick": 20
     },
     "10017": {
-      "all": 107,
-      "classic": 20
+      "all": 35,
+      "pick": 20
     },
     "10018": {
-      "all": 55,
-      "classic": 20
+      "all": 25,
+      "pick": 20
     },
     "10020": {
-      "all": 78,
-      "classic": 20
+      "all": 32,
+      "pick": 20
     },
     "63000": {
-      "all": 377,
-      "classic": 20
+      "all": 207,
+      "pick": 20
     },
     "64000": {
-      "all": 322,
-      "classic": 20
+      "all": 119,
+      "pick": 20
     },
     "65000": {
-      "all": 650,
-      "classic": 20
+      "all": 205,
+      "pick": 20
     },
     "66000": {
-      "all": 509,
-      "classic": 20
+      "all": 187,
+      "pick": 20
     },
     "67000": {
-      "all": 541,
-      "classic": 20
+      "all": 202,
+      "pick": 20
     },
     "68000": {
-      "all": 279,
-      "classic": 20
+      "all": 78,
+      "pick": 20
     }
   }
 }

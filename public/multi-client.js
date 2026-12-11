@@ -1,6 +1,7 @@
 import { SoloEngine } from './solo-engine.js';
 import { selectQuestions } from './solo-game.js';
-import { extentForSettings } from '../shared/rules.js';
+import { recentQuestions, rememberQuestions } from './recent.js';
+import { extentForSettings, displayName } from '../shared/rules.js';
 import { landmarkRulesForSettings } from '../shared/scoring.js';
 
 const newId=()=>crypto.randomUUID();
@@ -14,7 +15,7 @@ export class MultiplayerHTTP {
   }
   get versions(){return{dataVersion:this.manifest.dataVersion,rulesVersion:this.manifest.rulesVersion,runtimeVersion:this.manifest.runtimeVersion};}
   now(){return Date.now()+this.offset;}
-  plan(settings){const selected=selectQuestions(this.data,settings,Math.random,'multi');return{settings:selected.settings,questions:selected.questions,versions:this.versions};}
+  plan(settings){const selected=selectQuestions(this.data,settings,Math.random,'multi',recentQuestions(settings.challenge));return{settings:selected.settings,questions:selected.questions,versions:this.versions};}
   emit(value){if(this.readyState===1)this.onmessage?.({data:JSON.stringify(value)});}
   message(message,type='error'){this.emit({type,message});}
   async request(input,signal) {
@@ -68,14 +69,14 @@ export class MultiplayerHTTP {
     if(s.phase==='playing')phase=this.now()<s.start?'countdown':this.localError?'error':this.pending||me.submitted||this.now()>=s.deadline?'scoring':'answering';
     const id=d.questions[s.index],region=this.data.regions.find(r=>r.id===id),current=d.rounds.find(r=>r.id===s.round),settings=d.settings;
     const extent=extentForSettings(settings,this.data.regions,this.data.bounds);
-    const q=s.round?{id:s.round,regionId:id,name:region?.name||id,officialName:region?.officialName,anchorLabel:region?.anchorLabel,number:s.index+1,count:d.questions.length,start:s.start,deadline:s.deadline,extent,
+    const q=s.round?{id:s.round,regionId:id,name:displayName(region,d.settings,this.data.regions)||id,officialName:region?.officialName,anchorLabel:region?.anchorLabel,number:s.index+1,count:d.questions.length,start:s.start,deadline:s.deadline,extent,
       points:this.pending?.points||this.draftPoints,revision:0,locked:Boolean(this.pending||me.submitted||this.now()>=s.deadline),checking:this.calculating,
       results:current?.results||null,voided:current?.voided||false,neutralNames:region?.neutralNames||[],scoredAt:s.now,nextAt:s.nextAt??null}:null;
     const state={type:'state',free:true,code:d.code,mode:'multi',rulesVersion:d.versions.rulesVersion,phase,gameId:s.game,hostId:players.find(p=>p.seat===s.host)?.id,you:me.id,players,settings,settingsRevision:s.plan,
       serverNow:this.now(),question:q,notices:[],expiresAt:s.expires,localFailure:this.localError,canReportFailure:this.localError==='calculation'&&(this.pending?.attempts||0)>=2,
       error:this.localError==='upload'?'圈選與成績已保留，請重新送出。':'計分失敗，圈選已保留，請重試。',
       roundStandings:d.roundStandings,cumulativeStandings:d.cumulativeStandings,standings:s.phase==='results'?d.cumulativeStandings:null,
-      history:s.phase==='results'?d.rounds.map(r=>{const region=this.data.regions.find(q=>q.id===r.regionId);return{...r,name:region?.name||r.regionId,officialName:region?.officialName,anchorLabel:region?.anchorLabel};}):null};
+      history:s.phase==='results'?d.rounds.map(r=>{const region=this.data.regions.find(q=>q.id===r.regionId);return{...r,name:displayName(region,d.settings,this.data.regions)||r.regionId,officialName:region?.officialName,anchorLabel:region?.anchorLabel};}):null};
     this.state=state;this.lastPhase=phase;this.emit(state);
   }
   async loadEngine() {
@@ -144,7 +145,9 @@ export class MultiplayerHTTP {
     try{while(this.queue.length&&this.readyState===1){const {message:m,resolve}=this.queue.shift();
       try{
         if(m.type==='replay'&&this.state.hostId!==this.state.you){await this.syncOnce();if(this.summary.phase==='results')this.message('房主尚未返回大廳','info');}
-        else{const extra=['create','settings','replay'].includes(m.type)?this.plan(m.settings||this.details.settings):['join','loaded'].includes(m.type)?{versions:this.versions}:{};await this.command({...m,...extra});}
+        else{const extra=['create','settings','replay'].includes(m.type)?this.plan(m.settings||this.details.settings):['join','loaded'].includes(m.type)?{versions:this.versions}:{};await this.command({...m,...extra});
+          // Settings changes re-plan freely; only a started game counts as asked.
+          if(m.type==='start'&&this.details?.questions?.length)rememberQuestions(this.details.settings.challenge,this.details.questions);}
         resolve(true);
       }catch(error){if(['room_closed','identity_lost'].includes(error.code)){this.stopPolling();this.emit({type:'removed',message:error.message});}
         else{if(!(error.code==='round_changed'&&['next','force-next'].includes(m.type)))this.message(error.message);if(['round_changed','state_changed'].includes(error.code))await this.syncOnce().catch(()=>{});}resolve(false);}

@@ -1,9 +1,10 @@
 import { drawPath, drawLandmarkTarget } from './map.js';
 import { INK } from './theme.js';
+import { poolName } from '../shared/rules.js';
 import { stampVerdict, stampDate, stampTilt } from './passport.js';
 
 const SERIF = '"Noto Serif TC", "Songti TC", "PMingLiU", serif', SANS = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-const CREDIT = landmark => `${landmark ? '景點：交通部觀光署；' : ''}行政邊界：內政部國土測繪中心／政府資料開放授權條款第 1 版 · circle.hiyaowl.com`;
+const CREDIT = landmark => `${landmark ? '景點：交通部觀光署、Wikidata、© OpenStreetMap 貢獻者；' : ''}行政邊界：內政部國土測繪中心／政府資料開放授權條款第 1 版 · circle.hiyaowl.com`;
 export const STAMP_COLORS = { perfect: INK.red, great: INK.red, hit: INK.red, near: INK.red, miss: INK.navy, skip: INK.muted, none: INK.muted, void: INK.muted };
 
 // A round rubber stamp: verdict on top, score underneath, tilted the same way as on screen.
@@ -43,6 +44,26 @@ function postageStamp(c, data, x, y, width, height) {
 
 export const scoreText = (value, challenge = 'county') => Number.isFinite(value) ? `${value.toFixed(2)}${challenge === 'landmark' ? ' 分' : '%'}` : '—';
 export const questionName = question => question.name || question.officialName;
+
+// Shortest gap between a missed drawing and the target region, for "off by N km" feedback.
+// Both sides are sampled to at most 256 vertices per ring, which is plenty for a km-level hint.
+export function missGapM(points, target) {
+  if (!points?.length || !target?.length) return null;
+  const toSegment = ([x, y], [ax, ay], [bx, by]) => {
+    const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
+    const t = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length)) : 0;
+    return Math.hypot(ax + t * dx - x, ay + t * dy - y);
+  };
+  const nearest = (from, ring) => {
+    let best = Infinity;
+    for (let i = 0, step = Math.max(1, Math.ceil(from.length / 256)); i < from.length; i += step)
+      for (let j = 0; j < ring.length; j++) best = Math.min(best, toSegment(from[i], ring[j], ring[(j + 1) % ring.length]));
+    return best;
+  };
+  let best = Infinity;
+  for (const ring of target.flat()) best = Math.min(best, nearest(points, ring), nearest(ring, points));
+  return Number.isFinite(best) ? best : null;
+}
 export function landmarkSummary(history, playerId) {
   const rounds = history.filter(q => !q.voided && !Object.values(q.results || {}).some(r => r.status === 'calculation_failed'));
   const hits = rounds.filter(q => ['valid', 'ok'].includes(q.results[playerId]?.status) && q.results[playerId].landmark?.hit === true).length;
@@ -66,7 +87,7 @@ export function landmarkDetails(detail) {
 }
 
 export function challengeScope(data, settings) {
-  if (settings.challenge === 'landmark') return `景點挑戰 · ${settings.scope === 'county' ? data.regions.find(r => r.id === settings.county)?.name || '指定縣市' : '臺灣本島'} · ${settings.pool === 'all' ? '全部題庫' : '經典精選'}`;
+  if (settings.challenge === 'landmark') return `景點挑戰 · ${settings.scope === 'county' ? data.regions.find(r => r.id === settings.county)?.name || '指定縣市' : '臺灣本島'} · ${poolName(settings)}`;
   if (settings.challenge === 'county') return '縣市挑戰 · 臺灣本島';
   const region = data.regions.find(r => r.id === (settings.challenge === 'village' ? settings.town : settings.county));
   return `${settings.challenge === 'village' ? '村里' : '鄉鎮市區'}挑戰 · ${region?.name || '全島'}`;
@@ -79,11 +100,12 @@ export function roundScoreText(result, challenge = 'county') {
   return `${result.points > 0 ? `+${result.points}` : '0'} 點 · ${scoreText(result.score, challenge)}${status ? `（${status}）` : ''}`;
 }
 
-export function multiplayerRulesText(rulesVersion, challenge = 'county') {
-  if (challenge === 'landmark') return '每題依名次與得分最高得 10 點；同分依平均得分排序，相同則並列。作廢題不計積分、平均與時間。';
+export function multiplayerRulesText(rulesVersion, challenge = 'county', speedBonus = false) {
+  const fast = speedBonus ? '快手加成：50 分以上最早送出者多 1 點。' : '';
+  if (challenge === 'landmark') return '每題依名次與得分最高得 10 點；同分依平均得分排序，相同則並列。' + fast + '作廢題不計積分、平均與時間。';
   return (rulesVersion === 'circle-taiwan-0.5'
     ? '舊版：原始吻合度 > 50% 得 1 點；同分依平均吻合度、總時間排序。'
-    : '每題依名次與吻合度最高得 10 點；同分依平均吻合度排序，相同則並列。') + '作廢題不計積分、平均與時間。';
+    : '每題依名次與吻合度最高得 10 點；同分依平均吻合度排序，相同則並列。') + fast + '作廢題不計積分、平均與時間。';
 }
 
 export function comparisonBounds(target = [], points = [], targetPoint = null) {

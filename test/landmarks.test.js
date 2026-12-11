@@ -18,7 +18,7 @@ test('S 曲線：滿分、保底、中點與參考值', () => {
   assert.equal(landmarkScoreForArea(max), 10);
   assert.equal(landmarkScoreForArea(max * 2), 10);
   near(landmarkScoreForArea(Math.sqrt(min * max)), 55);
-  const radii = [1, 2, 5, 10, 25, 50, 100, 200], scores = [100, 95.78, 80.13, 63.78, 40.71, 25.26, 14.22, 10];
+  const radii = [1, 2, 5, 10, 25, 50, 60, 200], scores = [100, 93.14, 69.21, 46.62, 20.58, 10.52, 10, 10];
   radii.forEach((radius, i) => assert.equal(roundScore(landmarkScoreForArea(Math.PI * (radius * 1000) ** 2)), scores[i]));
   let previous = 100;
   for (let i = 0; i < 20; i++) {

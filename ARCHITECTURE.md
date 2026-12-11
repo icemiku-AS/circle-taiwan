@@ -16,11 +16,11 @@ flowchart LR
 | `shared/scoring.js`、`rules.js` | 行政區 IoU、景點 S 曲線／點命中與最近距離、遊戲規則與排名 |
 | `server/free-rooms.js`、`free-schema.sql` | 房間、玩家與逐題收件 |
 | `scripts/build-static.js`、`build-cloudflare.js` | 靜態圖資分包與 Worker 打包 |
-| `scripts/prepare-landmarks.js`、`data/landmarks*.json` | 觀光署來源快照、原 100 題、自動縣市精選、離線投影與版本追溯 |
+| `scripts/prepare-landmarks.js`、`data/landmarks*.json` | 觀光署來源快照、Wikidata／OSM 補充點、題包與審過的全部題庫、自動縣市精選、離線投影與版本追溯 |
 
 單人與多人都在瀏覽器計分。多人作答期間不做背景輪詢，全員交件後揭曉，由房主進入下一題。D1 保留房間狀態、成績與當題筆跡。
 
-景點中繼資料使用 `level: 'landmark'`、`classicMainland`、`classicCounty`，答案以單一靜態壓縮包 `{ id, kind: 'landmark', point }` 提供。點資料不進入行政區多邊形處理；共用 Worker 依題型選擇 scorer，解包後只保留當局題目。
+景點中繼資料使用 `level: 'landmark'`、`packs`（熱門、畢旅與主題題包）、`countyPick`（縣市精選 20 題），答案以單一靜態壓縮包 `{ id, kind: 'landmark', point }` 提供。全島可選任一題包或全部；指定縣市只開放縣市精選或全部，舊設定的 `classic` 視為熱門。點資料不進入行政區多邊形處理；共用 Worker 依題型選擇 scorer，解包後只保留當局題目。
 
 `scope` 與 `pool` 決定題池，`difficulty` 決定地圖線索。景點兩種難度共用邊界：全島重用縣市包，指定縣市再讀取該縣鄉鎮包；初階另接既有地形、河川與道路管線，高階只保留邊界。背景 canvas 快取底圖，鄉鎮包只保留最近使用的一縣；線索不改變計分。
 
@@ -28,4 +28,6 @@ flowchart LR
 
 多人交卷欄位維持 `submissionId / points / status / score / elapsed`；API 僅檢查格式及數值範圍，接收瀏覽器成績。面積與最近距離由前端重算供當題比較，不新增 D1 欄位、請求或輪詢頻率。API 建置依賴白名單仍只有入口、`free-rooms.js`、`rules.js`，不載入景點座標或幾何依賴。這是朋友同樂的信任模型，公開答案與前端分數不能防止查題或改分。
 
-`circle-taiwan-0.9` 重用房間 `deadline` 作為當前階段期限：作答時是交卷期限，揭曉時是伺服器寫入的十秒換題期限，並以 `nextAt` 回傳。前端沿用輪詢 timer，到期呼叫既有 `next`；房主可提前、其他有效參賽者只能到期後觸發，SQL 同時檢查局／題／階段與期限，競爭請求只推進一次。舊局維持手動；結算停止輪詢，非房主點「返回大廳」才做一次同步。所有分頁暫停時沒有背景排程，恢復後再同步。
+`circle-taiwan-1.0` 加入房間選項 `speedBonus`（快手加成），只存在房間設定 JSON 並在算名次分時套用，不新增欄位。生存模式與提示只在單人：生存把題數設為 `SURVIVAL`（50），第三次失誤就結算；提示在作答中框出目標所屬縣市的範圍，計分後乘 0.8。多人若要提示，需要讓所有瀏覽器知道誰用過，才會在 D1 加欄位。
+
+自 `circle-taiwan-0.9` 起，房間重用 `deadline` 作為當前階段期限：作答時是交卷期限，揭曉時是伺服器寫入的十秒換題期限，並以 `nextAt` 回傳。前端沿用輪詢 timer，到期呼叫既有 `next`；房主可提前、其他有效參賽者只能到期後觸發，SQL 同時檢查局／題／階段與期限，競爭請求只推進一次。舊局維持手動；結算停止輪詢，非房主點「返回大廳」才做一次同步。所有分頁暫停時沒有背景排程，恢復後再同步。

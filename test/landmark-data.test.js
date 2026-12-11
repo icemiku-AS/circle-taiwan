@@ -49,7 +49,7 @@ test('轉檔：穩定排序、保留來源與原始座標；兩份 Schema 可解
   for (const record of fixture.Attractions) for (const key of sourceSchema.required) assert.ok(Object.hasOwn(record, key));
   assert.deepEqual(Object.keys(result).sort(), schema.required.toSorted());
   for (const item of result.landmarks) assert.deepEqual(Object.keys(item).sort(), ['id', 'name', 'county', 'anchorLabel', 'wgs84', 'point', 'source', 'reviewedAt'].sort());
-  assert.equal(schema.properties.schemaVersion.const, 2);
+  assert.equal(schema.properties.schemaVersion.const, 3);
 });
 
 test('投影：中央經線赤道控制點及湖泊點不作陸地裁切', () => {
@@ -118,56 +118,79 @@ test('產檔：輸入一致可重建；座標改變更新雜湊；失敗不覆�
   assert.deepEqual((await readdir(temp)).sort(), ['first', 'second']);
 });
 
-test('全量題庫：原100題不變、各縣自動20題、5554筆來源與穩定重建', async () => {
+test('全量題庫：熱門 100、題包、縣市各 20 題、補充點、陸地判定與穩定重建', async () => {
   const read = path => readFile(new URL('../data/' + path, import.meta.url));
-  const [source, choices, info, administrative, stored, manifest, schema] = await Promise.all([
-    read('landmarks-source.zip'), ...['landmarks-selection.json', 'landmarks-source-info.json', 'taiwan.json', 'landmarks.json', 'landmarks-manifest.json', 'landmarks.schema.json'].map(async path => JSON.parse(await read(path)))
-  ]);
+  const files = ['landmarks-selection.json', 'landmarks-pool.json', 'landmarks-supplement.json', 'landmarks-source-info.json', 'taiwan.json', 'landmarks.json', 'landmarks-manifest.json', 'landmarks.schema.json'];
+  const [source, selection, pool, supplement, info, administrative, stored, manifest, schema] = await Promise.all([read('landmarks-source.zip'), ...files.map(async path => JSON.parse(await read(path)))]);
   const records = decodeTourismSource(source, true), bySource = new Map(records.map(r => [r.AttractionID, r]));
-  const result = prepareLandmarkPools(records, choices, info, administrative, stored.version);
+  const build = ({ rows = records, choices = selection, reviewed = pool, extra = supplement, map = administrative } = {}) =>
+    prepareLandmarkPools(rows, choices, reviewed, extra, info, map, stored.version);
+  const result = build();
   assert.deepEqual(result.catalog, stored);
   assert.equal(sha(source), manifest.sourceSha256);
-  assert.equal(sha(await read('landmarks-selection.json')), manifest.selectionSha256);
+  for (const [file, key] of [['landmarks-selection.json', 'selectionSha256'], ['landmarks-pool.json', 'poolSha256'], ['landmarks-supplement.json', 'supplementSha256']]) assert.equal(sha(await read(file)), manifest[key], file);
   assert.equal(sha(bytesOf(stored)), manifest.outputSha256);
   assert.equal(sha(await readFile(new URL('../scripts/prepare-landmarks.js', import.meta.url))), manifest.scriptSha256);
-  assert.equal(result.summary.sourceCount, 6182);
-  assert.deepEqual(result.summary.excludedCounts, { nonMainlandCounty: 450, invalidRequiredFields: 0, outsideBounds: 1, outsideMainland: 152, outsideDeclaredCounty: 25 });
-  assert.deepEqual(result.summary.poolCounts, { all: 5554, classicMainland: 100, classicCounty: 380 });
-  assert.deepEqual(result.summary.countyCounts, manifest.countyCounts);
+  assert.equal(result.summary.sourceCount, 5945);
+  // Only reviewed records enter the game; four border records count for the county they sit in on the map.
+  assert.deepEqual(result.summary.excludedCounts, { nonMainlandCounty: 452, invalidRequiredFields: 0, outsideBounds: 0, offLand: 0, notReviewed: 3855 });
+  assert.equal(result.summary.reassignedCounty, 4); assert.deepEqual(result.summary.poolUnavailable, []);
+  assert.deepEqual(result.summary.poolCounts, { all: 1683, popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 49, spring: 24, countyPick: 380 });
   const all = result.catalog.landmarks, byId = new Map(all.map(r => [r.id, r]));
-  assert.equal(byId.size, 5554);
-  for (const choice of choices) {
+  assert.equal(byId.size, 1683);
+  for (const choice of selection.landmarks) {
     const item = byId.get(choice.id);
-    for (const key of ['name', 'county', 'anchorLabel', 'reviewedAt']) assert.equal(item[key], choice[key]);
-    assert.equal(item.source.recordId, choice.recordId);
-    assert.equal(item.classicMainland, true); assert.equal(item.classicCounty, true);
+    for (const key of ['name', 'anchorLabel', 'reviewedAt']) assert.equal(item[key], choice[key]);
+    assert.equal(item.source.recordId, choice.recordId); assert.ok(item.packs.length, choice.id);
+  }
+  for (const extra of supplement.landmarks) {
+    const item = byId.get(extra.id);
+    assert.deepEqual(item.wgs84, extra.wgs84); assert.equal(item.county, extra.county);
+    assert.equal(item.source.recordId, `${extra.source.kind}:${extra.source.ref}`); assert.equal(item.reviewedAt, supplement.reviewedAt);
   }
   for (const item of all) {
-    const record = bySource.get(item.source.recordId);
     for (const key of schema.$defs.landmark.required) assert.ok(Object.hasOwn(item, key), `${item.id}: ${key}`);
     assert.ok(Object.keys(item).every(key => Object.hasOwn(schema.$defs.landmark.properties, key)));
     assert.match(item.id, /^lm-[a-z0-9]+(?:-[a-z0-9]+)*$/); assert.ok(item.id.length <= 40);
+    assert.ok(Array.isArray(item.packs) && typeof item.countyPick === 'boolean');
+    if (item.id.startsWith('lm-x-')) continue;
+    // Official coordinates are kept as published; the game never snaps them.
+    const record = bySource.get(item.source.recordId);
     assert.equal(item.officialName, record.AttractionName.trim());
     assert.deepEqual(item.wgs84, [record.PositionLon, record.PositionLat]);
-    assert.equal(typeof item.classicMainland, 'boolean'); assert.equal(typeof item.classicCounty, 'boolean');
-    if (!item.classicMainland) {
-      assert.equal(item.name, record.AttractionName.trim()); assert.equal(item.anchorLabel, '官方登錄代表點');
-      assert.equal(Object.hasOwn(item, 'reviewedAt'), false);
-    }
   }
   for (const county of Object.keys(result.summary.countyCounts)) {
-    const classic = all.filter(r => r.county === county && r.classicCounty);
-    assert.equal(classic.length, 20); assert.equal(new Set(classic.map(r => r.officialName)).size, 20);
+    const picks = all.filter(r => r.county === county && r.countyPick);
+    assert.equal(picks.length, 20); assert.equal(new Set(picks.map(r => r.name)).size, 20);
   }
-  // Invalid automatic rows are excluded; reordering the source never changes eligible IDs or automatic picks.
-  const bad = { ...records[0], AttractionID: 'Attraction_test_1', PositionLon: '121' };
-  const malformed = { ...records[0], AttractionID: 'Attraction_test_2', AttractionName: ' ' };
-  const noCounty = { ...records[0], AttractionID: 'Attraction_test_3', PostalAddress: {} };
-  const outside = { ...records[0], AttractionID: 'Attraction_test_4', PositionLon: 0, PositionLat: 0 };
-  const reordered = prepareLandmarkPools([bad, malformed, noCounty, outside, ...records.toReversed()], choices.toReversed(), info, administrative, stored.version);
+  // Invalid, unreviewed, out-of-bounds and sea records are left out; reordering the source changes nothing.
+  const base = records.find(r => r.AttractionID === pool.landmarks[0].recordId);
+  const bad = { ...base, AttractionID: 'Attraction_test_1', PositionLon: '121' };
+  const malformed = { ...base, AttractionID: 'Attraction_test_2', AttractionName: ' ' };
+  const noCounty = { ...base, AttractionID: 'Attraction_test_3', PostalAddress: {} };
+  const outside = { ...base, AttractionID: 'Attraction_test_4', PositionLon: 0, PositionLat: 0 };
+  const sea = { ...base, AttractionID: 'Attraction_test_5', PositionLon: 120.4, PositionLat: 24.3 };
+  const unreviewed = { ...base, AttractionID: 'Attraction_test_6' };
+  const reviewed = { ...pool, landmarks: [...pool.landmarks, ...['4', '5'].map(n => ({ recordId: `Attraction_test_${n}` }))] };
+  const reordered = build({ rows: [bad, malformed, noCounty, outside, sea, unreviewed, ...records.toReversed()],
+    choices: { ...selection, landmarks: selection.landmarks.toReversed() }, reviewed });
   assert.deepEqual(reordered.catalog, stored);
-  assert.deepEqual(reordered.summary.excludedCounts, { nonMainlandCounty: 451, invalidRequiredFields: 2, outsideBounds: 2, outsideMainland: 152, outsideDeclaredCounty: 25 });
-  assert.throws(() => prepareLandmarkPools([records[0], records[0], ...records.slice(1)], choices, info, administrative, stored.version), /紀錄重複/);
-  assert.throws(() => prepareLandmarkPools(records, choices.slice(1), info, administrative, stored.version), /100 題/);
-  assert.throws(() => prepareLandmarkPools(records, choices, info, { ...administrative, land: [] }, stored.version), /本島幾何/);
+  assert.deepEqual(reordered.summary.excludedCounts, { nonMainlandCounty: 453, invalidRequiredFields: 2, outsideBounds: 1, offLand: 1, notReviewed: 3856 });
+  assert.deepEqual(reordered.summary.poolUnavailable, ['Attraction_test_4', 'Attraction_test_5']);
+  const curated = selection.landmarks[0], atSea = records.map(r => r.AttractionID === curated.recordId ? { ...r, PositionLon: 120.4, PositionLat: 24.3 } : r);
+  const packs = patch => ({ ...selection, packs: { ...selection.packs, ...patch } });
+  const extra = patch => ({ ...supplement, landmarks: [{ ...supplement.landmarks[0], ...patch }, ...supplement.landmarks.slice(1)] });
+  for (const [input, error] of [
+    [{ rows: [records[0], ...records] }, /紀錄重複/],
+    [{ rows: atSea }, /精選景點不在地圖陸地上/],
+    [{ choices: packs({ popular: selection.packs.popular.slice(1) }) }, /熱門題包必須是 100 題/],
+    [{ choices: packs({ falls: ['lm-taipei-101'] }) }, /題包種類不符/],
+    [{ choices: packs({ trip: ['lm-not-there'] }) }, /題包缺少景點/],
+    [{ reviewed: { ...pool, landmarks: [pool.landmarks[0], ...pool.landmarks] } }, /全部題庫來源 ID/],
+    [{ reviewed: { ...pool, landmarks: [{ recordId: curated.recordId }, ...pool.landmarks] } }, /全部題庫來源 ID/],
+    [{ extra: extra({ wgs84: [120.4, 24.3] }) }, /陸地/],
+    [{ extra: extra({ source: { kind: 'osm', ref: 'Q1' } }) }, /來源無效/],
+    [{ extra: extra({ id: 'lm-taipei-101' }) }, /補充景點 ID/],
+    [{ map: { ...administrative, land: [] } }, /本島幾何/]
+  ]) assert.throws(() => build(input), error);
 });

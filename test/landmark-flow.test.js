@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import clipping from 'polygon-clipping';
 import { area, createScoring, locatePointInGeometry, landmarkRulesForSettings } from '../shared/scoring.js';
-import { questionPool } from '../shared/rules.js';
+import { questionPool, LANDMARK_PACKS, POOLS, COUNTY_POOLS, SURVIVAL } from '../shared/rules.js';
 import { loadCatalog } from '../server/catalog.js';
 import { buildFreeLocal, buildFreeRelease } from '../scripts/build-cloudflare.js';
 import { createSoloRecord, selectQuestions, SoloGame } from '../public/solo-game.js';
@@ -20,41 +20,47 @@ const json = async path => JSON.parse(await read(path));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const catalog = loadCatalog(), data = catalog.publicData();
 const { prepareLandmarkScorer } = createScoring(clipping);
+const PACK_SIZES = { popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 49, spring: 24 };
 const square = ([x, y], radius = 100) => [[x - radius, y - radius], [x + radius, y - radius], [x + radius, y + radius], [x - radius, y + radius]];
 
-test('正式題庫：本島 5554 題、經典 100 題與縣市各 20 題，來源版本一致', async () => {
+test('正式題庫：審過的 1683 題、熱門 100 與題包、縣市各 20 題，來源版本一致', async () => {
   const landmarks = await json('data/landmarks.json'), manifest = await json('data/landmarks-manifest.json');
   const bytes = await read('data/landmarks-source.zip'), info = await json('data/landmarks-source-info.json');
   const selection = await json('data/landmarks-selection.json');
   assert.equal(sha(bytes), info.sourceSha256);
   assert.equal(sha(await read('data/landmarks-selection.json')), manifest.selectionSha256);
+  assert.equal(sha(await read('data/landmarks-pool.json')), manifest.poolSha256);
+  assert.equal(sha(await read('data/landmarks-supplement.json')), manifest.supplementSha256);
   assert.equal(sha(await read('scripts/prepare-landmarks.js')), manifest.scriptSha256);
   assert.equal(sha(await read('data/landmarks.json')), manifest.outputSha256);
-  assert.equal(landmarks.landmarks.length, 5554);
-  assert.equal(new Set(landmarks.landmarks.map(r => r.id)).size, 5554);
+  assert.equal(landmarks.landmarks.length, 1683);
+  assert.equal(new Set(landmarks.landmarks.map(r => r.id)).size, 1683);
   assert.equal(new Set(landmarks.landmarks.map(r => r.county)).size, 19);
-  const classic = landmarks.landmarks.filter(r => r.classicMainland);
-  assert.equal(classic.length, 100);
-  assert.deepEqual(classic.map(r => r.id).sort(), selection.map(r => r.id).sort());
+  for (const pack of LANDMARK_PACKS) assert.deepEqual(landmarks.landmarks.filter(r => r.packs.includes(pack)).map(r => r.id).sort(), selection.packs[pack].toSorted(), pack);
+  assert.equal(selection.packs.popular.length, 100);
+  const supplement = landmarks.landmarks.filter(r => r.id.startsWith('lm-x-'));
+  assert.equal(supplement.length, 45);
+  assert.ok(supplement.every(r => /^(wikidata:Q\d+|osm:(node|way|relation)\/\d+)$/.test(r.source.recordId)));
   for (const county of data.regions.filter(r => r.level === 'county')) {
-    assert.equal(landmarks.landmarks.filter(r => r.county === county.id && r.classicCounty).length, 20);
+    const picks = landmarks.landmarks.filter(r => r.county === county.id && r.countyPick);
+    assert.equal(picks.length, 20); assert.equal(new Set(picks.map(r => r.name)).size, 20);
     assert.equal(county.areaM2, area(catalog.byId.get(county.id).geometry));
   }
-  const mainland = [data.land.reduce((a, b) => area([a]) > area([b]) ? a : b)];
-  for (const item of classic) {
+  // Every question sits on land the map draws (main island or a nearshore piece such as 旗津), inside the county it is filed under.
+  for (const item of landmarks.landmarks) {
     assert.ok(!['09007', '09020', '10016'].includes(item.county), item.id);
-    assert.notEqual(locatePointInGeometry(item.point, mainland).relation, 'outside', item.id);
+    assert.ok(data.land.some(polygon => locatePointInGeometry(item.point, [polygon]).relation !== 'outside'), item.id);
     assert.notEqual(locatePointInGeometry(item.point, catalog.byId.get(item.county).geometry).relation, 'outside', item.id);
     assert.ok(item.anchorLabel && item.reviewedAt);
   }
 });
 
 test('設定與題庫：Scope／Pool／Difficulty 獨立，單人多人與行政區相容', () => {
-  for (const difficulty of ['easy', 'hard']) for (const mode of ['single', 'multi']) for (const scope of ['mainland', 'county']) for (const pool of ['classic', 'all']) {
+  for (const difficulty of ['easy', 'hard']) for (const mode of ['single', 'multi']) for (const scope of ['mainland', 'county']) for (const pool of scope === 'county' ? COUNTY_POOLS : POOLS) {
     const { settings, questions } = selectQuestions(data, { challenge: 'landmark', difficulty, pool, count: 5, scope, county: '65000', town: 'old' }, () => .5, mode);
     assert.equal(settings.difficulty, difficulty);
     assert.deepEqual([settings.scope, settings.county, settings.town], [scope, scope === 'county' ? '65000' : '', '']);
-    assert.equal(questionPool(settings, data.regions).length, scope === 'county' ? pool === 'all' ? 650 : 20 : pool === 'all' ? 5554 : 100);
+    assert.equal(questionPool(settings, data.regions).length, scope === 'county' ? pool === 'all' ? 205 : 20 : pool === 'all' ? 1683 : PACK_SIZES[pool]);
     assert.equal(questions.length, 5);
     assert.equal(new Set(questions).size, 5);
     assert.ok(questions.every(id => catalog.byId.get(id).kind === 'landmark'));
@@ -115,8 +121,8 @@ test('景點結算：低分命中也計入，跳過列分母，作廢排除；�
   assert.equal(challengeScope(data, { challenge: 'landmark', scope: 'county', county: '65000', pool: 'all' }), '景點挑戰 · 新北市 · 全部題庫');
 });
 
-function solo() {
-  const { settings, questions } = selectQuestions(data, { challenge: 'landmark' }, () => .5);
+function solo(input = { challenge: 'landmark' }) {
+  const { settings, questions } = selectQuestions(data, input, () => .5);
   let time = 1000, failure = false;
   const engine = { close() {}, prepare: async () => {}, score: async (id, points) => {
     if (failure) throw new Error('simulated worker failure');
@@ -196,7 +202,7 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   const built = await buildFreeLocal(out), manifest = JSON.parse(await readFile(join(built.client, 'assets/current.json')));
   const unpack = async asset => JSON.parse(gunzipSync(await readFile(join(built.client, asset.url))));
   const points = await unpack(manifest.answerPacks.landmark), counties = await unpack(manifest.answerPacks.county);
-  assert.equal(points.length, 5554);
+  assert.equal(points.length, 1683);
   for (const r of points) {
     assert.deepEqual(Object.keys(r).sort(), ['id', 'kind', 'point']);
     assert.equal(r.kind, 'landmark'); assert.equal(manifest.regionPacks[r.id], 'landmark');
@@ -225,4 +231,32 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   const published = await readdir(releaseClient);
   for (const removed of ['source-code.tar.gz', 'source-data', 'source-build.txt']) assert.ok(!published.includes(removed), removed);
   assert.equal(release.sourceArchiveSha256, undefined);
+});
+
+test('單人生存：第三次失誤就結算，題數不顯示上限；提示畫出縣市框且分數 ×0.8', async () => {
+  const { game, tick } = solo({ challenge: 'landmark', pool: 'popular', count: SURVIVAL });
+  assert.equal(game.record.questions.length, 50); assert.equal(game.view().question.count, null); assert.equal(game.view().lives, 3);
+  // Question 1: hit with the hint; question 2: hit; questions 3 to 5: misses (one skipped).
+  let q = game.current, point = catalog.byId.get(q.regionId).point;
+  assert.equal(game.view().question.hintable, true); assert.equal(game.view().question.hintBounds, null);
+  game.hint(q.id);
+  const county = catalog.byId.get(catalog.byId.get(q.regionId).county);
+  assert.deepEqual(game.view().question.hintBounds, county.bounds);
+  game.draft(square(point)); tick(); await game.submit(q.id);
+  const plain = prepareLandmarkScorer(point)(square(point)).score;
+  assert.equal(game.current.result.score, Math.round(plain * 0.8 * 100) / 100); assert.equal(game.current.result.hint, true);
+  game.next(q.id);
+  q = game.current; point = catalog.byId.get(q.regionId).point; game.draft(square(point)); await game.submit(q.id);
+  assert.equal(game.current.result.hint, undefined); game.next(q.id);
+  for (let i = 0; i < 3; i++) {
+    q = game.current; point = catalog.byId.get(q.regionId).point;
+    if (i === 1) await game.submit(q.id, true);
+    else { game.draft(square([point[0] + 30000, point[1]])); await game.submit(q.id); }
+    assert.equal(game.view().lives, 2 - i);
+    game.next(q.id);
+  }
+  assert.equal(game.record.phase, 'results'); assert.equal(game.view().history.length, 5);
+  assert.deepEqual(game.view().history.map(h => h.regionId), game.record.questions.slice(0, 5));
+  const regions = solo({ challenge: 'county', count: 5 }).game;
+  assert.equal(regions.view().question.hintable, false); regions.hint(regions.current.id); assert.equal(regions.view().question.hint, false);
 });

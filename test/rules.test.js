@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { RULES_VERSION, extentForSettings, questionPool, standings, validateSettings } from '../shared/rules.js';
+import { CHALLENGE_SECONDS, COUNTS, RULES_VERSION, TIMES, SURVIVAL, countAllowed, displayName, extentForSettings, hintAvailable, isMiss, questionPool, standings, validateSettings } from '../shared/rules.js';
 import { multiplayerRulesText, roundScoreText } from '../public/share.js';
 
 const roster = count => Array.from({ length: count }, (_, i) => ({ id: String(i) }));
@@ -97,9 +97,9 @@ test('單人仍按吻合度與時間排序，原始分數嚴格大於 50 才計�
   assert.deepEqual(rows.map(p => [p.id, p.points, p.score, p.rank]), [['0', 0, 50, 1], ['1', 1, 50, 2]]);
 });
 
-test('既有 0.5 房間保留舊積分；0.9 與 0.6／0.7／0.8 共用名次規則', () => {
-  assert.equal(RULES_VERSION, 'circle-taiwan-0.9');
-  for (const version of ['circle-taiwan-0.6', 'circle-taiwan-0.7', 'circle-taiwan-0.8']) assert.deepEqual(
+test('既有 0.5 房間保留舊積分；1.0 與 0.6～0.9 共用名次規則', () => {
+  assert.equal(RULES_VERSION, 'circle-taiwan-1.0');
+  for (const version of ['circle-taiwan-0.6', 'circle-taiwan-0.7', 'circle-taiwan-0.8', 'circle-taiwan-0.9']) assert.deepEqual(
     standings(roster(2), [round([95, 95])], 20, 'multi', RULES_VERSION),
     standings(roster(2), [round([95, 95])], 20, 'multi', version));
   const rows = standings(roster(2), [round([95, 95])], 20, 'multi', 'circle-taiwan-0.5');
@@ -107,31 +107,37 @@ test('既有 0.5 房間保留舊積分；0.9 與 0.6／0.7／0.8 共用名次規
   assert.equal(standings(roster(2), [round([50.001, 50])], 20, 'multi', 'circle-taiwan-0.5')[0].points, 1);
 });
 
-test('景點 scope／pool／difficulty 獨立；行政區與預設 classic 相容', () => {
+test('景點 scope／pool／difficulty 獨立；題包、縣市精選與舊版 classic 相容', () => {
   const regions = [
     { id: '10004', level: 'county', bounds: [1, 2, 3, 4] }, { id: '65000', level: 'county', bounds: [5, 6, 7, 8] },
     { id: 'town-a', level: 'town', county: '10004', bounds: [1, 2, 2, 3] },
     { id: 'village-a', level: 'village', county: '10004', town: 'town-a' },
     ...['10004', '65000'].flatMap(county => [0, 1, 2].map(i => ({ id: `lm-${county}-${i}`, county, level: 'landmark',
-      classicMainland: i === 0, classicCounty: i < 2 })))
+      packs: i === 0 ? ['popular'] : i === 1 ? ['trip', 'night'] : [], countyPick: i < 2 })))
   ], bounds = [0, 0, 10, 10];
-  for (const mode of ['single', 'multi']) for (const scope of ['mainland', 'county']) for (const pool of ['classic', 'all']) {
+  for (const mode of ['single', 'multi']) for (const scope of ['mainland', 'county']) for (const pool of ['popular', 'trip', 'night', 'all']) {
+    if (scope === 'county' && !['popular', 'all'].includes(pool)) {
+      assert.throws(() => validateSettings({ challenge: 'landmark', scope, pool, county: '10004' }, mode, regions), /縣市精選/);
+      continue;
+    }
     let previous;
     for (const difficulty of ['easy', 'hard']) {
       const settings = validateSettings({ challenge: 'landmark', scope, pool, county: '10004', town: 'town-a', difficulty }, mode, regions);
       const ids = questionPool(settings, regions).map(r => r.id);
-      assert.equal(ids.length, scope === 'mainland' ? pool === 'classic' ? 2 : 6 : pool === 'classic' ? 2 : 3);
+      assert.equal(ids.length, scope === 'mainland' ? pool === 'all' ? 6 : 2 : pool === 'popular' ? 2 : 3);
+      if (scope === 'mainland' && pool !== 'all') assert.ok(ids.every(id => regions.find(r => r.id === id).packs.includes(pool)));
       assert.equal(settings.town, ''); assert.equal(settings.county, scope === 'county' ? '10004' : '');
       assert.deepEqual(extentForSettings(settings, regions, bounds), scope === 'county' ? regions[0].bounds : bounds);
       if (previous) assert.deepEqual(ids, previous); previous = ids;
     }
   }
-  assert.equal(validateSettings({ challenge: 'landmark' }, 'single', regions).pool, 'classic');
-  for (const input of [{ scope: 'town' }, { pool: 'invalid' }, { scope: 'county', county: '09020' }]) {
+  assert.equal(validateSettings({ challenge: 'landmark' }, 'single', regions).pool, 'popular');
+  assert.equal(validateSettings({ challenge: 'landmark', pool: 'classic' }, 'single', regions).pool, 'popular');
+  for (const input of [{ scope: 'town' }, { pool: 'invalid' }, { pool: 'falls' }, { scope: 'county', county: '09020' }]) {
     assert.throws(() => validateSettings({ challenge: 'landmark', ...input }, 'single', regions));
   }
   const town = validateSettings({ challenge: 'town', scope: 'county', county: '10004', pool: 'all' }, 'single', regions);
-  assert.equal(town.pool, 'classic'); assert.deepEqual(questionPool(town, regions).map(r => r.id), ['town-a']);
+  assert.equal(town.pool, 'popular'); assert.deepEqual(questionPool(town, regions).map(r => r.id), ['town-a']);
   assert.deepEqual(extentForSettings(town, regions, bounds), regions[0].bounds);
   const village = validateSettings({ challenge: 'village', county: '10004', town: 'town-a' }, 'single', regions);
   assert.deepEqual(extentForSettings(village, regions, bounds), regions[2].bounds);
@@ -144,4 +150,66 @@ test('逐題文字支援動態點數，保留缺件與作廢回饋', () => {
   assert.equal(roundScoreText(null), '—');
   assert.match(multiplayerRulesText(RULES_VERSION), /同分依平均吻合度排序，相同則並列/);
   assert.match(multiplayerRulesText('circle-taiwan-0.5'), /總時間排序/);
+});
+
+test('單人可選 3 題快速局；多人各挑戰預設秒數都在可選時間內', () => {
+  const regions = [{ id: '10004', level: 'county', bounds: [1, 2, 3, 4] }];
+  assert.deepEqual(COUNTS.single, [3, 5, 10]);
+  assert.equal(validateSettings({ challenge: 'county', count: 3 }, 'single', regions).count, 3);
+  assert.throws(() => validateSettings({ challenge: 'county', count: 4 }, 'single', regions));
+  assert.deepEqual(CHALLENGE_SECONDS, { county: 20, town: 30, village: 30, landmark: 30 });
+  for (const seconds of Object.values(CHALLENGE_SECONDS)) assert.ok(TIMES.includes(seconds));
+  // 環島 19 縣市 is single-player county only.
+  assert.equal(validateSettings({ challenge: 'county', count: 19 }, 'single', regions).count, 19);
+  assert.throws(() => validateSettings({ challenge: 'county', count: 19, seconds: 20 }, 'multi', regions));
+  assert.throws(() => validateSettings({ challenge: 'town', scope: 'mainland', count: 19 }, 'single', [...regions, { id: 't', level: 'town', county: '10004' }]));
+});
+
+test('高階鄉鎮題只顯示鄉鎮名；跨縣市同名（東區等）保留縣市', () => {
+  const regions = [
+    { id: 'a', level: 'town', name: '屏東縣瑪家鄉', label: '瑪家鄉' },
+    { id: 'b', level: 'town', name: '新竹市東區', label: '東區' }, { id: 'c', level: 'town', name: '臺南市東區', label: '東區' },
+    { id: 'd', level: 'county', name: '宜蘭縣', label: '宜蘭縣' }];
+  const hard = { challenge: 'town', difficulty: 'hard' }, easy = { challenge: 'town', difficulty: 'easy' };
+  assert.equal(displayName(regions[0], hard, regions), '瑪家鄉');
+  assert.equal(displayName(regions[1], hard, regions), '新竹市東區');
+  assert.equal(displayName(regions[0], easy, regions), '屏東縣瑪家鄉');
+  assert.equal(displayName(regions[3], hard, regions), '宜蘭縣');
+  assert.equal(displayName(undefined, hard, regions), undefined);
+});
+
+test('生存模式只給單人：任何挑戰都可選，失誤包含跳過、50% 以下與景點未中', () => {
+  for (const challenge of ['county', 'town', 'village', 'landmark']) {
+    assert.equal(countAllowed(SURVIVAL, 'single', challenge), true); assert.equal(countAllowed(SURVIVAL, 'multi', challenge), false);
+  }
+  assert.equal(isMiss({ status: 'valid', score: 50.01 }, 'county'), false);
+  assert.equal(isMiss({ status: 'valid', score: 50 }, 'town'), true);
+  assert.equal(isMiss({ status: 'skipped', score: 0 }, 'county'), true);
+  assert.equal(isMiss({ status: 'valid', score: 10, landmark: { hit: true } }, 'landmark'), false);
+  assert.equal(isMiss({ status: 'valid', score: 0, landmark: { hit: false } }, 'landmark'), true);
+  assert.equal(isMiss(null, 'county'), true);
+});
+
+test('提示只在單人全島的鄉鎮與景點題出現', () => {
+  assert.equal(hintAvailable({ challenge: 'landmark', scope: 'mainland' }, 'single'), true);
+  assert.equal(hintAvailable({ challenge: 'town', scope: 'mainland' }, 'single'), true);
+  for (const [settings, mode] of [[{ challenge: 'landmark', scope: 'county' }, 'single'], [{ challenge: 'county', scope: 'mainland' }, 'single'],
+    [{ challenge: 'village', scope: 'town' }, 'single'], [{ challenge: 'landmark', scope: 'mainland' }, 'multi']]) assert.equal(hintAvailable(settings, mode), false);
+});
+
+test('快手加成：房間選項才生效，50 分以上最早送出者多 1 點，同時送出並列', () => {
+  const regions = [{ id: '10004', level: 'county', bounds: [0, 0, 1, 1] }];
+  assert.equal(validateSettings({ speedBonus: true }, 'single', regions).speedBonus, false);
+  assert.equal(validateSettings({ speedBonus: true, seconds: 20 }, 'multi', regions).speedBonus, true);
+  assert.equal(validateSettings({ seconds: 20 }, 'multi', regions).speedBonus, false);
+  assert.throws(() => validateSettings({ speedBonus: 'true', seconds: 20 }, 'multi', regions), /快手加成/);
+  // round(): player i answers at (i + 1) seconds; player 0 scores below 50, so player 1 is the fastest qualifying answer.
+  const plain = standings(roster(3), [round([40, 80, 95])], 20, 'multi');
+  const fast = standings(roster(3), [round([40, 80, 95])], 20, 'multi', RULES_VERSION, { speedBonus: true });
+  const points = rows => Object.fromEntries(rows.map(p => [p.id, p.points]));
+  assert.deepEqual(points(fast), { ...points(plain), 1: points(plain)[1] + 1 });
+  const tie = round([70, 70, 30]); tie.results[1].elapsed = tie.results[0].elapsed;
+  const tied = points(standings(roster(3), [tie], 20, 'multi', RULES_VERSION, { speedBonus: true })), untied = points(standings(roster(3), [tie], 20, 'multi'));
+  assert.deepEqual(tied, { 0: untied[0] + 1, 1: untied[1] + 1, 2: untied[2] });
+  assert.deepEqual(points(standings(roster(2), [round([30, 40])], 20, 'multi', RULES_VERSION, { speedBonus: true })), points(standings(roster(2), [round([30, 40])], 20, 'multi')));
 });
