@@ -222,7 +222,10 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   assert.doesNotMatch(worker, /prepareLandmarkScorer|polygon-clipping|polyclip-ts|landmarkScoreForArea|AttractionID|lm-taipei-101/);
   const index = await readFile(join(built.client, 'index.html'), 'utf8');
   const footer = index.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/)[1];
-  assert.equal((footer.match(/<p>/g) || []).length, 3);
+  assert.equal((footer.match(/<p\b[^>]*>/g) || []).length, 3);
+  // The visitor badge is only requested by app.js on the public host, so local loads do not count.
+  assert.match(footer, /<p hidden><img class="visitor-count" data-src="https:\/\/hits\.sh\//);
+  assert.doesNotMatch(footer, /\ssrc="https:\/\/hits\.sh/);
   assert.match(footer, /KSKだぜGAMES《県境王》/);
   assert.match(footer, /GitHub 原始碼 \(AGPL 3\.0\)/);
   const notes = await readFile(join(built.client, 'data-notes.html'), 'utf8');
