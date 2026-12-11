@@ -10,7 +10,7 @@ import { SoloGame, createSoloRecord, selectQuestions } from './solo-game.js';
 import { recentQuestions, rememberQuestions } from './recent.js';
 import { stampVerdict, stampGrid, shareText, stampDate, stampTilt, islandPath } from './passport.js';
 import { qrMatrix, qrPath } from './qr.js';
-import { INK } from './theme.js';
+import { INK, applyInk, tone, THEME_KEY, THEME_BAR } from './theme.js';
 import { Atlas } from './atlas.js';
 
 const $ = selector => document.querySelector(selector);
@@ -27,6 +27,20 @@ const countLabel = n => n === SURVIVAL ? '生存' : `${n} 題`;
 const difficultyName = s => s.challenge === 'landmark' ? '高手模式・只留邊界' : '高手模式・只留海岸';
 const expertNote = s => s.difficulty === 'hard' ? ` · ${difficultyName(s)}` : '';
 let data, map, socket, state, session, mode = 'single', settings = { ...defaultSettings }, nickname = '玩家';
+// Day / 夜光島 switch in the page corner. CSS follows data-theme on <html>; canvases read INK when they paint, so a repaint is enough.
+// Share images stay on the day palette (they are postcards). theme-boot.js has already applied a saved choice before first paint.
+function setTheme(name, save = true) {
+  const theme = applyInk(name), root = document.documentElement;
+  if (theme === 'night') root.dataset.theme = 'night'; else delete root.dataset.theme;
+  if (save) try { localStorage.setItem(THEME_KEY, theme); } catch { /* Not remembered when storage is blocked. */ }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BAR[theme]);
+  for (const button of document.querySelectorAll('[data-action="toggle-theme"]')) button.setAttribute('aria-pressed', String(theme === 'night'));
+  for (const el of document.querySelectorAll('[data-color]')) el.style.backgroundColor = tone(el.dataset.color);
+  for (const el of document.querySelectorAll('[data-text-color]')) el.style.color = tone(el.dataset.textColor);
+  map?.render();
+  if (data && state?.history && !$('#results').hidden) drawResultThumbs();
+}
+setTheme(INK.theme, false);
 let homeEntry = 'create', joinCode = '', playersExpanded = false, rankingView = 'round';
 try { nickname = (localStorage.getItem('circle-nickname') || nickname).slice(0, 16); } catch {}
 // The last itinerary is restored into the form and offered as a one-tap ticket.
@@ -466,8 +480,8 @@ function renderLobby() {
     ${state.players.filter(p => !p.left).map(p => `<div class="player"><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}${p.id === state.hostId ? '（房主）' : ''}</span><span>${!p.online ? '離線' : !p.loaded || (p.id === state.you && !loaded) ? '載入地圖中' : p.spectator ? '觀戰' : p.ready ? '已準備' : p.id === state.hostId ? '已載入' : '未準備'}</span>${host && p.id !== state.you ? `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(p.name)}">移除</button>` : ''}</div>`).join('')}
     <p class="load-status" role="status">${esc(status)}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}
     <div class="row lobby-actions">${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>` : `<button class="primary" data-action="ready" ${me.spectator || !loaded ? 'disabled' : ''}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div>${notices()}</div>${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(state.settings, state.mode)}</div></form>` : `<section class="room-settings-summary" aria-label="本局設定"><h2>本局設定</h2><p>${esc(settingsSummary(state.settings))}</p></section>`}</div>`;
-  for (const el of $('#lobby').querySelectorAll?.('[data-color]') || []) el.style.backgroundColor = el.dataset.color;
-  for (const el of $('#lobby').querySelectorAll?.('[data-text-color]') || []) el.style.color = el.dataset.textColor;
+  for (const el of $('#lobby').querySelectorAll?.('[data-color]') || []) el.style.backgroundColor = tone(el.dataset.color);
+  for (const el of $('#lobby').querySelectorAll?.('[data-text-color]') || []) el.style.color = tone(el.dataset.textColor);
   if (autoStart && state.mode === 'single' && loaded) {
     if (!me.ready) send({ type: 'ready', ready: true }); else { autoStart = false; send({ type: 'start' }); }
   }
@@ -501,7 +515,7 @@ function renderState() {
   map.cluesVisible = state.settings.difficulty === 'easy';
   map.countiesVisible = false;
   if (!landmark) map.scopeOutline = map.internalBoundaries = null;
-  map.strokeColor = single ? INK.stroke : (me?.color || INK.stroke);
+  map.strokeColor = single ? null : me?.color || null;
   if (newQuestion) {
     clearTimeout(draftTimer); lastQuestion = q.id; revision = q.revision; finalFlush = false; focus = null;
     resetAssets(q.id); draftSync.reset(q.id, q.revision, q.points || []);
@@ -533,7 +547,7 @@ function renderState() {
   const detail = focus ? preloadedDetail : null;
   const comparisonReady = single ? Boolean(review) : (assets.values.has('drawings:') && (state.phase === 'reveal-drawings' || assets.values.has(landmark ? 'targetPoint:' : 'target:')) &&
     (!scored || (assets.values.has('neutral:') && (!focus || !hasComparison || Boolean(detail)))));
-  map.reveal = reveal ? { players: single ? drawings.map(p => ({ ...p, color: INK.stroke })) : drawings, target, targetPoint,
+  map.reveal = reveal ? { players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint,
     landmark: single ? review?.results[state.you]?.landmark : detail?.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : null),
     results: single ? landmark && review ? { [state.you]: { ...review.results[state.you], answer: review.answer } } : review?.results : detail ? { [focus]: detail } : null,
     neutral: single ? review?.neutral || [] : detail?.neutral || assets.values.get('neutral:') || [], focus } : null;
@@ -561,8 +575,8 @@ function renderState() {
   $('#round-rankings').innerHTML = scored && !single ? `${q.voided ? '<p role="status">計分失敗，本題不計分。</p>' : ''}<div id="ranking-view" role="tabpanel" aria-labelledby="rank-tab-${cumulative ? 'total' : 'round'}">${ranking(cumulative ? state.cumulativeStandings : state.roundStandings, cumulative ? '累積排名' : '本題名次', cumulative)}</div>` : '';
   $('#room-feedback').innerHTML = !single ? `${notices()}<p id="seen-status" role="status"></p>${!me.loaded || (state.free && !roomLoadReady) ? `<p>${roomLoadError ? esc(roomLoadError) : '載入地圖中…'}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}` : ''}` : '';
   $('#compare').innerHTML = reveal ? `<button type="button" data-action="compare" data-player="" aria-pressed="${!focus}">比較全部</button>` : '';
-  for (const el of document.querySelectorAll('[data-color]')) el.style.backgroundColor = el.dataset.color;
-  for (const el of document.querySelectorAll('[data-text-color]')) el.style.color = el.dataset.textColor;
+  for (const el of document.querySelectorAll('[data-color]')) el.style.backgroundColor = tone(el.dataset.color);
+  for (const el of document.querySelectorAll('[data-text-color]')) el.style.color = tone(el.dataset.textColor);
   const focusedLandmark = detail?.landmark || preloadedDetail?.landmark;
   const focusedResult = q.results?.[preloadPlayer];
   $('#landmark-detail').hidden = single || !scored || !landmark || !focusedResult || (hasComparison && !focusedLandmark && !q.voided);
@@ -748,10 +762,7 @@ function renderResults() {
       $('#results').insertAdjacentHTML('beforeend', '<p id="history-status" role="status"></p>');
       for (const el of $('#results').querySelectorAll('[data-tilt]')) el.style.setProperty('--tilt', `${el.dataset.tilt}deg`);
     }
-    for (const canvas of $('#results').querySelectorAll('[data-comparison]')) {
-      const review = reviewAsset(state.history[Number(canvas.dataset.comparison)].id);
-      if (review && !canvas.dataset.ready) { comparison(canvas.getContext('2d'), data, review, state.you, 0, 0, canvas.width, canvas.height, comparisonScope()); canvas.dataset.ready = 'true'; }
-    }
+    drawResultThumbs();
     const complete = state.history.every(q => reviews.has(q.id));
     $('#results [data-action="share"]').disabled = !complete;
     $('#history-status').innerHTML = reviewFailed.size ? '部分圖片載入失敗。 <button data-action="retry-reveal">重試</button>' : complete ? '' : '載入逐題對照圖…';
@@ -760,10 +771,17 @@ function renderResults() {
   $('#results').innerHTML = `<div class="report-hero"><div class="score-card"><div class="score-card-label">${mine?.rank == null ? '本局無有效成績' : `本局第 ${mine.rank} 名 · 你的積分`}</div><div class="score-card-value">${mine?.rank == null ? '—' : `${mine.points}<small> 點</small>`}</div><p>${mine ? `平均${landmark ? '得分' : '吻合度'} ${score(mine.score)} · 總作答 ${totalTime(mine.time)}` : `共 ${state.standings.length} 位參賽者完成本局`}</p></div><div class="report-copy"><h1>多人結算</h1><p class="settings-summary">${esc(settingsSummary(state.settings, state.history.length))}</p><div class="summary-actions"><button type="button" class="primary" data-action="replay">返回大廳</button><button type="button" data-action="copy-result">複製成績</button><button type="button" data-action="share">下載成績圖</button><button type="button" data-action="leave">離開房間</button></div><div id="share-fallback"></div></div>${postcardSide()}</div>
     <div class="summary-content"><div class="section-heading"><h2>整局排名</h2></div><div class="table-wrap results-ranking"><table><thead><tr><th>名次／玩家</th><th>積分</th><th>平均</th><th>總時間</th>${state.history.map((q, i) => `<th class="desktop-rounds">${i + 1}. ${esc(questionName(q))}</th>`).join('')}</tr></thead><tbody>${state.standings.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}"><td><strong class="rank-num">${p.rank == null ? '—' : '#' + p.rank}</strong><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}</span>${p.left ? '（已離開）' : ''}</td><td><strong>${p.points} 點</strong></td><td>${score(p.score)}</td><td>${totalTime(p.time)}</td>${p.perQuestion.map(q => `<td class="desktop-rounds">${esc(roundScoreText(q, state.settings.challenge))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <details class="mobile-rounds"><summary>逐題成績（${state.history.length} 題）</summary>${state.history.map((q, i) => `<section><h3>${i + 1}. ${esc(questionName(q))}</h3><table aria-label="${esc(questionName(q))}逐題成績"><thead><tr><th>玩家</th><th>成績</th></tr></thead><tbody>${state.standings.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}"><td>${playerIdentity(p)}</td><td>${esc(roundScoreText(p.perQuestion[i], state.settings.challenge))}</td></tr>`).join('')}</tbody></table></section>`).join('')}</details></div>`;
-  for (const el of $('#results').querySelectorAll('[data-color]')) el.style.backgroundColor = el.dataset.color;
-  for (const el of $('#results').querySelectorAll('[data-text-color]')) el.style.color = el.dataset.textColor;
+  for (const el of $('#results').querySelectorAll('[data-color]')) el.style.backgroundColor = tone(el.dataset.color);
+  for (const el of $('#results').querySelectorAll('[data-text-color]')) el.style.color = tone(el.dataset.textColor);
 }
 // The right half of the results postcard: a postmark over the score stamp, and the sender and recipient lines.
+// Round thumbnails follow the page theme; drawn once per canvas, and again when the theme changes.
+function drawResultThumbs() {
+  for (const canvas of $('#results').querySelectorAll('[data-comparison]')) {
+    const review = reviewAsset(state.history[Number(canvas.dataset.comparison)].id);
+    if (review && canvas.dataset.ready !== INK.theme) { comparison(canvas.getContext('2d'), data, review, state.you, 0, 0, canvas.width, canvas.height, comparisonScope(), INK); canvas.dataset.ready = INK.theme; }
+  }
+}
 function postcardSide() {
   const me = state.players.find(p => p.id === state.you);
   const waves = [30, 50, 70].map(y => `M0 ${y}q11-8 22 0t22 0t22 0t22 0t22 0`).join('');
@@ -778,7 +796,7 @@ function openReviewModal(index) {
   $('#review-dialog-title').textContent = `Q${String(index + 1).padStart(2, '0')} · ${questionName(q)}`;
   $('#review-dialog-meta').textContent = `${state.settings.challenge === 'landmark' ? '得分' : '吻合度'} ${score(r.score)}${r.status === 'skipped' ? '（已跳過）' : ''} · 用時 ${seconds(r.elapsed)}`;
   const canvas = $('#review-dialog-canvas');
-  comparison(canvas.getContext('2d'), data, review, state.you, 0, 0, canvas.width, canvas.height, comparisonScope());
+  comparison(canvas.getContext('2d'), data, review, state.you, 0, 0, canvas.width, canvas.height, comparisonScope(), INK);
   $('#review-dialog .pool-note').textContent = review.targetPoint && r.status !== 'skipped' ? landmarkDetails(r.landmark) : ''; $('#review-dialog .pool-note').hidden = !review.targetPoint || r.status === 'skipped';
   $('#review-dialog').showModal();
 }
@@ -844,6 +862,7 @@ document.addEventListener('click', async e => {
   const button = e.target.closest('[data-action]'); if (!button) return;
   const action = button.dataset.action; clearMessage();
   if (action === 'home') e.preventDefault();
+  if (action === 'toggle-theme') { setTheme(INK.theme === 'night' ? 'day' : 'night'); return; }
   if (!map && !['help', 'reload-page'].includes(action)) return;
   try {
     if (action === 'help') {
@@ -852,7 +871,8 @@ document.addEventListener('click', async e => {
       const landmark = (state?.settings || settings).challenge === 'landmark', unit = landmark ? '分' : '%';
       $('#help-administrative').hidden = landmark; $('#help-landmark').hidden = !landmark;
       $('#help-clues').textContent = landmark ? '景點題有地形、河川與道路可以對照，全島顯示縣市界，指定縣市顯示外框與鄉鎮界；高手模式只留這些邊界。都不顯示地名。' : '行政區題有地形、河川與道路可以對照，不顯示地名與行政界線；高手模式只留海岸，計分相同。';
-      $('#help-legend').textContent = landmark ? '實線是玩家圈選，紅針是景點，虛線表示最近距離。' : '實線是玩家圈選，朱色虛線是正確邊界；金色圈對、綠色多圈、朱色漏圈、灰色不計分。';
+      const night = INK.theme === 'night';
+      $('#help-legend').textContent = landmark ? `實線是玩家圈選，${night ? '金色' : '紅色'}圖針是景點，虛線表示最近距離。` : night ? '實線是玩家圈選，金色虛線是正確邊界；金色圈對、青色多圈、珊瑚色漏圈、灰色不計分。' : '實線是玩家圈選，朱色虛線是正確邊界；金色圈對、綠色多圈、朱色漏圈、灰色不計分。';
       $('#multi-scoring-rule').textContent = multiplayerRulesText(state?.rulesVersion, landmark ? 'landmark' : 'county', (state?.settings || settings).speedBonus === true);
       $('#multi-scoring-details').textContent = `每題以兩位小數的成績排名，並列採 1、1、3。名次分依開局人數由 8 至 1 點分配，且不超過成績每滿 10${unit} 的點數；再加神準獎勵：75${unit} 起加 1 點，90${unit} 起改加 2 點。未作答或無效筆畫為 0 點，離場不改變本局人數；時間只供檢視。`;
       $('#multi-scoring-details').hidden = state?.rulesVersion === 'circle-taiwan-0.5';

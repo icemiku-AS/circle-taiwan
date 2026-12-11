@@ -16,15 +16,17 @@ export function tilePlan(pyramid, bounds, mpp, dpr = 1) {
   return { level, tiles, pixels, size: pyramid.size, gutter: pyramid.gutter, span, origin, terrain };
 }
 
-export function drawClueTiles(context, raster, bounds) {
+// The night theme recolours the baked hillshade (style.terrain) and dims the road and water line tiles (style.alpha).
+export function drawClueTiles(context, raster, bounds, style = {}, isTerrain = false) {
   const { span, level, size, gutter, tiles, images, origin = [0, 0] } = raster, g = gutter * level.dpr, s = size * level.dpr;
-  if (raster.terrain) drawClueTiles(context, { ...raster.terrain, images }, bounds);
+  if (raster.terrain) drawClueTiles(context, { ...raster.terrain, images }, bounds, style, true);
+  const alpha = isTerrain ? 1 : style.alpha ?? 1;
   for (const tile of tiles) {
     if (!intersects([origin[0] + tile.x * span, origin[1] + tile.y * span, origin[0] + (tile.x + 1) * span, origin[1] + (tile.y + 1) * span], bounds)) continue;
-    const image = images.get(tile.url)?.bitmap;
+    const bitmap = images.get(tile.url)?.bitmap, image = bitmap && isTerrain && style.terrain ? style.terrain(bitmap) : bitmap;
     // The terrain overview remains underneath while a new viewport replaces evicted tiles.
     if (!image) continue;
-    context.save(); context.translate(origin[0] + tile.x * span, origin[1] + (tile.y + 1) * span); context.scale(1, -1);
+    context.save(); context.globalAlpha = alpha; context.translate(origin[0] + tile.x * span, origin[1] + (tile.y + 1) * span); context.scale(1, -1);
     context.drawImage(image, g, g, s, s, 0, 0, span, span); context.restore();
   }
 }

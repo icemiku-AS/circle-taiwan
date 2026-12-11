@@ -1,5 +1,5 @@
 import { drawClueTiles, intersects } from './clue-tiles.js';
-import { INK } from './theme.js';
+import { INK, tone, themedTerrain } from './theme.js';
 
 export function drawPath(context, geometry) {
   context.beginPath();
@@ -10,23 +10,25 @@ export function drawPath(context, geometry) {
 }
 
 // progress 0→1 drops the pin in, then draws the miss distance out to the nearest point of the stroke.
-export function drawLandmarkTarget(c, point, detail, scale, progress = 1) {
+export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = INK) {
   if (!point) return;
   const px = 1 / scale, drop = Math.min(1, progress / .55), reach = Math.max(0, Math.min(1, (progress - .45) / .55));
   c.save();
   if (detail?.hit === false && detail.nearestPoint && reach > 0) {
     const end = [point[0] + (detail.nearestPoint[0] - point[0]) * reach, point[1] + (detail.nearestPoint[1] - point[1]) * reach];
     c.beginPath(); c.moveTo(...point); c.lineTo(...end);
-    c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.stroke();
-    c.strokeStyle = INK.gap; c.lineWidth = 2 * px; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = ink.halo; c.lineWidth = 5 * px; c.stroke();
+    c.strokeStyle = ink.gap; c.lineWidth = 2 * px; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
   }
   // Falls from above with a small bounce, like a stamp landing.
   const lift = drop < 1 ? (1 - drop) ** 2 * 34 - Math.sin(drop * Math.PI) * 3 : 0;
   c.translate(...point); c.scale(px, px); c.translate(0, lift); c.globalAlpha = Math.min(1, drop * 2.5);
   c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-4, 6, -11, 12, -11, 20);
   c.arc(0, 20, 11, Math.PI, 0, true); c.bezierCurveTo(11, 12, 4, 6, 0, 0); c.closePath();
-  c.fillStyle = INK.pin; c.strokeStyle = INK.pinRim; c.lineWidth = 3; c.fill(); c.stroke();
-  c.beginPath(); c.arc(0, 20, 3.5, 0, Math.PI * 2); c.fillStyle = INK.pinRim; c.fill();
+  c.fillStyle = ink.pin; c.strokeStyle = ink.pinRim; c.lineWidth = 3;
+  if (ink.pinGlow) { c.shadowColor = ink.pinGlow; c.shadowBlur = 18; }
+  c.fill(); c.shadowBlur = 0; c.stroke();
+  c.beginPath(); c.arc(0, 20, 3.5, 0, Math.PI * 2); c.fillStyle = ink.pinRim; c.fill();
   c.restore();
 }
 
@@ -182,7 +184,8 @@ export class GameMap {
     else { c.beginPath(); c.moveTo(...points[0]); for (const p of points.slice(1)) c.lineTo(...p); }
     if (fill && closed && points.length >= 3) { c.fillStyle = `${color}35`; c.fill('nonzero'); }
     c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.stroke(); c.strokeStyle = color; c.lineWidth = 2.4 * px;
-    c.setLineDash(dash ? [7 * px, 5 * px] : []); c.stroke(); c.setLineDash([]);
+    if (INK.glow) { c.shadowColor = color; c.shadowBlur = 10 * this.dpr; }
+    c.setLineDash(dash ? [7 * px, 5 * px] : []); c.stroke(); c.setLineDash([]); c.shadowBlur = 0;
   }
   cluePaths(detail) {
     if (this.vectorPaths?.generation === this.clues.generation && this.vectorPaths.detail === detail) return this.vectorPaths;
@@ -211,8 +214,8 @@ export class GameMap {
       this.baseData = this.data; this.baseScopeOutline = this.scopeOutline; this.baseInternalBoundaries = this.internalBoundaries; this.baseCountyBoundaries = this.countyBoundaries;
       this.boundaryRevision = (this.boundaryRevision || 0) + 1;
     }
-    const contentKey = [this.width, this.height, d, this.cluesVisible, this.countiesVisible, this.clues?.generation, this.boundaryRevision].join(':');
-    const key = [this.width, this.height, d, v.x, v.y, v.scale, this.cluesVisible, this.countiesVisible, this.clues?.generation, this.boundaryRevision].join(':');
+    const contentKey = [INK.theme, this.width, this.height, d, this.cluesVisible, this.countiesVisible, this.clues?.generation, this.boundaryRevision].join(':');
+    const key = [INK.theme, this.width, this.height, d, v.x, v.y, v.scale, this.cluesVisible, this.countiesVisible, this.clues?.generation, this.boundaryRevision].join(':');
     if (this.baseKey === key) return;
     // Panning does not change pixel density; keep exact-scale pixels until coverage or content changes.
     if ((this.interacting || this.baseView?.scale === v.scale) && this.baseContentKey === contentKey) {
@@ -232,32 +235,35 @@ export class GameMap {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, this.background.width, this.background.height);
     c.setTransform(d * v.scale, 0, 0, -d * v.scale, this.background.width / 2 - d * center.x * v.scale, this.background.height / 2 + d * center.y * v.scale);
-    // A soft offset silhouette lifts the island off the paper, as on the home map.
-    c.save(); c.translate(3 * px, -4 * px); drawPath(c, this.data.land); c.fillStyle = INK.landShadow; c.fill('nonzero'); c.restore();
+    // Day: a soft offset silhouette lifts the island off the paper. Night: the island glows on the dark sea instead.
+    if (INK.landGlow) { c.save(); c.shadowColor = INK.landGlow; c.shadowBlur = 26 * d; drawPath(c, this.data.land); c.fillStyle = INK.land; c.fill('nonzero'); c.restore(); }
+    else { c.save(); c.translate(3 * px, -4 * px); drawPath(c, this.data.land); c.fillStyle = INK.landShadow; c.fill('nonzero'); c.restore(); }
     drawPath(c, this.data.land); c.fillStyle = INK.land; c.fill('nonzero');
     if (this.cluesVisible && this.clues) {
       c.save(); c.clip('nonzero');
       const [x0, y0, x1, y1] = this.clues.terrain.bounds;
-      c.save(); c.translate(x0, y1); c.scale(1, -1); c.drawImage(this.clues.canvas, 0, 0, x1 - x0, y1 - y0); c.restore();
+      c.save(); c.translate(x0, y1); c.scale(1, -1); c.drawImage(themedTerrain(this.clues.canvas), 0, 0, x1 - x0, y1 - y0); c.restore();
       const bounds = (this.baseFull ? b : this.visibleBounds(.2)).map((n, i) => n + (i < 2 ? -2 : 2) * px);
       const detail = px > 200 ? 0 : px > 35 ? 1 : 2;
-      if (this.clues.raster) drawClueTiles(c, this.clues.raster, bounds);
+      if (this.clues.raster) drawClueTiles(c, this.clues.raster, bounds, { terrain: themedTerrain, alpha: INK.clueAlpha });
       const paths = this.clues.raster ? { water: [], lines: [] } : this.cluePaths(detail);
-      c.fillStyle = '#9BCADB';
+      c.globalAlpha = INK.clueAlpha; c.fillStyle = INK.water;
       for (const f of paths.water) {
         if (f.bounds[0] > bounds[2] || f.bounds[2] < bounds[0] || f.bounds[1] > bounds[3] || f.bounds[3] < bounds[1]) continue;
         c.fill(f.path, 'nonzero');
       }
       for (const f of paths.lines) {
         if (!intersects(f.bounds, bounds)) continue;
-        c.strokeStyle = f.kind === 'river' ? '#79ADC5' : f.tier === 0 ? '#B59D78' : '#C5B799';
+        c.strokeStyle = f.kind === 'river' ? INK.river : f.tier === 0 ? INK.roadMajor : INK.roadMinor;
         c.lineWidth = (f.kind === 'river' ? 1.05 : f.tier === 0 ? 1.2 : .65) * px; c.stroke(f.path);
       }
-      c.restore();
+      c.globalAlpha = 1; c.restore();
     }
     if (this.countiesVisible && this.countyBoundaries) { drawPath(c, this.countyBoundaries); c.strokeStyle = INK.countyLine; c.lineWidth = 1.1 * px; c.stroke(); }
     if (this.internalBoundaries?.length) { drawPath(c, this.internalBoundaries); c.strokeStyle = this.cluesVisible ? INK.internalEasy : INK.internalHard; c.lineWidth = (this.cluesVisible ? 1.4 : 1.1) * px; c.stroke(); }
-    drawPath(c, this.data.land); c.strokeStyle = INK.coast; c.lineWidth = px; c.stroke();
+    drawPath(c, this.data.land); c.strokeStyle = INK.coast; c.lineWidth = px;
+    if (INK.glow) { c.shadowColor = INK.coast; c.shadowBlur = 6 * d; }
+    c.stroke(); c.shadowBlur = 0;
     if (this.scopeOutline?.length) { drawPath(c, this.scopeOutline); c.strokeStyle = this.cluesVisible ? INK.scopeEasy : INK.scopeHard; c.lineWidth = (this.cluesVisible ? 1.8 : 1.6) * px; c.stroke(); }
   }
   // A real kilometre grid in TWD97, spaced so lines stay about a thumb apart at any zoom.
@@ -285,7 +291,12 @@ export class GameMap {
     const c = this.ctx, v = this.view, d = this.dpr, px = 1 / v.scale;
     this.paintBase();
     this.onViewChange?.();
-    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INK.sea; c.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INK.sea;
+    if (INK.seaGlow && c.createRadialGradient) {
+      const w = this.canvas.width, h = this.canvas.height, sea = c.createRadialGradient(w * .45, h * .45, 0, w * .45, h * .45, Math.max(w, h) * .75);
+      sea.addColorStop(0, INK.seaGlow); sea.addColorStop(1, INK.sea); c.fillStyle = sea;
+    }
+    c.fillRect(0, 0, this.canvas.width, this.canvas.height);
     this.paintGrid();
     const base = this.baseTransform(); c.setTransform(base.scale, 0, 0, base.scale, base.x, base.y); c.drawImage(this.background, 0, 0);
     c.setTransform(d * v.scale, 0, 0, -d * v.scale, d * (this.width / 2 - v.x * v.scale), d * (this.height / 2 + v.y * v.scale));
@@ -309,12 +320,12 @@ export class GameMap {
     if (r) {
       if (r.neutral?.length) { c.fillStyle = INK.neutral; c.fill(retainedPath(r.neutral), 'nonzero'); }
       const focused = r.results?.[r.focus];
-      if (focused?.landmark) { c.fillStyle = `${r.players.find(p => p.id === r.focus)?.color || INK.stroke}35`; c.fill(retainedPath(focused.answer), 'nonzero'); }
+      if (focused?.landmark) { c.fillStyle = `${tone(r.players.find(p => p.id === r.focus)?.color) || INK.stroke}35`; c.fill(retainedPath(focused.answer), 'nonzero'); }
       else if (focused) for (const [key, color] of [['hit', INK.hit], ['extra', INK.extra], ['miss', INK.miss]]) { c.fillStyle = color; c.fill(retainedPath(focused[key]), 'nonzero'); }
       else if (r.target && r.players.length > 1) { c.fillStyle = INK.targetWash; c.fill(retainedPath(r.target), 'nonzero'); }
-      for (const p of r.players) if (!r.focus || r.focus === p.id) this.line(p.points, p.color, false, !r.target && !r.targetPoint);
+      for (const p of r.players) if (!r.focus || r.focus === p.id) this.line(p.points, tone(p.color) || INK.stroke, false, !r.target && !r.targetPoint);
       if (r.target) {
-        if (!focused && r.players.length > 1) { c.strokeStyle = '#ffffffcc'; c.lineWidth = 4.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); }
+        if (!focused && r.players.length > 1) { c.strokeStyle = INK.targetUnder; c.lineWidth = 4.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); }
         c.strokeStyle = INK.target; c.lineWidth = 2.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); c.setLineDash([]);
       }
       if (!r.focus && r.players.length > 1 && c.fillText) {
@@ -341,13 +352,13 @@ export class GameMap {
           placed.push({ x: sx, y: sy, w: tw });
           const x0 = sx - tw / 2, y0 = sy - th / 2;
           c.fillStyle = INK.label;
-          c.strokeStyle = p.color || INK.ink;
+          c.strokeStyle = tone(p.color) || INK.ink;
           c.lineWidth = 1.5;
           c.beginPath();
           if (c.roundRect) c.roundRect(x0, y0, tw, th, 10);
           else c.rect(x0, y0, tw, th);
           c.fill(); c.stroke();
-          c.fillStyle = p.color || INK.ink;
+          c.fillStyle = tone(p.color) || INK.ink;
           c.beginPath(); c.arc(x0 + 8, sy, 3.2, 0, Math.PI * 2); c.fill();
           c.fillText(text, x0 + 14, sy + 0.5);
         }
@@ -360,7 +371,7 @@ export class GameMap {
       if (progress < 1) this.render();
     } else {
       this.pinPoint = null;
-      this.line(this.points, this.strokeColor || INK.stroke, false, true, !this.gesture?.drawing && !this.keyboardDrawing); }
+      this.line(this.points, tone(this.strokeColor) || INK.stroke, false, true, !this.gesture?.drawing && !this.keyboardDrawing); }
     if (document.activeElement === this.canvas && this.mode === 'draw' && this.editable) {
       const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = INK.accent; c.lineWidth = 1.5 * px; c.stroke();
     }

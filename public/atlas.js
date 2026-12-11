@@ -39,9 +39,12 @@ export class Atlas {
     root.innerHTML = `<div class="atlas-sheet">
       <div class="atlas-cartouche"><p class="atlas-title">把記憶<span>圈成一座島</span></p><p class="atlas-lede">看到地名，憑印象把它圈在地圖上。每圈一題，就像從那裡寄出一張明信片，蓋上一枚當地郵戳。</p></div>
       <svg class="atlas-svg" role="img" aria-label="臺灣地圖，紅色圖釘標出目前字卡介紹的景點" preserveAspectRatio="xMidYMid meet">
+        <defs><filter id="atlas-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs>
         <g class="atlas-grid"></g>
         <path class="atlas-shadow" d="${outline}"/>
+        <path class="atlas-halo" d="${outline}" filter="url(#atlas-glow)"/>
         <path class="atlas-land" d="${outline}"/>
+        <g class="atlas-lights"></g>
         <g class="atlas-dots"></g>
         <g class="atlas-pin" hidden><g class="atlas-pin-scale"><circle class="atlas-ripple" r="9"/><g class="atlas-pin-drop"><path class="atlas-pin-head" d="M0 0C-2.4-5.6-8-9-8-15.5a8 8 0 0 1 16 0C8-9 2.4-5.6 0 0Z"/><circle class="atlas-pin-eye" cy="-15.5" r="2.9"/></g></g></g>
         <g class="atlas-compass" data-x="${(PAD + km(16)).toFixed(1)}" data-y="${(PAD + km(26)).toFixed(1)}"><text y="-19" text-anchor="middle">N</text><circle r="12.5"/><path class="atlas-needle" d="M0-12l3.6 12h-7.2z"/><path d="M0 12l3.6-12h-7.2z"/></g>
@@ -94,6 +97,7 @@ export class Atlas {
     this.svg.querySelector('.atlas-grid').innerHTML = `<path d="${lines.join('')}"/>`;
   }
   show(spots) {
+    this.lights(spots);
     this.spots = shuffled(spots).slice(0, CARDS); if (!this.spots.length) return;
     this.track.innerHTML = this.spots.map((spot, i) => postcard(spot, i, this.spots.length)).join('');
     // Zero-length round-capped strokes draw dots that keep their pixel size at any zoom.
@@ -101,6 +105,16 @@ export class Atlas {
     this.root.querySelector('.spotlight').hidden = false;
     this.go(Math.min(1, this.spots.length - 1), false, true); this.syncPause();
     this.timer = setInterval(() => { if (this.running()) this.go(this.index + 1); }, DWELL);
+  }
+  // Night theme only (CSS hides them by day): a few town lights around every postcard place. Seeded, so they never jump.
+  lights(spots) {
+    let seed = 20261211; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, layers = ['', '', ''];
+    for (const spot of spots) for (let i = 0; i < 6; i++) {
+      const angle = random() * Math.PI * 2, reach = i ? Math.sqrt(random()) * 2.6 * KM : 0, bright = random();
+      const [x, y] = this.project([spot.point[0] + Math.cos(angle) * reach, spot.point[1] + Math.sin(angle) * reach]);
+      layers[bright < .5 ? 0 : bright < .85 ? 1 : 2] += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+    }
+    this.svg.querySelector('.atlas-lights').innerHTML = `<path class="light-halo" d="${layers.join('')}"/>` + layers.map((d, i) => `<path class="light-${i}" d="${d}"/>`).join('');
   }
   running() { return !this.paused && !this.hovered && !this.reducedMotion() && !document.hidden && this.root.isConnected && this.root.offsetParent !== null; }
   syncPause() {

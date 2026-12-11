@@ -10,7 +10,7 @@ flowchart LR
 
 | 入口 | 職責 |
 | --- | --- |
-| `public/app.js`、`map.js`、`atlas.js`、`theme.js` | 畫面、圈選與地圖操作；首頁地圖與共用色票 |
+| `public/app.js`、`map.js`、`atlas.js`、`theme.js`、`theme-boot.js` | 畫面、圈選與地圖操作；首頁地圖；白天與夜光島兩組色票（`theme-boot.js` 在首次繪製前套用已存的主題） |
 | `public/solo-game.js`、`solo-engine.js`、`solo-worker.js` | 單人狀態與瀏覽器計分 |
 | `public/multi-client.js` | 多人預載、交卷、重連與揭曉 |
 | `shared/scoring.js`、`rules.js` | 行政區 IoU、景點 S 曲線／點命中與最近距離、遊戲規則與排名 |

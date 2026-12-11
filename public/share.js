@@ -1,5 +1,6 @@
 import { drawPath, drawLandmarkTarget } from './map.js';
-import { INK } from './theme.js';
+// Postcards are printed on paper: share images keep the day palette whatever theme the page shows.
+import { DAY as INK } from './theme.js';
 import { poolName } from '../shared/rules.js';
 import { stampVerdict, stampDate, stampTilt } from './passport.js';
 
@@ -117,28 +118,29 @@ export function comparisonBounds(target = [], points = [], targetPoint = null) {
   return [box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin];
 }
 
-export function comparison(context, data, round, playerId, x, y, width, height, scope = {}) {
+// ink: the page passes its live palette for on-screen thumbnails; share images use the day palette.
+export function comparison(context, data, round, playerId, x, y, width, height, scope = {}, ink = INK) {
   const points = round.points, result = round.results[playerId];
   const b = round.targetPoint && scope.scopeOutline?.length ? comparisonBounds(scope.scopeOutline, points, round.targetPoint)
     : round.targetPoint && !points.length ? scope.extent || data.bounds : comparisonBounds(round.target, points, round.targetPoint);
   const inset = round.targetPoint ? 20 : 0; // Leave room for the fixed-size pin at the edge of a comparison.
   const scale = Math.min((width - inset * 2) / (b[2] - b[0]), (height - inset * 2) / (b[3] - b[1]));
   context.save(); context.beginPath(); context.rect(x, y, width, height); context.clip();
-  context.fillStyle = INK.sea; context.fillRect(x, y, width, height);
+  context.fillStyle = ink.sea; context.fillRect(x, y, width, height);
   context.translate(x + width / 2, y + height / 2); context.scale(scale, -scale); context.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
   const fill = (geometry, color) => { drawPath(context, geometry); context.fillStyle = color; context.fill('nonzero'); };
-  fill(data.land, INK.land);
-  if (round.targetPoint && round.answer) fill(round.answer, `${INK.stroke}35`);
-  for (const [key, color] of [['hit', INK.hit], ['extra', INK.extra], ['miss', INK.miss]]) if (result[key]) fill(result[key], color);
-  if (round.neutral?.length) fill(round.neutral, INK.neutral);
+  fill(data.land, ink.land);
+  if (round.targetPoint && round.answer) fill(round.answer, `${ink.stroke}35`);
+  for (const [key, color] of [['hit', ink.hit], ['extra', ink.extra], ['miss', ink.miss]]) if (result[key]) fill(result[key], color);
+  if (round.neutral?.length) fill(round.neutral, ink.neutral);
   if (round.targetPoint && scope.scopeOutline?.length) {
-    drawPath(context, scope.scopeOutline); context.strokeStyle = INK.scopeHard; context.lineWidth = 1.2 / scale; context.stroke();
+    drawPath(context, scope.scopeOutline); context.strokeStyle = ink.scopeHard; context.lineWidth = 1.2 / scale; context.stroke();
   }
-  drawPath(context, data.land); context.strokeStyle = INK.coast; context.lineWidth = .8 / scale; context.stroke();
+  drawPath(context, data.land); context.strokeStyle = ink.coast; context.lineWidth = .8 / scale; context.stroke();
   context.lineJoin = 'round'; context.lineWidth = 2 / scale;
-  if (points.length) { drawPath(context, [[points]]); context.strokeStyle = INK.stroke; context.stroke(); }
-  if (round.targetPoint) drawLandmarkTarget(context, round.targetPoint, result.landmark, scale);
-  else { drawPath(context, round.target); context.strokeStyle = INK.target; context.setLineDash([6 / scale, 4 / scale]); context.stroke(); }
+  if (points.length) { drawPath(context, [[points]]); context.strokeStyle = ink.stroke; context.stroke(); }
+  if (round.targetPoint) drawLandmarkTarget(context, round.targetPoint, result.landmark, scale, 1, ink);
+  else { drawPath(context, round.target); context.strokeStyle = ink.target; context.setLineDash([6 / scale, 4 / scale]); context.stroke(); }
   context.restore();
 }
 
