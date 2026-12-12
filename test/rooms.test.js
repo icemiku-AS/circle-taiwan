@@ -4,26 +4,33 @@ import test from 'node:test';
 import { build } from 'esbuild';
 import { Log, LogLevel, Miniflare } from 'miniflare';
 import { RULES_VERSION } from '../shared/rules.js';
+import { createFreeWorker } from '../server/free-rooms.js';
+
+const versions = { dataVersion: 'test-data', rulesVersion: RULES_VERSION, runtimeVersion: 'test-runtime' };
+const config = { ...versions, releaseId: 'build-a' };
+const headers = { 'X-Circle-Release': config.releaseId };
+
 
 test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局版本', { timeout: 30000 }, async t => {
-  const bundle = await build({ stdin: { contents: "import { createFreeWorker } from './server/free-rooms.js'; export default createFreeWorker();", resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' });
+  const bundle = await build({ stdin: { contents: `import { createFreeWorker } from './server/free-rooms.js'; export default createFreeWorker(${JSON.stringify(config)});`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' });
   const mf = new Miniflare({ script: bundle.outputFiles[0].text, modules: true, compatibilityDate: '2026-05-15', cf: false, port: 0, d1Databases: { DB: 'test-rooms' }, log: new Log(LogLevel.ERROR) });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('DB');
   const schema = await readFile(new URL('../server/free-schema.sql', import.meta.url), 'utf8');
   await db.batch(schema.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
-  const versions = { dataVersion: 'test-data', rulesVersion: RULES_VERSION, runtimeVersion: 'test-runtime' };
   const settings = { challenge: 'county', difficulty: 'easy', scope: 'mainland', count: 3, seconds: 20, capacity: 8 };
   async function command(input, session, expectedStatus = 200) {
-    const response = await mf.dispatchFetch('http://localhost/api/room', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.token}` } : {}) },
+    const response = await mf.dispatchFetch('http://localhost/api/room', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.token}` } : {}) },
       body: JSON.stringify({ requestId: crypto.randomUUID(), code: session?.code, ...input }) });
     const value = await response.json();
     assert.equal(response.status, expectedStatus, JSON.stringify(value));
     return value;
   }
   const plan = { type: 'create', nickname: 'A', settings, questions: ['county-a', 'county-b', 'county-c'], versions };
-  const outdated = await command({ ...plan, versions: { ...versions, rulesVersion: 'circle-taiwan-0.5' } }, null, 409);
-  assert.equal(outdated.error, 'version_mismatch');
+  for (const field of Object.keys(versions)) {
+    const outdated = await command({ ...plan, versions: { ...versions, [field]: 'old' } }, null, 409);
+    assert.equal(outdated.error, 'version_mismatch');
+  }
   const created = await command(plan), players = [created.session];
   assert.equal(created.details.settings.pool, 'popular'); assert.equal(created.details.settings.speedBonus, false);
   for (const nickname of ['B', 'C', 'D']) players.push((await command({ type: 'join', code: created.details.code, nickname, versions })).session);
@@ -31,9 +38,9 @@ test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局�
     await command({ type: 'loaded', revision: 1, versions }, session);
     await command({ type: 'ready', revision: 1, ready: true }, session);
   }
-  await db.prepare('UPDATE rooms SET versions=? WHERE id=?').bind(JSON.stringify({ ...versions, rulesVersion: 'circle-taiwan-0.5' }), created.summary.room).run();
-  assert.equal((await command({ type: 'start', revision: 1 }, players[0], 409)).error, 'version_mismatch');
   await db.prepare('UPDATE rooms SET versions=? WHERE id=?').bind(JSON.stringify(versions), created.summary.room).run();
+  assert.equal((await command({ type: 'start', revision: 1 }, players[0], 410)).error, 'room_closed');
+  await db.prepare('UPDATE rooms SET versions=? WHERE id=?').bind(JSON.stringify(config), created.summary.room).run();
   let state = await command({ type: 'start', revision: 1 }, players[0]);
   const roomId = state.summary.room;
   async function allowAnswers() { await db.prepare('UPDATE rooms SET start_at=? WHERE id=?').bind(Date.now() - 1000, roomId).run(); }
@@ -66,10 +73,8 @@ test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局�
   assert.equal(state.summary.phase, 'results');
   assert.deepEqual(state.details.cumulativeStandings.map(p => [p.points, p.rank, p.validRounds]), [[10, 1, 2], [10, 1, 2], [5, 3, 2], [0, 4, 2]]);
   for (const p of state.details.cumulativeStandings) assert.equal(p.points, p.perQuestion.reduce((sum, q) => sum + q.points, 0));
-  // Reuse sealed answers to model a room created before the rule upgrade.
-  await db.prepare('UPDATE rooms SET versions=?,metadata_version=metadata_version+1 WHERE id=?').bind(JSON.stringify({ ...versions, rulesVersion: 'circle-taiwan-0.5' }), roomId).run();
-  const legacy = await command({ type: 'resume' }, players[0]);
-  assert.deepEqual(legacy.details.cumulativeStandings.map(p => [p.points, p.rank]), [[1, 1], [1, 2], [1, 3], [0, 4]]);
+  await db.prepare('UPDATE rooms SET versions=? WHERE id=?').bind(JSON.stringify({ ...config, releaseId: 'previous' }), roomId).run();
+  assert.equal((await command({ type: 'resume' }, players[0], 410)).error, 'room_closed');
   for (const input of [{ pool: 'unknown' }, { scope: 'county', county: '63000', pool: 'trip' }, { scope: 'town' }, { scope: 'county', county: '' }, { scope: 'county', county: 63000 }]) {
     await command({ ...plan, settings: { ...settings, challenge: 'landmark', ...input } }, null, 400);
   }
@@ -96,7 +101,7 @@ test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局�
     assert.equal(current.summary.phase, 'reveal');
     assert.deepEqual(current.details.roundStandings.map(p => [p.score, p.points]), [[10, 1], [0, 0]]);
     const drawings = await mf.dispatchFetch(`http://localhost/api/round?code=${host.details.code}&game=${current.summary.game}&question=${current.summary.round}`,
-      { headers: { Authorization: `Bearer ${host.session.token}` } });
+      { headers: { ...headers, Authorization: `Bearer ${host.session.token}` } });
     assert.equal(drawings.status, 200); assert.equal((await drawings.json()).drawings.length, 2);
     current = await command({ type: 'next', gameId: current.summary.game, questionId: current.summary.round }, host.session);
     assert.equal(current.summary.phase, 'results');
@@ -108,25 +113,24 @@ test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局�
 });
 
 test('房間自動換題：共用期限、原子推進、舊局與身分限制', { timeout: 30000 }, async t => {
-  const bundle = await build({ stdin: { contents: "import { createFreeWorker } from './server/free-rooms.js'; export default { fetch(request, env, ctx) { const at = Number(request.headers.get('X-Test-Now')); return createFreeWorker({ now: () => at }).fetch(request, env, ctx); } };", resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' });
+  const bundle = await build({ stdin: { contents: `import { createFreeWorker } from './server/free-rooms.js'; export default { fetch(request, env, ctx) { const at = Number(request.headers.get('X-Test-Now')); return createFreeWorker({ ...${JSON.stringify(config)}, now: () => at }).fetch(request, env, ctx); } };`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' });
   const mf = new Miniflare({ script: bundle.outputFiles[0].text, modules: true, compatibilityDate: '2026-05-15', cf: false, port: 0, d1Databases: { DB: 'test-auto-next' }, log: new Log(LogLevel.ERROR) });
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('DB');
   const schema = await readFile(new URL('../server/free-schema.sql', import.meta.url), 'utf8');
   await db.batch(schema.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
   let at = 1800000000000;
-  const versions = { dataVersion: 'test-data', rulesVersion: RULES_VERSION, runtimeVersion: 'test-runtime' };
   const settings = { challenge: 'county', difficulty: 'easy', scope: 'mainland', count: 3, seconds: 20, capacity: 3 };
   const plan = { settings, questions: ['a', 'b', 'c'], versions };
   async function request(input, session, expected = 200) {
-    const response = await mf.dispatchFetch('http://localhost/api/room', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Test-Now': String(at), ...(session ? { Authorization: `Bearer ${session.token}` } : {}) },
+    const response = await mf.dispatchFetch('http://localhost/api/room', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', 'X-Test-Now': String(at), ...(session ? { Authorization: `Bearer ${session.token}` } : {}) },
       body: JSON.stringify({ requestId: crypto.randomUUID(), code: session?.code, ...input }) });
     const value = await response.json();
     if (expected !== null) assert.equal(response.status, expected, JSON.stringify(value));
     return { status: response.status, ...value };
   }
   async function poll(session) {
-    const response = await mf.dispatchFetch(`http://localhost/api/room?code=${session.code}`, { headers: { Authorization: `Bearer ${session.token}`, 'X-Test-Now': String(at) } });
+    const response = await mf.dispatchFetch(`http://localhost/api/room?code=${session.code}`, { headers: { ...headers, Authorization: `Bearer ${session.token}`, 'X-Test-Now': String(at) } });
     assert.equal(response.status, 200);
     return response.json();
   }
@@ -225,19 +229,95 @@ test('房間自動換題：共用期限、原子推進、舊局與身分限制',
     assert.equal((await request(input, players[0], 410)).error, 'room_closed');
   });
 
-  await t.test('0.8 舊局保留交卷期限與房主手動換題', async () => {
+  await t.test('已揭曉的舊房不能再換題或讀取筆跡', async () => {
     let { state, players } = await start();
-    await db.prepare('UPDATE rooms SET versions=? WHERE id=?').bind(JSON.stringify({ ...versions, rulesVersion: 'circle-taiwan-0.8' }), state.summary.room).run();
-    const deadline = state.summary.deadline;
     state = await reveal(state, players);
-    assert.equal(state.summary.nextAt, null); assert.equal(state.summary.deadline, deadline);
-    at = deadline + 20000;
-    assert.equal((await request(next(state), players[1], 403)).error, 'host_only');
-    state = await request(next(state), players[0]);
-    assert.equal(state.summary.index, 1);
-    const nextDeadline = state.summary.deadline;
-    at = nextDeadline + 10000;
-    state = await request({ ...next(state), type: 'force-settle' }, players[0]);
-    assert.equal(state.summary.nextAt, null); assert.equal(state.summary.deadline, nextDeadline);
+    await db.prepare('UPDATE rooms SET versions=? WHERE id=?').bind(JSON.stringify(versions), state.summary.room).run();
+    assert.equal((await request(next(state), players[0], 410)).error, 'room_closed');
+    const response = await mf.dispatchFetch(`http://localhost/api/round?code=${players[0].code}&game=${state.summary.game}&question=${state.summary.round}`,
+      { headers: { ...headers, Authorization: `Bearer ${players[0].token}`, 'X-Test-Now': String(at) } });
+    assert.equal(response.status, 410);
+    assert.equal((await response.json()).error, 'room_closed');
   });
+});
+
+test('舊分頁與未帶發布識別的請求一律在 D1 之前停止', async () => {
+  assert.throws(() => createFreeWorker(), /configuration/);
+  const worker = createFreeWorker(config);
+  for (const release of [null, 'build-b']) {
+    const headers = release ? { 'X-Circle-Release': release } : {};
+    for (const action of ['create', 'join', 'resume', 'poll', 'submit', 'replay', 'leave', 'GET', 'round']) {
+      const url = 'https://example.test/api/' + (action === 'round' ? 'round' : 'room');
+      const options = ['GET', 'round'].includes(action) ? { headers } : {
+        method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: action, requestId: crypto.randomUUID(), versions })
+      };
+      const response = await worker.fetch(new Request(url, options), {});
+      assert.equal(response.status, release ? 409 : 410, action);
+      const error = await response.json();
+      assert.equal(error.error, release ? 'version_mismatch' : 'room_closed');
+      assert.match(error.message, /重新整理/);
+    }
+  }
+});
+
+test('同庫換版、房號碰撞、併發滿房與重連查詢次數', async t => {
+  const mf = new Miniflare({ script: 'export default { fetch() { return new Response() } }', modules: true,
+    compatibilityDate: '2026-05-15', cf: false, port: 0, d1Databases: { DB: 'test-limit' }, log: new Log(LogLevel.ERROR) });
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('DB');
+  const schema = await readFile(new URL('../server/free-schema.sql', import.meta.url), 'utf8');
+  await db.batch(schema.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
+  const sql = [];
+  const DB = {
+    prepare(text) { sql.push(text); return db.prepare(text); },
+    batch(statements) { return db.batch(statements); }
+  };
+  const plan = { type: 'create', nickname: 'A', questions: ['a'], versions,
+    settings: { challenge: 'county', difficulty: 'easy', scope: 'mainland', count: 1, seconds: 20, capacity: 2 } };
+  const worker = createFreeWorker(config);
+  async function post(input, session, expected = 200, app = worker, release = config.releaseId) {
+    const response = await app.fetch(new Request('https://example.test/api/room', { method: 'POST',
+      headers: { 'X-Circle-Release': release, 'Content-Type': 'application/json', ...(session && { Authorization: `Bearer ${session.token}` }) },
+      body: JSON.stringify({ requestId: crypto.randomUUID(), code: session?.code, ...input }) }), { DB });
+    const value = await response.json();
+    if (expected) assert.equal(response.status, expected, value.error);
+    return value;
+  }
+  const previous = createFreeWorker({ ...config, releaseId: 'previous' });
+  const old = await post(plan, null, 200, previous, 'previous');
+  assert.equal((await post({ type: 'resume' }, old.session, 410)).error, 'room_closed');
+  assert.equal((await post({ type: 'join', code: old.session.code, nickname: 'B', versions }, null, 410)).error, 'room_closed');
+
+  const create = { ...plan, requestId: crypto.randomUUID() };
+  const first = await post(create);
+  for (const type of ['resume', 'poll']) {
+    sql.length = 0;
+    const result = await post({ type }, first.session);
+    assert.equal(sql.length, 3);
+    assert.deepEqual(result.details, first.details);
+    assert.equal((await post({ type }, { ...first.session, token: 'invalid' }, 403)).error, 'identity_lost');
+  }
+  // Force exactly one collision, then let the generator draw a free code.
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  t.mock.method(crypto, 'getRandomValues', bytes => {
+    bytes.set([...first.session.code].map(c => alphabet.indexOf(c)));
+    return bytes;
+  }, { times: 1 });
+  sql.length = 0;
+  const second = await post(plan);
+  assert.notEqual(second.session.code, first.session.code);
+  assert.equal(sql.filter(text => text.startsWith('INSERT OR IGNORE INTO rooms(')).length, 2);
+  // Fill to 63 current rooms, leaving one slot for two simultaneous hosts.
+  for (let n = 2; n < 63; n++) await post(plan);
+  const last = await Promise.all([post(plan, null, 0), post(plan, null, 0)]);
+  assert.equal(last.filter(v => v.session).length, 1);
+  assert.equal(last.filter(v => v.error === 'rooms_full').length, 1);
+  sql.length = 0;
+  assert.equal((await post(plan, null, 503)).error, 'rooms_full');
+  assert.equal(sql.filter(text => text.startsWith('INSERT OR IGNORE INTO rooms(')).length, 1);
+  assert.deepEqual((await post(create)).session, first.session);
+  assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE versions=?').bind(JSON.stringify(config)).first('n'), 64);
+  await post({ type: 'leave' }, second.session);
+  assert.ok((await post(plan)).session);
 });

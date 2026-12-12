@@ -19,8 +19,9 @@ async function fixture(t, respond) {
   const serverNow = () => wall + serverOffset;
   const snapshot = () => structuredClone({ ...packet, summary: { ...packet.summary, now: serverNow() } });
   const advanceRound = () => Object.assign(packet.summary, { phase: 'playing', round: 'round-b', index: 1, version: 2, metadata: 2, start: serverNow() + 6000, deadline: serverNow() + 26000, nextAt: null, players: [[0, 1, 1, 0, null], [1, 1, 1, 0, null]] });
-  const client = new MultiplayerHTTP({ manifest, data, document: { hidden: false, addEventListener() {}, removeEventListener() {} }, storage: { getItem() { return null; }, removeItem() {} },
+  const client = new MultiplayerHTTP({ releaseId: 'build-a', manifest, data, document: { hidden: false, addEventListener() {}, removeEventListener() {} }, storage: { getItem() { return null; }, removeItem() {} },
     fetch: async (url, options) => {
+      assert.equal(options.headers['X-Circle-Release'], 'build-a');
       const input = options.body ? JSON.parse(options.body) : null;
       requests.push({ method: options.method, input });
       const response = await respond?.({ input, packet, requests, serverNow, advanceRound });
@@ -117,4 +118,46 @@ test('舊局沒有 nextAt 時不自動換題；非房主返回大廳只做一次
   await f.client.send(JSON.stringify({ type: 'replay' }));
   assert.equal(f.requests.length, before + 2); assert.equal(f.requests.at(-1).method, 'GET');
   assert.equal(f.client.summary.phase, 'lobby'); assert.equal(f.client.final, false); assert.equal(f.timers.size, 1);
+});
+
+test('發布切換後停止輪詢、清除待送答案，只通知移除一次', async t => {
+  const f = await fixture(t, () => Response.json({ error: 'version_mismatch', message: '請重新整理' }, { status: 409 }));
+  const removed = [];
+  f.client.storage.removeItem = key => removed.push(key);
+  f.client.pending = { answer: {} };
+  await f.advance(30000);
+  assert.equal(f.requests.length, 1);
+  assert.deepEqual(removed, ['circle-pending:ABCD23']);
+  assert.equal(f.client.pending, null);
+  assert.equal(f.client.readyState, 3);
+  assert.equal(f.timers.size, 0);
+  assert.deepEqual(f.events.filter(e => e.type !== 'state'), [{ type: 'removed', code: 'version_mismatch', message: '請重新整理' }]);
+});
+
+test('交卷時換版不進入重新上傳迴圈', async t => {
+  const f = await fixture(t, () => Response.json({ error: 'room_closed', message: '請重新開房' }, { status: 410 }));
+  f.client.pending = { answer: { status: 'ok' } };
+  await f.client.upload();
+  await f.advance(30000);
+  assert.deepEqual(f.requests.map(r => r.input.type), ['submit']);
+  assert.equal(f.client.pending, null);
+  assert.equal(f.events.at(-1).type, 'removed');
+  assert.equal(f.timers.size, 0);
+});
+
+test('中斷連線顯示中文提示，離線交卷重送沿用相同識別，保留待送答案', async t => {
+  const f = await fixture(t, () => { throw new TypeError('Failed to fetch'); });
+  await f.advance(4500);
+  assert.equal(f.events.at(-1).message, '暫時無法連線，請檢查網路後重試。');
+  f.client.pending = { answer: { status: 'ok', submissionId: 'answer' } };
+  const upload = f.client.upload();
+  await new Promise(setImmediate);
+  await f.advance(1000);
+  await upload;
+  const attempts = f.requests.filter(r => r.input?.type === 'submit');
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(attempts[0].input, attempts[1].input);
+  assert.equal(f.client.pending.answer.submissionId, 'answer');
+  assert.equal(f.client.localError, 'upload');
+  assert.equal(f.events.filter(e => e.type === 'error').length, 1);
 });

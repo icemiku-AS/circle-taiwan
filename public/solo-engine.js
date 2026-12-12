@@ -28,6 +28,8 @@ export class SoloEngine {
   async score(regionId, points, bounds) { await this.ready(); return this.request('score', { regionId, points, bounds }); }
   async prepare(regionId) { await this.ready(); return this.request('prepare', { regionId }); }
   async geometry(regionId) { await this.ready(); return this.request('geometry', { regionId }); }
+  // Area of a finished stroke after the same union the score uses, for the live landmark estimate.
+  async area(points, bounds) { await this.ready(); return this.request('area', { points, bounds }); }
   close(error = new Error('已取消計分')) {
     this.worker?.terminate(); this.worker = null; this.initializing = null;
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(error); } this.pending.clear();

@@ -24,16 +24,21 @@ export const THEME_BAR = Object.freeze({ day: '#f3ead7', night: '#061722' });
 // The live palette. Drawing code reads it at paint time, so switching themes only needs a repaint.
 // theme-boot.js sets data-theme before the first paint; reading it here keeps the first canvas frame in step.
 export const INK = { ...(globalThis.document?.documentElement?.dataset?.theme === 'night' ? NIGHT : DAY) };
-export function applyInk(name) { Object.assign(INK, THEMES[name] || DAY); return INK.theme; }
+export function applyInk(name) {
+  Object.assign(INK, THEMES[name] || DAY);
+  if (INK.theme !== 'night') { for (const source of [...nightTiles.keys()]) releaseNightTile(source); pendingTiles.length = 0; }
+  return INK.theme;
+}
 
 // Room colours are picked for paper; on the night sea the darker ones (blue, purple, grey) vanish, so each gets a lit twin.
 const NIGHT_PLAYERS = { '#D55E00': '#FF8A4C', '#0072B2': '#5AB8FF', '#CC79A7': '#F2A6D0', '#9A7300': '#E6B53C', '#5B3F8C': '#B49BF0', '#009E73': '#3FE3B2', '#B14444': '#FF7B7B', '#495057': '#C3CBD2' };
 export const tone = color => (INK.theme === 'night' && typeof color === 'string' && NIGHT_PLAYERS[color.toUpperCase()]) || color;
 
 // The terrain clue is a light hillshade baked into images. At night it is remapped to dark teal by brightness, which keeps the
-// light-and-shadow contrast of the relief; nothing else about the clue changes. Results are cached per source image, so a
-// night copy lives exactly as long as the tile it came from, inside the tile cache's own limit.
-const nightTerrain = new WeakMap(), pendingTiles = [];
+// light-and-shadow contrast of the relief; nothing else about the clue changes. The overview copy is cached per image. Detail
+// tile copies count against the tile cache's 96 MiB budget (SoloAssets.tileUsage) and are dropped with their tile, or all
+// at once when the day theme returns.
+const nightTerrain = new WeakMap(), nightTiles = new Map(), pendingTiles = [];
 let terrainReady = null, converting = false, shade = null;
 function recolour(source) {
   const canvas = document.createElement('canvas'); canvas.width = source.width; canvas.height = source.height;
@@ -63,7 +68,7 @@ export function themedTerrain(source) {
 // Detail tiles are converted a few at a time between frames; until a tile is ready the map shows the overview there.
 export function themedTile(source) {
   if (INK.theme !== 'night' || !source?.width || !globalThis.document) return source;
-  const ready = nightTerrain.get(source);
+  const ready = nightTiles.get(source);
   if (ready) return ready;
   if (!pendingTiles.includes(source)) pendingTiles.push(source);
   if (!converting) { converting = true; setTimeout(convertTiles, 0); }
@@ -73,10 +78,15 @@ function convertTiles() {
   const start = performance.now();
   while (pendingTiles.length && performance.now() - start < 8) {
     const source = pendingTiles.shift();
-    if (source.width && INK.theme === 'night' && !nightTerrain.has(source)) nightTerrain.set(source, recolour(source));
+    if (source.width && INK.theme === 'night' && !nightTiles.has(source)) nightTiles.set(source, recolour(source));
   }
   if (pendingTiles.length) { setTimeout(convertTiles, 0); return; }
   converting = false; terrainReady?.();
+}
+export function releaseNightTile(source) {
+  const copy = nightTiles.get(source);
+  if (copy) { copy.width = copy.height = 0; nightTiles.delete(source); }
+  const queued = pendingTiles.indexOf(source); if (queued >= 0) pendingTiles.splice(queued, 1);
 }
 // The map registers here to repaint once converted tiles are available.
 export function onTerrainReady(listener) { terrainReady = listener; }

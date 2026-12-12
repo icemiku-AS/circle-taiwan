@@ -6,8 +6,8 @@ import { landmarkRulesForSettings } from '../shared/scoring.js';
 
 const newId=()=>crypto.randomUUID();
 export class MultiplayerHTTP {
-  constructor({manifest,data,capture,storage,fetch:fetcher=(...args)=>globalThis.fetch(...args),engineFactory=(...args)=>new SoloEngine(...args),document:doc=globalThis.document}={}) {
-    Object.assign(this,{manifest,data,capture,fetcher,engineFactory,doc});
+  constructor({releaseId,manifest,data,capture,storage,fetch:fetcher=(...args)=>globalThis.fetch(...args),engineFactory=(...args)=>new SoloEngine(...args),document:doc=globalThis.document}={}) {
+    Object.assign(this,{releaseId,manifest,data,capture,fetcher,engineFactory,doc});
     try{this.storage=storage??globalThis.sessionStorage;}catch{}
     this.readyState=0;this.queue=[];this.bufferedAmount=0;this.generation=0;this.offset=0;this.draftPoints=[];this.detailsCache=new Map();
     this.hidden=Boolean(doc?.hidden);this.visibility=()=>this.setHidden(Boolean(doc.hidden));doc?.addEventListener('visibilitychange',this.visibility);
@@ -21,11 +21,26 @@ export class MultiplayerHTTP {
   async request(input,signal) {
     // Visibility only aborts GET polls; a POST times out independently and retries its receipt ID.
     signal=signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000);
-    const response=await this.fetcher(input.url||'/api/room',{method:input.url?'GET':'POST',signal,
-      headers:{...(!input.url?{'Content-Type':'application/json'}:{}),...(this.session?.token?{Authorization:`Bearer ${this.session.token}`}:{})},
-      ...(!input.url?{body:JSON.stringify(input)}:{})});
+    let response;
+    try {
+      response=await this.fetcher(input.url||'/api/room',{method:input.url?'GET':'POST',signal,
+        headers:{'X-Circle-Release':this.releaseId||'',...(!input.url?{'Content-Type':'application/json'}:{}),...(this.session?.token?{Authorization:`Bearer ${this.session.token}`}:{})},
+        ...(!input.url?{body:JSON.stringify(input)}:{})});
+    } catch(cause) {
+      if(cause.name!=='TypeError'&&cause.name!=='TimeoutError')throw cause;
+      throw Object.assign(new Error('暫時無法連線，請檢查網路後重試。',{cause}),{code:'network'});
+    }
     let value;try{value=await response.json();}catch{throw Object.assign(new Error('服務暫時無法回應，請稍後重試。'),{code:'unavailable',status:response.status});}
-    if(!response.ok)throw Object.assign(new Error(value.message||'請求失敗，請稍後重試。'),{code:value.error,status:response.status});
+    if(!response.ok){
+      const error=Object.assign(new Error(value.message||'請求失敗，請稍後重試。'),{code:value.error,status:response.status});
+      if(this.readyState===1&&['room_closed','identity_lost','version_mismatch'].includes(error.code)){
+        if(this.session)this.removePending();
+        this.pending=null;
+        this.emit({type:'removed',code:error.code,message:error.message});
+        if(this.readyState===1)this.close();
+      }
+      throw error;
+    }
     return value;
   }
   async command(input) {
@@ -74,14 +89,14 @@ export class MultiplayerHTTP {
       results:current?.results||null,voided:current?.voided||false,neutralNames:region?.neutralNames||[],scoredAt:s.now,nextAt:s.nextAt??null}:null;
     const state={type:'state',free:true,code:d.code,mode:'multi',rulesVersion:d.versions.rulesVersion,phase,gameId:s.game,hostId:players.find(p=>p.seat===s.host)?.id,you:me.id,players,settings,settingsRevision:s.plan,
       serverNow:this.now(),question:q,notices:[],expiresAt:s.expires,localFailure:this.localError,canReportFailure:this.localError==='calculation'&&(this.pending?.attempts||0)>=2,
-      error:this.localError==='upload'?'圈選與成績已保留，請重新送出。':'計分失敗，圈選已保留，請重試。',
+      error:this.localError==='upload'?'圈選與成績已保留，請確認連線後重新送出。':'計分失敗，圈選已保留，請重試。',
       roundStandings:d.roundStandings,cumulativeStandings:d.cumulativeStandings,standings:s.phase==='results'?d.cumulativeStandings:null,
       history:s.phase==='results'?d.rounds.map(r=>{const region=this.data.regions.find(q=>q.id===r.regionId);return{...r,name:displayName(region,d.settings,this.data.regions)||r.regionId,officialName:region?.officialName,anchorLabel:region?.anchorLabel};}):null};
     this.state=state;this.lastPhase=phase;this.emit(state);
   }
   async loadEngine() {
     const d=this.details,key=`${this.summary.room}:${this.summary.plan}`;
-    if(JSON.stringify(d.versions)!==JSON.stringify(this.versions))throw new Error('房間與你的遊戲版本不同。請先重新整理；仍出現的話，代表房間是用舊版開的，請房主回首頁開新房。');
+    if(JSON.stringify(d.versions)!==JSON.stringify(this.versions))throw new Error('遊戲已更新，請重新整理後再開房或加入新房。');
     if(this.engineKey!==key){
       const rules=landmarkRulesForSettings(d.settings,this.data.regions.find(r=>r.id===d.settings.county)?.areaM2);
       this.engine?.close();this.engineKey=key;this.engine=this.engineFactory(this.manifest,this.data,d.questions,rules);
@@ -124,7 +139,7 @@ export class MultiplayerHTTP {
     const p=this.pending;if(!p?.answer||this.uploading===p||this.readyState!==1)return;
     this.uploading=p;this.localError=null;this.publish();
     try{await this.command({type:'submit',gameId:p.gameId,questionId:p.questionId,answer:p.answer});}
-    catch(error){if(this.pending===p){if(['round_closed','round_changed'].includes(error.code)){this.pending=null;this.removePending();await this.syncOnce();this.message(error.message);}else{this.localError='upload';this.message(error.message);}}}
+    catch(error){if(this.pending===p){if(['round_closed','round_changed'].includes(error.code)){this.pending=null;this.removePending();await this.syncOnce();this.message(error.message);}else{this.localError='upload';if(error.code!=='network')this.message(error.message);}}}
     finally{if(this.uploading===p)this.uploading=null;this.publish();this.schedulePoll();}
   }
   retry(){if(this.pending?.answer)return this.upload();return this.compute();}
@@ -149,8 +164,11 @@ export class MultiplayerHTTP {
           // Settings changes re-plan freely; only a started game counts as asked.
           if(m.type==='start'&&this.details?.questions?.length)rememberQuestions(this.details.settings.challenge,this.details.questions);}
         resolve(true);
-      }catch(error){if(['room_closed','identity_lost'].includes(error.code)){this.stopPolling();this.emit({type:'removed',message:error.message});}
-        else{if(!(error.code==='round_changed'&&['next','force-next'].includes(m.type)))this.message(error.message);if(['round_changed','state_changed'].includes(error.code))await this.syncOnce().catch(()=>{});}resolve(false);}
+      }catch(error){
+        if(!(error.code==='round_changed'&&['next','force-next'].includes(m.type)))this.message(error.message);
+        if(['round_changed','state_changed'].includes(error.code))await this.syncOnce().catch(()=>{});
+        resolve(false);
+      }
     }}finally{this.running=false;this.schedulePoll();}
   }
   stopPolling(){this.generation++;clearTimeout(this.timer);this.timer=null;this.pollController?.abort();}
@@ -174,8 +192,9 @@ export class MultiplayerHTTP {
         }else await this.syncOnce(this.pollController.signal);
       }
       catch(error){if(error.name!=='AbortError'){
-        if(['room_closed','identity_lost'].includes(error.code)){this.stopPolling();this.emit({type:'removed',message:error.message});return;}
-        retryDelay=4500;this.message(error.message);if(error.status===429){this.stopPolling();return;}
+        retryDelay=4500;
+        if(error.code!=='network'||this.localError!=='upload')this.message(error.message);
+        if(error.status===429){this.stopPolling();return;}
       }}finally{if(generation===this.generation)this.schedulePoll(retryDelay);}
     },Math.max(delay,retryDelay));
   }

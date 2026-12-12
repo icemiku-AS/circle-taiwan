@@ -1,9 +1,9 @@
 import './vendor/polygon-clipping.umd.min.js';
 import './vendor/polyclip-ts.umd.min.js';
-import { createScoring, validatePoints } from './shared/scoring.js';
+import { area, createScoring, validatePoints } from './shared/scoring.js';
 import { compressedJSON } from './solo-assets.js';
 
-const { prepareScorer, prepareLandmarkScorer } = createScoring(globalThis.polygonClipping, globalThis.polyclip);
+const { normalizeStroke, prepareScorer, prepareLandmarkScorer } = createScoring(globalThis.polygonClipping, globalThis.polyclip);
 let land, landmarkRules, regions = new Map(), regionId, score, queue = Promise.resolve();
 self.onmessage = ({ data }) => {
   queue = queue.then(async () => {
@@ -31,7 +31,8 @@ self.onmessage = ({ data }) => {
           const { answer, ...result } = score(validatePoints(data.points, data.bounds));
           value = r.kind === 'landmark' ? { result, answer, target: [], targetPoint: r.point, neutral: [] } : { result, target: r.geometry, neutral: r.neutral };
         }
-      } else throw new Error('未知計分操作');
+      } else if (data.action === 'area') value = area(normalizeStroke(validatePoints(data.points, data.bounds)));
+      else throw new Error('未知計分操作');
       self.postMessage({ id: data.id, value });
     } catch (error) { console.error('計分處理失敗', error); self.postMessage({ id: data.id, error: error.message }); }
   });

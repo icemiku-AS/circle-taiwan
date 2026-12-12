@@ -154,7 +154,10 @@ export class GameMap {
     this.points = this.beforeStroke.points; this.keyboardDrawing = this.beforeStroke.keyboardDrawing;
     this.beforeStroke = this.gesture?.undoBefore; this.gesture = null; this.onChange(this.points, true); this.render();
   }
-  undo() { if (this.editable && !this.gesture?.drawing && this.beforeStroke) this.restoreStroke(); }
+  // What the dock offers right now. The app reads both after every change, in every mode.
+  canSubmit() { return this.editable && this.points.length >= 3 && !this.gesture?.drawing && !this.keyboardDrawing; }
+  canUndo() { return this.editable && Boolean(this.beforeStroke) && !this.gesture?.drawing; }
+  undo() { if (this.canUndo()) this.restoreStroke(); }
   clear() {
     if (!this.editable || !this.points.length) return;
     this.beforeStroke = { points: this.points.slice(), keyboardDrawing: this.keyboardDrawing };

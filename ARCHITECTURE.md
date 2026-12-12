@@ -11,7 +11,8 @@ flowchart LR
 | 入口 | 職責 |
 | --- | --- |
 | `public/app.js`、`map.js`、`atlas.js`、`theme.js`、`theme-boot.js` | 畫面、圈選與地圖操作；首頁地圖；白天與夜光島兩組色票（`theme-boot.js` 在首次繪製前套用已存的主題） |
-| `public/solo-game.js`、`solo-engine.js`、`solo-worker.js` | 單人狀態與瀏覽器計分 |
+| `public/controls.js`、`estimate.js` | 重畫後找回同一個控制項（依玩家 ID）；景點即時估分的面積由計分 Worker 量測，失敗不快取 |
+| `public/solo-game.js`、`solo-engine.js`、`solo-worker.js` | 單人狀態與瀏覽器計分；Worker 也替即時估分算交叉筆畫的聯集面積 |
 | `public/multi-client.js` | 多人預載、交卷、重連與揭曉 |
 | `shared/scoring.js`、`rules.js` | 行政區 IoU、景點 S 曲線／點命中與最近距離、遊戲規則與排名 |
 | `server/free-rooms.js`、`free-schema.sql` | 房間、玩家與逐題收件 |
@@ -30,4 +31,11 @@ flowchart LR
 
 `circle-taiwan-1.0` 加入房間選項 `speedBonus`（快手加成），只存在房間設定 JSON 並在算名次分時套用，不新增欄位。生存模式只在單人：生存把題數設為 `SURVIVAL`（50），第三次失誤就結算。v2.0.1 的單人提示已在 v2.1.0 拿掉。
 
-自 `circle-taiwan-0.9` 起，房間重用 `deadline` 作為當前階段期限：作答時是交卷期限，揭曉時是伺服器寫入的十秒換題期限，並以 `nextAt` 回傳。前端沿用輪詢 timer，到期呼叫既有 `next`；房主可提前、其他有效參賽者只能到期後觸發，SQL 同時檢查局／題／階段與期限，競爭請求只推進一次。舊局維持手動；結算停止輪詢，非房主點「返回大廳」才做一次同步。所有分頁暫停時沒有背景排程，恢復後再同步。
+自 `circle-taiwan-0.9` 起，房間重用 `deadline` 作為當前階段期限：作答時是交卷期限，揭曉時是伺服器寫入的十秒換題期限，並以 `nextAt` 回傳。前端沿用輪詢 timer，到期呼叫既有 `next`；房主可提前、其他有效參賽者只能到期後觸發，SQL 同時檢查局／題／階段與期限，競爭請求只推進一次。結算停止輪詢，非房主點「返回大廳」才做一次同步。所有分頁暫停時沒有背景排程，恢復後再同步。
+
+## 多人發布與房間生命週期
+
+- `npm run release -- --output <空目錄>` 每次產生新的 `releaseId`。首頁、`environment.json`、`release.json` 與 `/api/health` 應一致。只發布這次建置的資產、Worker 和套好 schema 的空白 D1，復原包另存。
+- 協定 4 從當前頁面的 `data-release-id` 取得識別碼。`/api/room` 和 `/api/round` 都帶 `X-Circle-Release`。Worker 先驗證，再存取 D1。缺少識別碼回 410，舊分頁會在下次同步時停止輪詢。識別碼不同回 409，重整後才能重新連線。識別碼公開，玩家身分仍以房間 token 驗證。
+- Worker 以建置時的圖資、規則、執行環境和發布識別碼寫入 `rooms.versions`。即使資料庫中有前版房間，也不能加入、恢復或讀取其答案。每次發布上限 64 間，開房在同一條 SQL 內檢查上限及新增房間。重送優先回傳原收據，只有房號碰撞且仍有空間才重抽。
+- GET、POST 輪詢與恢復連線共用一次 D1 批次查詢，同時核對房間、有效玩家和可見的成績。房主關房時一併清除成員和答案。逾期房間分批清除。

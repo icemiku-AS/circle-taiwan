@@ -77,16 +77,20 @@ export function landmarkFeedback(result) {
   if (result.status === 'skipped') return '已跳過';
   const detail = result.landmark;
   if (!detail || detail.hit === null) return '圈選無效';
-  return detail.hit ? `🟢 命中 · 面積 ${areaText(detail.areaM2)} km²`
+  return detail.hit ? `🟢 命中 · 面積 ${areaText(detail.areaM2)}`
     : `🔴 未中 · ${landmarkDistance(detail.outsideDistanceM)}`;
 }
-// Same rounding as the live estimate: small areas keep decimals, large ones get thousands separators.
-export const areaText = areaM2 => { const km2 = areaM2 / 1e6; return km2 < 1 ? km2.toFixed(2) : km2 < 100 ? km2.toFixed(1) : Math.round(km2).toLocaleString('zh-TW'); };
+// One formatter, unit included, for every area on screen and on share images: m² below 10,000 m², km² above, where small
+// values keep decimals and large ones get thousands separators. Display only; scores keep full precision.
+export const areaText = areaM2 => {
+  const m2 = Math.round(areaM2), km2 = areaM2 / 1e6;
+  if (m2 < 10000) return `${m2.toLocaleString('zh-TW')} m²`;
+  return `${km2 < 1 ? km2.toFixed(2) : km2 < 100 ? km2.toFixed(1) : Math.round(km2).toLocaleString('zh-TW')} km²`;
+};
 const landmarkDistance = meters => meters < 100 ? '差不到 0.1 km' : `差 ${(meters / 1000).toFixed(1)} km`;
 export function landmarkDetails(detail) {
   if (!detail || detail.hit === null) return '圈選無效';
-  const area = detail.areaM2 < 10000 ? `${detail.areaM2.toFixed(2)} m²` : `${(detail.areaM2 / 1e6).toLocaleString('zh-TW', { maximumFractionDigits: 2 })} km²`;
-  return `${detail.hit ? '命中' : `未中 · ${landmarkDistance(detail.outsideDistanceM)}`} · 面積 ${area}`;
+  return `${detail.hit ? '命中' : `未中 · ${landmarkDistance(detail.outsideDistanceM)}`} · 面積 ${areaText(detail.areaM2)}`;
 }
 
 export function challengeScope(data, settings) {
@@ -103,12 +107,16 @@ export function roundScoreText(result, challenge = 'county') {
   return `${result.points > 0 ? `+${result.points}` : '0'} 點 · ${scoreText(result.score, challenge)}${status ? `（${status}）` : ''}`;
 }
 
+// Room option, as multiplayerRoundPoints in shared/rules.js applies it: the earliest answer at or above the threshold
+// earns one point on top of the base, and exact ties for earliest all earn it.
+export const speedBonusRule = challenge => `${challenge === 'landmark' ? '得分 50 分' : '吻合度 50%'}以上且最早送出的人加 1 點，同時送出都加；每題最高 11 點。`;
 export function multiplayerRulesText(rulesVersion, challenge = 'county', speedBonus = false) {
-  const fast = speedBonus ? `快手加成：${challenge === 'landmark' ? '50 分' : '吻合度 50%'}以上最早送出者多 1 點，該題最高 11 點。` : '';
-  if (challenge === 'landmark') return '每題依名次與得分最高得 10 點；同分依平均得分排序，相同則並列。' + fast + '作廢題不計積分、平均與時間。';
+  const basis = challenge === 'landmark' ? '得分' : '吻合度', base = speedBonus ? `每題依名次與${basis}給基本分，最高 10 點` : `每題依名次與${basis}最高得 10 點`;
+  const fast = speedBonus ? `快手加成：${speedBonusRule(challenge)}` : '';
+  if (challenge === 'landmark') return `${base}；同分依平均得分排序，相同則並列。` + fast + '作廢題不計積分、平均與時間。';
   return (rulesVersion === 'circle-taiwan-0.5'
     ? '舊版：原始吻合度 > 50% 得 1 點；同分依平均吻合度、總時間排序。'
-    : '每題依名次與吻合度最高得 10 點；同分依平均吻合度排序，相同則並列。') + fast + '作廢題不計積分、平均與時間。';
+    : `${base}；同分依平均吻合度排序，相同則並列。`) + fast + '作廢題不計積分、平均與時間。';
 }
 
 export function comparisonBounds(target = [], points = [], targetPoint = null) {

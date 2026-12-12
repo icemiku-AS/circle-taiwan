@@ -37,6 +37,7 @@
     <div class="status-cluster"><span id="connection" role="status">載入地圖中…</span><button type="button" class="theme-toggle" data-action="toggle-theme" aria-pressed="false" aria-label="夜光島主題" title="切換白天／夜光島"><span class="theme-knob" aria-hidden="true"></span><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7"/></svg><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"/></svg></button></div>
   </header>
   <main>
+    <div id="error" role="alert" hidden></div>
     <section id="home" class="page-shell home-main" aria-label="遊戲設定"><div class="home-atlas"><div id="home-map" class="atlas-map"></div><div id="home-form" class="home-side"></div></div></section>
     <section id="lobby" class="page-shell" hidden aria-label="多人房間"></section>
     <section id="play" class="game-screen" hidden aria-label="作答與揭曉">
@@ -66,7 +67,6 @@
       </div>
     </section>
     <section id="results" class="page-shell summary-main" hidden aria-label="整局成績"></section>
-    <div id="error" role="alert" hidden></div>
   </main>
   <footer class="page-shell">
     <p>靈感來自 <a href="https://kskdazegames.com/games/kenkyo" target="_blank" rel="noreferrer">KSKだぜGAMES《県境王》</a>，感謝原作。</p>

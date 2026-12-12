@@ -6,25 +6,22 @@ const json = (value, status = 200) => Response.json(value, { status, headers: { 
 const fail = (message, status = 400, code = 'invalid') => Object.assign(new Error(message), { status, code });
 const ident = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 const key = () => crypto.randomUUID();
-// Rooms from 0.9 on advance by themselves after the reveal; only older live rooms wait for the host.
-const MANUAL_NEXT = ['circle-taiwan-0.5', 'circle-taiwan-0.6', 'circle-taiwan-0.7', 'circle-taiwan-0.8'];
-const autoNext = room => !MANUAL_NEXT.includes(JSON.parse(room.versions).rulesVersion);
+const UPDATED = '遊戲已更新，請重新整理後再開房或加入新房。';
+const ROOM_LIMIT = 64;
 function nickname(value) {
   if (typeof value !== 'string' || !value.trim() || [...value.trim()].length > 16 || /[\u0000-\u001f\u007f]/u.test(value)) throw fail('暱稱需為 1～16 個可顯示字元');
   return value.trim();
 }
 function plan(input) {
-  const s = input.settings, q = input.questions, v = input.versions;
+  const s = input.settings, q = input.questions;
   if (!s || !COUNTS.multi.includes(s.count) || !TIMES.includes(s.seconds) || !Number.isInteger(s.capacity) || s.capacity < 2 || s.capacity > 8 ||
     !['county', 'town', 'village', 'landmark'].includes(s.challenge) || !['easy', 'hard'].includes(s.difficulty) || !['mainland', 'county', 'town'].includes(s.scope)) throw fail('遊戲設定無效');
   const pool = s.challenge === 'landmark' && s.pool !== 'classic' ? s.pool ?? 'popular' : 'popular';
   if (s.challenge === 'landmark' && (!POOLS.includes(pool) || !['mainland', 'county'].includes(s.scope) ||
     (s.scope === 'county' && (!COUNTY_POOLS.includes(pool) || typeof s.county !== 'string' || !/^[0-9]{5}$/.test(s.county))))) throw fail('景點設定無效');
   if (!Array.isArray(q) || !q.length || q.length > s.count || new Set(q).size !== q.length || q.some(id => typeof id !== 'string' || !/^[\w-]{1,40}$/.test(id))) throw fail('題目清單無效');
-  if (!v || ['dataVersion', 'rulesVersion', 'runtimeVersion'].some(k => typeof v[k] !== 'string' || v[k].length > 128 || !v[k])) throw fail('圖資版本無效');
-  if (v.rulesVersion !== RULES_VERSION) throw fail('遊戲已更新，請重新整理後開新局。',409,'version_mismatch');
   const settings = { challenge: s.challenge, difficulty: s.difficulty, scope: s.scope, pool, county: String(s.county || '').slice(0,40), town: String(s.town || '').slice(0,40), count:s.count, seconds:s.seconds, capacity:s.capacity, speedBonus:s.speedBonus === true };
-  return [JSON.stringify(settings), JSON.stringify(q), JSON.stringify(v)];
+  return [JSON.stringify(settings), JSON.stringify(q)];
 }
 function answer(input, room) {
   const a = input.answer, seconds = JSON.parse(room.settings).seconds;
@@ -38,7 +35,18 @@ function answer(input, room) {
     elapsed: ['invalid','unanswered'].includes(a.status) ? seconds * 1000 : a.elapsed };
 }
 
-export function createFreeWorker({ now = Date.now, logError = error => console.error('Room API failure', error) } = {}) {
+export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now = Date.now, logError = error => console.error('Room API failure', error) } = {}) {
+  if (![releaseId, dataVersion, runtimeVersion].every(v => typeof v === 'string' && v.length)) throw new Error('Missing room build configuration');
+  const expected = { dataVersion, rulesVersion: RULES_VERSION, runtimeVersion };
+  // Only the Worker supplies the stored generation, including for UI-only builds.
+  const versions = JSON.stringify({ ...expected, releaseId });
+  function checkVersions(input) {
+    if (Object.keys(expected).some(k => input.versions?.[k] !== expected[k])) throw fail(UPDATED, 409, 'version_mismatch');
+  }
+  function checkRoom(room) {
+    if (!room || room.expires_at <= now()) throw fail('房間已過期或關閉，請重新開房。', 410, 'room_closed');
+    if (room.versions !== versions) throw fail('這個房間已因遊戲更新而關閉，請重新開房。', 410, 'room_closed');
+  }
   const cleanup = async env => env.DB.prepare('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE expires_at <= ? ORDER BY expires_at LIMIT 8)').bind(now()).run();
   function sweep(env, ctx) { const job = cleanup(env).catch(logError); if (ctx?.waitUntil) ctx.waitUntil(job); return job; }
   const stmt = (env, sql, ...args) => env.DB.prepare(sql).bind(...args);
@@ -50,16 +58,16 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       ...(includeDetails ? [stmt(env,"SELECT a.round_id,a.round_index,a.player_id,a.status,a.score,a.elapsed FROM room_answers a JOIN rooms r ON a.room_id=r.id AND a.game_id=r.game_id WHERE r.code=? AND r.metadata_version<>? AND (a.round_index<r.round_index OR r.phase IN ('reveal','results')) ORDER BY a.round_index",code,Number.isFinite(Number(version))?Number(version):-1)] : [])
     ]);
     const r = rs.results[0], players = ps.results;
-    if (!r || r.expires_at <= now()) throw fail('房間已過期或關閉，請重新開房。', 410, 'room_closed');
+    checkRoom(r);
     const me = players.find(p => p.token === token && !p.left);
     if (!me) throw fail('你已離開房間，請重新加入。', 403, 'identity_lost');
     const summary = { room:r.id, game:r.game_id, round:r.round_id, phase:r.phase, index:r.round_index, start:r.start_at, deadline:r.deadline,
-      expires:r.expires_at, now:now(), nextAt:r.phase==='reveal'&&autoNext(r)?r.deadline:null, version:r.version, metadata:r.metadata_version, plan:r.plan_version,
+      expires:r.expires_at, now:now(), nextAt:r.phase==='reveal'?r.deadline:null, version:r.version, metadata:r.metadata_version, plan:r.plan_version,
       host:players.find(p=>p.id===r.host_id)?.seat, you:me.seat, players:players.map(p=>[p.seat,p.ready,p.loaded_version===r.plan_version?1:0,p.left,p.answer_status||null]) };
     if (new TextEncoder().encode(JSON.stringify(summary)).byteLength > 1024) throw new Error('Room summary exceeds 1 KiB');
     const response = { summary };
     if (includeDetails && Number(version) !== r.metadata_version) {
-      const questions = JSON.parse(r.questions), settings = JSON.parse(r.settings), versions = JSON.parse(r.versions);
+      const questions = JSON.parse(r.questions), settings = JSON.parse(r.settings);
       const roster = players.filter(p=>r.phase === 'lobby' ? !p.left : p.in_game).map(p=>({id:p.id,seat:p.seat,name:p.name,color:COLORS[p.seat],left:Boolean(p.left)}));
       const rows = answers.results;
       const rounds = [];
@@ -70,9 +78,9 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       }
       for (const round of rounds) round.voided=Object.values(round.results).some(a=>a.status==='calculation_failed');
       const current = rounds.find(q=>q.id===r.round_id);
-      response.details = { code:r.code,settings,questions,versions,players:roster,rounds,
-        roundStandings:current?standings(roster,[current],settings.seconds,'multi',versions.rulesVersion,{speedBonus:settings.speedBonus===true}):null,
-        cumulativeStandings:rounds.length?standings(roster,rounds,settings.seconds,'multi',versions.rulesVersion,{speedBonus:settings.speedBonus===true}):null };
+      response.details = { code:r.code,settings,questions,versions:expected,players:roster,rounds,
+        roundStandings:current?standings(roster,[current],settings.seconds,'multi',RULES_VERSION,{speedBonus:settings.speedBonus===true}):null,
+        cumulativeStandings:rounds.length?standings(roster,rounds,settings.seconds,'multi',RULES_VERSION,{speedBonus:settings.speedBonus===true}):null };
     }
     return { response, room:r, player:me, players };
   }
@@ -80,27 +88,31 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
     const at=now(), until=at+TTL, type=input.type;
     if (!ident(input.requestId)) throw fail('請求識別無效');
     if (type==='create') {
+      checkVersions(input);
+      const [settings,questions]=plan(input), name=nickname(input.nickname), id=key(), player=key(), secret=key()+key();
       await cleanup(env);
-      const [settings,questions,versions]=plan(input), name=nickname(input.nickname), id=key(), player=key(), secret=key()+key();
       const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       for (let attempt=0;attempt<5;attempt++) {
         const code=Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>alphabet[b%32]).join('');
         await env.DB.batch([
-          stmt(env,"INSERT OR IGNORE INTO rooms(id,code,creation_key,host_id,settings,questions,versions,expires_at) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM rooms)<64",id,code,input.requestId,player,settings,questions,versions,until),
+          stmt(env,"INSERT OR IGNORE INTO rooms(id,code,creation_key,host_id,settings,questions,versions,expires_at) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM rooms WHERE versions=?)<?",id,code,input.requestId,player,settings,questions,versions,until,versions,ROOM_LIMIT),
           stmt(env,'INSERT OR IGNORE INTO room_players(room_id,id,token,join_key,name,seat) SELECT ?,?,?,?,?,0 WHERE EXISTS(SELECT 1 FROM rooms WHERE id=?)',id,player,secret,input.requestId,name,id)
         ]);
         const row=await stmt(env,'SELECT r.code,p.id,p.token FROM rooms r JOIN room_players p ON p.id=r.host_id WHERE r.creation_key=?',input.requestId).first();
         if (row) return { ...(await read(env,row.code,row.token)).response,session:{code:row.code,id:row.id,token:row.token,mode:'multi'} };
+        // A replay gets its receipt even at capacity. Only a code collision warrants another draw.
+        const collision=await stmt(env,'SELECT 1 FROM rooms WHERE code=? AND (SELECT COUNT(*) FROM rooms WHERE versions=?)<?',code,versions,ROOM_LIMIT).first();
+        if (!collision) break;
       }
       throw fail('目前房間已滿，請稍後再試。',503,'rooms_full');
     }
     const code=String(input.code||'').toUpperCase();
     if (!/^[A-Z2-9]{6}$/.test(code)) throw fail('請輸入六碼房號');
     if (type==='join') {
+      checkVersions(input);
       const r=await stmt(env,'SELECT * FROM rooms WHERE code=?',code).first();
-      if (!r || r.expires_at<=at) throw fail('房間已過期或關閉。',410,'room_closed');
+      checkRoom(r);
       if (r.phase!=='lobby') throw fail('本局已開始，請等待下局再加入。',409,'game_started');
-      if (JSON.stringify(input.versions)!==r.versions) throw fail('房間與你的遊戲版本不同。請先重新整理；仍出現的話，代表房間是用舊版開的，請房主回首頁開新房。',409,'version_mismatch');
       const name=nickname(input.nickname),id=key(),secret=key()+key(),capacity=JSON.parse(r.settings).capacity;
       await env.DB.batch([
         stmt(env,"INSERT OR IGNORE INTO room_players(room_id,id,token,join_key,name,seat) SELECT ?,?,?,?,?,(SELECT MIN(value) FROM json_each('[0,1,2,3,4,5,6,7]') WHERE value NOT IN(SELECT seat FROM room_players WHERE room_id=?)) WHERE EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby' AND expires_at>? AND plan_version=?) AND (SELECT COUNT(*) FROM room_players WHERE room_id=?)<?",r.id,id,secret,input.requestId,name,r.id,r.id,at,r.plan_version,r.id,capacity),
@@ -110,11 +122,11 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       if (!p) throw fail('房間已開始或人數已滿。',409,'seats_full');
       return { ...(await read(env,code,p.token)).response,session:{code,id:p.id,token:p.token,mode:'multi'} };
     }
+    if (type==='resume' || type==='poll') return (await read(env,code,token,input.metadata)).response;
     const initial=await read(env,code,token,input.metadata,false),r=initial.room,p=initial.player;
     const host=()=>{if(p.id!==r.host_id)throw fail('只有房主可以操作。',403,'host_only');};
     const round=()=>{if(input.gameId!==r.game_id||input.questionId!==r.round_id)throw fail('回合已更新。',409,'round_changed');};
     const active="id=? AND expires_at>?";
-    if (type==='resume' || type==='poll') return (await read(env,code,token,input.metadata)).response;
     if (type==='leave' || type==='kick') {
       if(type==='kick')host();
       const target=type==='kick'?input.playerId:p.id;
@@ -126,7 +138,7 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       ]);
       if(type==='leave')return{closed:true};
     } else if(type==='settings' || type==='replay') {
-      host();const [settings,questions,versions]=plan(input);
+      host();checkVersions(input);const [settings,questions]=plan(input);
       if(JSON.parse(settings).capacity<initial.players.filter(player=>!player.left).length)throw fail('人數上限不能少於目前玩家人數。');
       if(type==='settings' && input.revision!==r.plan_version)throw fail('設定已更新，請重新確認。',409,'state_changed');
       if(type==='replay' && input.gameId!==r.game_id)throw fail('本局已更新。',409,'round_changed');
@@ -140,14 +152,13 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       if(!result[0].meta.changes)throw fail('房間狀態已更新，請重新確認。',409,'state_changed');
     } else if(type==='loaded' || type==='ready') {
       if(input.revision!==r.plan_version)throw fail('設定已更新，請重新載入。',409,'state_changed');
-      if(type==='loaded' && JSON.stringify(input.versions)!==r.versions)throw fail('房間與你的遊戲版本不同。請先重新整理；仍出現的話，代表房間是用舊版開的，請房主回首頁開新房。',409,'version_mismatch');
+      if(type==='loaded')checkVersions(input);
       await env.DB.batch([
         stmt(env,`UPDATE room_players SET ${type==='loaded'?'loaded_version=?':'ready=?'} WHERE room_id=? AND id=? AND left=0 AND EXISTS(SELECT 1 FROM rooms WHERE ${active} AND phase='lobby' AND plan_version=?) AND ${type==='loaded'?'loaded_version<>?':'loaded_version=? AND ready<>?'}`,
           type==='loaded'?r.plan_version:input.ready?1:0,r.id,p.id,r.id,at,r.plan_version,r.plan_version,...(type==='ready'?[input.ready?1:0]:[])),
         stmt(env,'UPDATE rooms SET version=version+1,expires_at=? WHERE id=? AND changes()=1',until,r.id)
       ]);
     } else if(type==='start') {
-      if(JSON.parse(r.versions).rulesVersion!==RULES_VERSION)throw fail('遊戲已更新，請重新整理後開新局。',409,'version_mismatch');
       host();const game=key(),question=key(),deadline=at+BUFFER+JSON.parse(r.settings).seconds*1000;
       const results=await env.DB.batch([
         stmt(env,`UPDATE rooms SET phase='playing',game_id=?,round_id=?,round_index=0,start_at=?,deadline=?,version=version+1,metadata_version=metadata_version+1,expires_at=? WHERE ${active} AND phase='lobby' AND plan_version=? AND (SELECT COUNT(*) FROM room_players WHERE room_id=rooms.id AND left=0)>=2 AND NOT EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND left=0 AND (ready=0 OR loaded_version<>rooms.plan_version))`,game,question,at+BUFFER,deadline,until,r.id,at,input.revision),
@@ -162,8 +173,7 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       const complete="(SELECT COUNT(*) FROM room_answers WHERE room_id=rooms.id AND round_id=rooms.round_id)=(SELECT COUNT(*) FROM room_players WHERE room_id=rooms.id AND in_game=1)";
       const result=await env.DB.batch([
         stmt(env,"INSERT OR IGNORE INTO room_answers(room_id,game_id,round_id,round_index,player_id,submission_id,status,score,elapsed,points) SELECT r.id,r.game_id,r.round_id,r.round_index,?,?,?,?,?,? FROM rooms r JOIN room_players p ON p.room_id=r.id AND p.id=? WHERE r.id=? AND r.game_id=? AND r.round_id=? AND r.phase='playing' AND r.start_at<=? AND r.expires_at>? AND p.in_game=1 AND p.left=0",p.id,a.submissionId,a.status,a.score,a.elapsed,points,p.id,r.id,input.gameId,input.questionId,at,at),
-        // In 0.9, deadline belongs to the current phase; older rooms retain their answer deadline.
-        stmt(env,`UPDATE rooms SET phase=CASE WHEN ${complete} THEN 'reveal' ELSE phase END,deadline=CASE WHEN ? AND ${complete} THEN ? ELSE deadline END,metadata_version=metadata_version+CASE WHEN ${complete} THEN 1 ELSE 0 END,version=version+1,expires_at=? WHERE id=? AND changes()=1`,autoNext(r)?1:0,at+REVEAL,until,r.id)
+        stmt(env,`UPDATE rooms SET phase=CASE WHEN ${complete} THEN 'reveal' ELSE phase END,deadline=CASE WHEN ${complete} THEN ? ELSE deadline END,metadata_version=metadata_version+CASE WHEN ${complete} THEN 1 ELSE 0 END,version=version+1,expires_at=? WHERE id=? AND changes()=1`,at+REVEAL,until,r.id)
       ]);
       const receipt=await stmt(env,'SELECT submission_id,status,score,elapsed FROM room_answers WHERE room_id=? AND game_id=? AND round_id=? AND player_id=?',r.id,input.gameId,input.questionId,p.id).first();
       if(!receipt || receipt.submission_id!==a.submissionId)throw fail('本題已結束，無法補交。',409,'round_closed');
@@ -174,15 +184,15 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
       host();round();if(at<r.deadline+GRACE)throw fail('請等候其他玩家送出。',409,'grace_active');
       await env.DB.batch([
         stmt(env,"INSERT OR IGNORE INTO room_answers(room_id,game_id,round_id,round_index,player_id,submission_id,status,score,elapsed,points) SELECT r.id,r.game_id,r.round_id,r.round_index,p.id,'forced:'||p.id,'forced_missing',0,?,NULL FROM rooms r JOIN room_players p ON p.room_id=r.id AND p.in_game=1 WHERE r.id=? AND r.game_id=? AND r.round_id=? AND r.phase='playing' AND r.expires_at>? AND r.deadline+10000<=?",JSON.parse(r.settings).seconds*1000,r.id,r.game_id,r.round_id,at,at),
-        stmt(env,"UPDATE rooms SET phase='reveal',deadline=CASE WHEN ? THEN ? ELSE deadline END,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='playing' AND expires_at>? AND deadline+10000<=?",autoNext(r)?1:0,at+REVEAL,until,r.id,r.game_id,r.round_id,at,at)
+        stmt(env,"UPDATE rooms SET phase='reveal',deadline=?,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='playing' AND expires_at>? AND deadline+10000<=?",at+REVEAL,until,r.id,r.game_id,r.round_id,at,at)
       ]);sweep(env,ctx);
     } else if(type==='next' || type==='force-next') {
       round();
       if(!p.in_game)throw fail('你不在這一局。',403,'identity_lost');
-      if(p.id!==r.host_id){if(!autoNext(r))host();if(r.phase==='reveal'&&at<r.deadline)throw fail('還沒到換題時間。',409,'reveal_active');}
+      if(p.id!==r.host_id&&r.phase==='reveal'&&at<r.deadline)throw fail('還沒到換題時間。',409,'reveal_active');
       const last=r.round_index+1>=JSON.parse(r.questions).length,question=last?null:key();
       const result=await env.DB.batch([
-        stmt(env,"UPDATE rooms SET phase=?,round_id=?,round_index=?,start_at=?,deadline=?,version=version+1,metadata_version=metadata_version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='reveal' AND expires_at>? AND EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND id=? AND in_game=1 AND left=0) AND (host_id=? OR (json_extract(versions,'$.rulesVersion') NOT IN ('circle-taiwan-0.5','circle-taiwan-0.6','circle-taiwan-0.7','circle-taiwan-0.8') AND deadline<=?))",last?'results':'playing',question,r.round_index+(last?0:1),last?null:at+BUFFER,last?null:at+BUFFER+JSON.parse(r.settings).seconds*1000,until,r.id,r.game_id,r.round_id,at,p.id,p.id,at),
+        stmt(env,"UPDATE rooms SET phase=?,round_id=?,round_index=?,start_at=?,deadline=?,version=version+1,metadata_version=metadata_version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='reveal' AND expires_at>? AND EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND id=? AND in_game=1 AND left=0) AND (host_id=? OR deadline<=?)",last?'results':'playing',question,r.round_index+(last?0:1),last?null:at+BUFFER,last?null:at+BUFFER+JSON.parse(r.settings).seconds*1000,until,r.id,r.game_id,r.round_id,at,p.id,p.id,at),
         stmt(env,'UPDATE room_answers SET points=NULL WHERE room_id=? AND round_id=? AND changes()=1',r.id,r.round_id)
       ]);
       if(!result[0].meta.changes)throw fail('回合已更新。',409,'round_changed');
@@ -193,7 +203,13 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
   return { async fetch(request,env,ctx) {
     try {
       const url=new URL(request.url),token=request.headers.get('Authorization')?.replace(/^Bearer /,'');
-      if(url.pathname==='/api/health')return json({ok:true,architecture:'client-scoring-d1',protocol:3});
+      if(url.pathname==='/api/health')return json({ok:true,architecture:'client-scoring-d1',protocol:4,releaseId});
+      if(url.pathname==='/api/room'||url.pathname==='/api/round'){
+        const client=request.headers.get('X-Circle-Release');
+        // Pre-v4 clients stop polling on room_closed.
+        if(!client)throw fail(UPDATED,410,'room_closed');
+        if(client!==releaseId)throw fail(UPDATED,409,'version_mismatch');
+      }
       if(url.pathname==='/api/round' && request.method==='GET') {
         const code=url.searchParams.get('code');
         const [room,answers]=await env.DB.batch([
@@ -201,7 +217,7 @@ export function createFreeWorker({ now = Date.now, logError = error => console.e
           stmt(env,"SELECT a.player_id,a.points FROM room_answers a JOIN rooms r ON a.room_id=r.id AND a.game_id=r.game_id AND a.round_id=r.round_id WHERE r.code=? AND r.phase='reveal'",code)
         ]);
         const r=room.results[0];
-        if(!r||r.expires_at<=now())throw fail('房間已過期或關閉，請重新開房。',410,'room_closed');
+        checkRoom(r);
         if(!r.player_id||r.left)throw fail('你已離開房間，請重新加入。',403,'identity_lost');
         if(r.game_id!==url.searchParams.get('game')||r.round_id!==url.searchParams.get('question'))throw fail('回合已更新。',409,'round_changed');
         if(r.phase!=='reveal')throw fail('尚未揭曉。',409,'not_revealed');

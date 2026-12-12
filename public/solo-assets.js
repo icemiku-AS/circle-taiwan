@@ -18,21 +18,41 @@ export async function compressedJSON(asset, signal) {
   return JSON.parse(new TextDecoder().decode(await compressedBytes(asset, signal)));
 }
 export class SoloAssets {
-  constructor(manifest) { this.manifest = manifest; this.cache = new Map(); this.cacheBytes = 0; this.terrain = null; this.tileCache = new Map(); this.tileBytes = 0; this.tileRevision = 0; this.boundaryPacks = new Map(); this.landmarkViews = new Map(); }
+  // night() says whether terrain tiles get recoloured copies; onTileEvicted lets the theme drop a copy with its tile.
+  constructor(manifest, { night = () => false, onTileEvicted = () => {} } = {}) {
+    this.manifest = manifest; this.cache = new Map(); this.cacheBytes = 0; this.terrain = null; this.boundaryPacks = new Map(); this.landmarkViews = new Map();
+    this.tileCache = new Map(); this.tileBytes = 0; this.tileRevision = 0; this.pinnedTiles = new Set(); this.night = night; this.onTileEvicted = onTileEvicted;
+  }
   tileKey(bounds, mpp, dpr) {
     if (typeof createImageBitmap !== 'function') return null;
-    return tilePlan(this.manifest.clues.tiles, bounds, mpp, dpr)?.level.id || null;
+    return tilePlan(this.manifest.clues.tiles, bounds, mpp, dpr, this.night())?.level.id || null;
   }
   clearTiles() {
-    for (const value of this.tileCache.values()) value.bitmap.close();
+    for (const value of this.tileCache.values()) { this.onTileEvicted(value.bitmap); value.bitmap.close(); }
     this.tileCache.clear(); this.tileBytes = 0; this.tileRevision++;
   }
+  // Decoded bytes held for clue tiles, counting the night copy every cached terrain tile may have.
+  tileUsage() {
+    let bytes = this.tileBytes;
+    if (this.night()) for (const value of this.tileCache.values()) if (value.terrain) bytes += value.bytes;
+    return bytes;
+  }
+  // Frees room for `reserve` more bytes: least recently used tiles go first, and tiles of the current view never do.
+  trimTiles(reserve = 0) {
+    const night = this.night(); let usage = this.tileUsage();
+    for (const [key, item] of this.tileCache) {
+      if (usage + reserve <= TILE_CACHE_BYTES) break;
+      if (this.pinnedTiles.has(key)) continue;
+      this.tileCache.delete(key); this.tileBytes -= item.bytes; usage -= item.bytes * (night && item.terrain ? 2 : 1);
+      this.onTileEvicted(item.bitmap); item.bitmap.close();
+    }
+  }
   async tileView(bounds, mpp, dpr, signal) {
-    const plan = tilePlan(this.manifest.clues.tiles, bounds, mpp, dpr);
+    const plan = tilePlan(this.manifest.clues.tiles, bounds, mpp, dpr, this.night());
     if (!plan) throw new Error('地圖載入失敗，請重試', { cause: new Error('目前視野沒有對應圖塊') });
     const layers = [plan, ...(plan.terrain ? [plan.terrain] : [])];
     const downloads = [...new Map(layers.flatMap(layer => layer.tiles.map(tile => [tile.url, { tile, layer }]))).values()];
-    const pinned = new Set(downloads.map(t => t.tile.url)), controller = new AbortController();
+    const pinned = this.pinnedTiles = new Set(downloads.map(t => t.tile.url)), controller = new AbortController();
     const abort = () => controller.abort(signal.reason); signal?.throwIfAborted(); signal?.addEventListener('abort', abort, { once: true });
     let next = 0;
     try {
@@ -49,11 +69,8 @@ export class SoloAssets {
             if (controller.signal.aborted || bitmap.width !== (layer.size + 2 * layer.gutter) * layer.level.dpr || bitmap.height !== bitmap.width) {
               bitmap.close(); controller.signal.throwIfAborted(); throw new Error('地圖資料有誤，請重新載入', { cause: new Error(`地圖圖塊尺寸不符: ${tile.name || tile.url}`) });
             }
-            value = { bitmap, bytes: layer.pixels };
-            for (const [key, item] of this.tileCache) {
-              if (this.tileBytes + value.bytes <= TILE_CACHE_BYTES) break;
-              if (!pinned.has(key)) { this.tileCache.delete(key); this.tileBytes -= item.bytes; item.bitmap.close(); }
-            }
+            value = { bitmap, bytes: layer.pixels, terrain: layer !== plan };
+            this.trimTiles(value.bytes * (value.terrain && this.night() ? 2 : 1));
             this.tileBytes += value.bytes; this.tileRevision++;
           } else this.tileCache.delete(tile.url);
           this.tileCache.set(tile.url, value);

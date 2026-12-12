@@ -1,0 +1,19 @@
+// Small rules behind the rebuilt home and lobby forms, kept apart from app.js so they can be tested without a page.
+
+// After a form is rebuilt, find the control that matches the one that had focus. A switch changes its data-value when
+// pressed, so an exact match is tried first and then the same action and setting. A per-player control (data-player)
+// only ever matches the same player, so a poll never moves the keyboard onto someone else's Remove button.
+export function matchControl(controls, active) {
+  const a = active.dataset || {};
+  const same = el => active.id ? el.id === active.id : active.name ? el.name === active.name
+    : el.dataset?.action === a.action && el.dataset?.settingKey === a.settingKey && el.dataset?.player === a.player;
+  return controls.find(el => same(el) && el.dataset?.value === a.value) || controls.find(same) || null;
+}
+
+// Plain-text name for buttons and prompts. Players may share a nickname, so a shared one carries the same short id
+// that the lobby shows beside it.
+export function playerLabel(player, players) {
+  const duplicate = players.some(p => p.id !== player.id && !p.left && p.name === player.name);
+  return duplicate ? `${player.name} ${player.id.slice(0, 4)}` : player.name;
+}
+export const removePrompt = (player, players) => `確定要移除「${playerLabel(player, players)}」嗎？`;

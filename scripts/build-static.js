@@ -10,17 +10,13 @@ import { tileLevels } from '../public/clue-tiles.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-// Multiplayer rooms admit only identical engine and runtime versions. Editing any of these files makes the new release
-// unable to share rooms opened before the deploy; test/room-compat.test.js pins them so that is always a conscious choice.
-export const ENGINE_FILES = ['shared/scoring.js', 'shared/rules.js', 'node_modules/polygon-clipping/dist/polygon-clipping.umd.min.js', 'node_modules/polyclip-ts/dist/polyclip-ts.umd.min.js'];
-export const RUNTIME_FILES = ['solo-worker.js', 'solo-assets.js', 'basemap.js', 'sha256.js', 'clue-tiles.js'];
 export const staticAssets = m => [m.catalog, m.spotlight, ...Object.values(m.answerPacks), m.clues.terrainAsset, m.clues.overviewTerrain, ...m.clues.chunks,
   ...tileLevels(m.clues.tiles).flatMap(l => l.tiles)].filter(Boolean);
 export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multiplayerUrl = null } = {}) {
   out = resolve(out); mkdirSync(out, { recursive: true });
   if (multiplayerUrl && !/^https?:$/.test(new URL(multiplayerUrl).protocol)) throw new Error('多人入口必須使用 HTTP／HTTPS');
-  const engineVersion = sha(Buffer.concat(ENGINE_FILES.map(f => readFileSync(join(root, f)))));
-  const runtimeFiles = RUNTIME_FILES;
+  const engineVersion = sha(Buffer.concat(['shared/scoring.js', 'shared/rules.js', 'node_modules/polygon-clipping/dist/polygon-clipping.umd.min.js', 'node_modules/polyclip-ts/dist/polyclip-ts.umd.min.js'].map(f => readFileSync(join(root, f)))));
+  const runtimeFiles = ['solo-worker.js', 'solo-assets.js', 'basemap.js', 'sha256.js', 'clue-tiles.js'];
   const runtimeVersion = sha(Buffer.concat(runtimeFiles.map(f => readFileSync(join(root, 'public', f))).concat(Buffer.from(engineVersion))));
   const sourceManifest = JSON.parse(readFileSync(join(root, 'data/manifest.json'), 'utf8'));
   const clueManifest = JSON.parse(readFileSync(join(root, 'data/basemap-manifest.json'), 'utf8'));
@@ -129,7 +125,7 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
 <ul><li>景點：交通部觀光署 <a href="https://data.gov.tw/dataset/7777">觀光資訊資料庫</a>（2026-12-11 快照），首頁景點字卡依同一快照的景點說明節錄改寫；官方資料缺漏或代表點落海的少數景點取自 <a href="https://www.wikidata.org/">Wikidata</a>（CC0）與 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL 1.0）。</li><li>行政邊界：<a href="https://maps.nlsc.gov.tw/pro/download.jsp">內政部國土測繪中心</a>；地形：內政部 <a href="https://data.gov.tw/dataset/176927">2025 年版數值地形模型</a>。上述政府資料依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>提供。</li><li>道路與河川：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>／<a href="https://download.geofabrik.de/asia/taiwan.html">Geofabrik</a>（2026-10-17 快照），依 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 使用。</li><li>遊戲程式：<a href="https://github.com/icemiku-AS/circle-taiwan">GitHub 原始碼</a>，採 <a href="/license.txt">AGPL 3.0</a>。</li><li>靈感來自 <a href="https://kskdazegames.com/games/kenkyo" target="_blank" rel="noreferrer">KSKだぜGAMES《県境王》</a>，感謝原作。</li></ul>
 </main></body></html>`);
   writeFileSync(join(out, 'environment.json'), JSON.stringify({ multiplayer: multiplayerUrl ? 'available' : 'coming', url: multiplayerUrl }));
-  const revalidate = ['/', '/environment.json', '/assets/current.json', '/shared/rules.js', '/shared/scoring.js', ...readdirSync(join(root, 'public')).filter(f => /\.(js|html|css|svg|ico|png)$/.test(f)).map(f => '/' + f)];
+  const revalidate = ['/', '/environment.json', '/release.json', '/assets/current.json', '/shared/rules.js', '/shared/scoring.js', ...readdirSync(join(root, 'public')).filter(f => /\.(js|html|css|svg|ico|png)$/.test(f)).map(f => '/' + f)];
   writeFileSync(join(out, '_headers'), '/assets/*/*\n  Cache-Control: public, max-age=31536000, immutable\n/runtime/*/*\n  Cache-Control: public, max-age=31536000, immutable\n' + revalidate.map(path => `${path}\n  Cache-Control: no-cache\n`).join('') + '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src \'self\'; connect-src \'self\'; img-src \'self\' data: blob: https://hits.sh; object-src \'none\'; base-uri \'none\'; frame-ancestors \'none\'\n');
   return manifest;
 }

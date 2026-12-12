@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir,readFile,writeFile,readdir,stat,cp,rm } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir,readFile,writeFile,readdir,stat,cp } from 'node:fs/promises';
 import { join,resolve,relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -19,32 +20,40 @@ export async function checkStaticLimits(root) {
   assert.ok(count<=20000,`Static Assets 檔案數 ${count} 超過 Free 20,000 上限`);
   return{files:count,largest};
 }
-export async function buildFreeLocal(out='.cache/cloudflare-free-local') {
-  out=resolve(out);await mkdir(out,{recursive:true});const client=join(out,'client');buildStatic(client);
-  await writeFile(join(client,'environment.json'),JSON.stringify({multiplayer:'local',url:null,transport:'poll',protocol:3}));
-  const bundle=await build({stdin:{contents:`import {createFreeWorker} from ${JSON.stringify(resolve('server/free-rooms.js').replaceAll('\\','/'))}; export default createFreeWorker();`,resolveDir:out},
-    outfile:join(out,'server.js'),bundle:true,format:'esm',platform:'browser',target:'es2022',metafile:true,logLevel:'warning'});
+async function bundleRooms(out,filename,{releaseId,dataVersion,runtimeVersion}) {
+  const config=JSON.stringify({releaseId,dataVersion,runtimeVersion});
+  // Pin even a tab whose first API request happens after the next deployment.
+  const index=join(out,'client/index.html'),html=await readFile(index,'utf8');
+  assert.match(html,/<html /);
+  await writeFile(index,html.replace('<html ',`<html data-release-id="${releaseId}" `));
+  const environment={multiplayer:'local',url:null,transport:'poll',protocol:4,releaseId};
+  await writeFile(join(out,'client/environment.json'),JSON.stringify(environment));
+  const bundle=await build({stdin:{contents:`import {createFreeWorker} from './server/free-rooms.js'; export default createFreeWorker(${config});`,resolveDir:process.cwd()},
+    outfile:join(out,filename),bundle:true,format:'esm',platform:'browser',target:'es2022',metafile:true,logLevel:'warning'});
   assert.deepEqual(Object.keys(bundle.metafile.inputs).sort(),['<stdin>','server/free-rooms.js','shared/rules.js'],'Worker 僅可包含進入點、房間 API 與共用規則');
-  const worker=await readFile(join(out,'server.js'),'utf8');
-  assert.ok(Buffer.byteLength(worker)<=64*1024*1024,'Worker 超過 64 MiB 上限');
-  return{root:out,client,schema:resolve('server/free-schema.sql'),workerBytes:Buffer.byteLength(worker),assets:await checkStaticLimits(client)};
+  const bytes=(await stat(join(out,filename))).size;
+  assert.ok(bytes<=64*1024*1024,'Worker 超過 64 MiB 上限');
+  return bytes;
 }
-export async function buildFreeRelease(out,previous) {
+export async function buildFreeLocal(out='.cache/cloudflare-free-local') {
+  out=resolve(out);await mkdir(out,{recursive:true});
+  const client=join(out,'client'),manifest=buildStatic(client),releaseId=randomUUID();
+  const workerBytes=await bundleRooms(out,'server.js',{...manifest,releaseId});
+  return{root:out,client,schema:resolve('server/free-schema.sql'),releaseId,workerBytes,assets:await checkStaticLimits(client)};
+}
+export async function buildFreeRelease(out) {
   out=resolve(out);await mkdir(out,{recursive:true});assert.equal((await readdir(out)).length,0,'發布輸出必須為全新空目錄');
-  const prepared=await buildFreeLocal(join(out,'prepared')),client=join(out,'client');
-  const evidence=prepareSoloRelease(client,previous,{freshSite:true});
-  await cp(join(prepared.root,'server.js'),join(out,'worker.js'));
-  assert.equal(prepared.root,join(out,'prepared'));await rm(prepared.root,{recursive:true});
-  await writeFile(join(client,'environment.json'),JSON.stringify({multiplayer:'local',url:null,transport:'poll',protocol:3}));
+  const client=join(out,'client'),evidence=prepareSoloRelease(client,randomUUID());
+  const workerBytes=await bundleRooms(out,'worker.js',evidence);
   await mkdir(join(out,'migrations'));await cp('server/free-schema.sql',join(out,'migrations/0001_free_rooms.sql'));
   await writeFile(join(out,'wrangler.json'),JSON.stringify({name:'circle-taiwan',main:'worker.js',compatibility_date:'2026-05-15',
     assets:FREE_ASSETS,
     d1_databases:[{binding:'DB',database_name:'circle-taiwan-rooms',database_id:'00000000-0000-0000-0000-000000000000',migrations_dir:'./migrations'}],
     workers_dev:true,observability:{enabled:true,head_sampling_rate:1,logs:{invocation_logs:false}}},null,2)+'\n');
-  const report={...evidence,architecture:'Cloudflare Static Assets + client scoring + D1',workerBytes:prepared.workerBytes,assets:await checkStaticLimits(client),deployed:false};
+  const report={...evidence,architecture:'Cloudflare Static Assets + client scoring + D1',workerBytes,assets:await checkStaticLimits(client),deployed:false};
   await writeFile(join(out,'release.json'),JSON.stringify(report,null,2)+'\n');return{directory:out,...report};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
-  const {values}=parseArgs({options:{output:{type:'string'},previous:{type:'string'},local:{type:'boolean'}}});
-  console.log(JSON.stringify(values.local?await buildFreeLocal(values.output):await buildFreeRelease(values.output||'.cache/cloudflare-release-'+Date.now(),values.previous),null,2));
+  const {values}=parseArgs({options:{output:{type:'string'},local:{type:'boolean'}}});
+  console.log(JSON.stringify(values.local?await buildFreeLocal(values.output):await buildFreeRelease(values.output||'.cache/cloudflare-release-'+Date.now()),null,2));
 }
