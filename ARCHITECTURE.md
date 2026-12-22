@@ -13,6 +13,10 @@ flowchart LR
 | `public/app.js`、`map.js`、`atlas.js`、`theme.js`、`theme-boot.js` | 畫面、圈選與地圖操作；首頁地圖；白天與夜光島兩組色票（`theme-boot.js` 在首次繪製前套用已存的主題） |
 | `public/controls.js`、`estimate.js` | 重畫後找回同一個控制項（依玩家 ID）；景點即時估分的面積由計分 Worker 量測，失敗不快取 |
 | `public/solo-game.js`、`solo-engine.js`、`solo-worker.js` | 單人狀態與瀏覽器計分；Worker 也替即時估分算交叉筆畫的聯集面積 |
+| `public/daily.js` | 今日五題：以台灣日期當種子抽題、依星期決定題型；每天第一次完成的成績與連續天數存在瀏覽器（`circle-daily`），不經伺服器 |
+| `public/touch.js` | 手機作答：辨識 LINE 內建瀏覽器、外開瀏覽器的網址參數、「徒手／點點」預設與震動長度 |
+| `public/tutorial.js` | 新手教學：三張卡的文字與插圖（依手機／滑鼠、景點／行政區、主題色切換）；看過的紀錄存在瀏覽器（`circle-tutorial`） |
+| `public/sound.js` | 音效：用 Web Audio 即時合成蓋章、倒數與結算音，不載入音檔；音效與震動開關存在瀏覽器（`circle-sound`） |
 | `public/multi-client.js` | 多人預載、交卷、重連與揭曉 |
 | `shared/scoring.js`、`rules.js` | 行政區 IoU、景點 S 曲線／點命中與最近距離、遊戲規則與排名 |
 | `server/free-rooms.js`、`free-schema.sql` | 房間、玩家與逐題收件 |

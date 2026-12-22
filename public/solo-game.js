@@ -55,6 +55,8 @@ export class SoloGame {
   get survival() { return this.record.settings.count === SURVIVAL; }
   get misses() { return this.record.rounds.filter(q => q.result && isMiss(q.result, this.record.settings.challenge)).length; }
   publish() { if (this.active) this.onChange(this.view()); }
+  // The first-game tutorial covers the map; the first question's clock starts once it closes.
+  restartClock() { const q = this.current; if (this.active && this.record.phase === 'answering' && !q.submittedAt && !q.points.length) q.start = this.now(); }
   draft(points, closed = true) {
     if (!this.active || this.record.phase !== 'answering') return;
     this.current.points = validatePoints(points, this.data.playBounds); this.current.closed = closed; this.current.revision++;
@@ -123,7 +125,7 @@ export class SoloGame {
     const r = this.record, q = this.current, revealed = r.phase === 'reveal-scores';
     const player = { id: 'solo', name: r.nickname, color: '#4a6b5a', loaded: true, online: true, left: false, spectator: false };
     const region = this.byId.get(q.regionId);
-    return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player],
+    return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player], daily: r.daily || null,
       serverNow: this.now(), error: '計分失敗，圈選已保留。請重試或重畫。', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
       question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, county: region.county,
         number: r.index + 1, count: this.survival ? null : r.questions.length, left: r.questions.length - r.rounds.length, start: q.start, deadline: null,

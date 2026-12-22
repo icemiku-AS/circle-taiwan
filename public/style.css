@@ -73,6 +73,17 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .theme-toggle.is-compact .theme-knob, .theme-toggle.is-compact .theme-moon, .theme-toggle.is-compact[aria-pressed="true"] .theme-sun { display: none; }
 .theme-toggle.is-compact[aria-pressed="true"] .theme-moon { display: block; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--gold) 70%, transparent)); }
 .theme-toggle.is-compact svg { width: 20px; height: 20px; }
+/* Sound and vibration switch: a speaker with waves when on, crossed out when off. */
+.sound-toggle, .sound-toggle[aria-pressed="true"] { display: inline-grid; place-items: center; flex: none; width: 36px; min-height: 36px; padding: 0; border-radius: 999px; border-color: var(--line); background: var(--card); color: var(--muted); }
+.sound-toggle[aria-pressed="true"] { color: var(--accent); }
+.sound-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sound-toggle .sound-cone { fill: currentColor; fill-opacity: .18; }
+.sound-toggle[aria-pressed="true"] .sound-off, .sound-toggle[aria-pressed="false"] .sound-waves { display: none; }
+/* Phones keep the home header on one row: there the switch is in the help dialog and the play header, where the sounds are. */
+@media (max-width: 460px) { .status-cluster .sound-toggle { display: none; } }
+/* Multiplayer timers ("已寄出・倒數 12 秒") need the play header's room; there the switch stays in the help dialog. */
+#play:not(.is-single) .game-header .sound-toggle { display: none; }
+@media (max-width: 359px) { .game-header .sound-toggle { display: none; } }
 @media (max-width: 400px) {
   .status-cluster .theme-toggle { width: 36px; padding: 0; justify-content: center; }
   .status-cluster .theme-toggle .theme-knob, .status-cluster .theme-toggle .theme-moon, .status-cluster .theme-toggle[aria-pressed="true"] .theme-sun { display: none; }
@@ -211,6 +222,27 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .preset strong { font: 700 15px/1.35 var(--serif); color: var(--accent-deep); }
 .preset small { grid-column: 1; font-size: 12px; font-weight: 400; }
 .preset-go { grid-column: 2; grid-row: 1 / span 2; font-weight: 700; color: var(--red); }
+/* Today's five: a ticket at the top of the single-player panel, red until played, then green with the stamps. */
+.daily-card { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; padding: 11px 12px 11px 14px; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; background: var(--card); }
+.daily-card.is-done { border-left-color: var(--accent); }
+/* The button sits beside the title (and the date line before today's run); the other lines take the full width. */
+.daily-card h2 { grid-column: 1; }
+.daily-card > p, .daily-fallback { grid-column: 1 / -1; }
+.daily-card:not(.is-done) .daily-meta { grid-column: 1; }
+.daily-go { grid-column: 2; grid-row: 1 / span 2; }
+.daily-card.is-done .daily-go { grid-row: 1; min-height: 36px; padding: 0 12px; font-size: 14px; }
+.daily-card h2 { margin: 0; font: 900 18px/1.3 var(--serif); color: var(--accent-deep); }
+.daily-card h2 small { margin-left: 4px; font: 600 13px var(--mono); letter-spacing: .04em; color: var(--muted); }
+.daily-card p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.daily-card .daily-result { color: var(--ink); }
+.daily-stamps { letter-spacing: 1px; }
+.daily-card .daily-streak { font-weight: 700; color: var(--red); }
+.daily-go { min-height: 46px; padding: 0 16px; border: 0; border-radius: 12px; color: var(--on-red); background: var(--red); font-weight: 700; white-space: nowrap; }
+.daily-go:hover:not(:disabled) { background: var(--red-deep); }
+.daily-card.is-done .daily-go { color: var(--accent-deep); background: var(--accent-soft); }
+.daily-fallback { grid-column: 1 / -1; }
+.daily-fallback:empty { display: none; }
+.report-copy .daily-note { margin: 4px 0 0; font-weight: 700; color: var(--red); }
 label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
 input, select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font-size: 16px; }
 .pool-note { font-size: 12px; color: var(--muted); margin: 0; }
@@ -243,7 +275,10 @@ input, select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 11px; 
 
 /* Play screen */
 body[data-screen="play"] > .site-header, body[data-screen="play"] > footer { display: none; }
-body[data-screen="play"] { overflow: hidden; }
+body[data-screen="play"] { overflow: hidden; overscroll-behavior: none; }
+/* While playing, a finger on the map never pulls the page to refresh or chains a scroll to the browser. */
+html:has(> body[data-screen="play"]) { overflow: hidden; overscroll-behavior: none; }
+body[data-screen="play"] #line-hint { display: none; }
 .game-header { height: 94px; padding: 12px 24px; display: grid; grid-template-columns: 1fr 1.8fr 1fr; gap: 14px; align-items: center; border-bottom: 3px double var(--line); background: var(--surface); }
 .game-header-left, .game-header-right { display: flex; align-items: center; gap: 15px; }
 .game-header-left .muted { font: 13px var(--mono); white-space: nowrap; }
@@ -278,12 +313,22 @@ canvas#map:focus-visible { outline-color: var(--accent); outline-offset: -4px; }
 .zoom button:last-child { border-bottom: 0; }
 .map-north { position: absolute; bottom: 65px; left: 27px; font: 13px var(--mono); color: var(--accent); pointer-events: none; }
 .game-dock { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(20px, env(safe-area-inset-bottom)); display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 32px); padding: 9px; border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--surface) 97%, transparent); box-shadow: 0 10px 40px color-mix(in srgb, var(--shadow) 13%, transparent); }
-.game-dock:not(:has(.tools:not([hidden]))):not(:has(.dock-actions button:not([hidden]))):not(:has(.action-note:not([hidden]))) { display: none; }
+.game-dock:not(:has(.tools:not([hidden]))):not(:has(.dock-actions > button:not([hidden]))):not(:has(.action-note:not([hidden]))) { display: none; }
 .tools { display: flex; gap: 3px; }
 .tools button { border-color: transparent; background: transparent; white-space: nowrap; padding-inline: 13px; }
 .tools button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .dock-actions { display: flex; align-items: center; gap: 4px; }
 .dock-actions button { white-space: nowrap; }
+/* Touch screens choose between dragging a stroke and tapping its corners one by one. */
+.input-switch { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.input-switch[hidden] { display: none; }
+.dock-actions .input-switch button { min-height: 40px; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 14px; }
+.dock-actions .input-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-deep); font-weight: 700; }
+/* Opened inside LINE: one line suggesting the phone's browser, gone during play. */
+.line-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 auto 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; line-height: 1.6; }
+.line-hint[hidden] { display: none; }
+.line-hint span { flex: 1 1 260px; }
+.line-hint a { font-weight: 700; color: var(--accent-deep); }
 .dock-actions #submit { min-width: 7.5em; }
 .action-note { flex-basis: 100%; max-width: 420px; font-size: 13px; margin: 0; color: var(--muted); }
 .map-overlay { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); padding: 24px; min-width: 220px; max-width: 90%; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 50px color-mix(in srgb, var(--shadow) 13%, transparent); text-align: center; }
@@ -451,6 +496,28 @@ dialog h2 { flex: 1; font-size: 23px; margin: 0; }
 /* Long help text scrolls under the title row, so the close button stays in reach on short screens. */
 dialog > form > .row:first-child { position: sticky; top: -24px; z-index: 1; margin: -24px -24px 0; padding: 18px 24px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
 dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
+.help-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.help-tools button { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+/* First-game tutorial: a small card over the map, which stays visible behind a light backdrop. */
+dialog.coach-dialog { width: min(400px, calc(100% - 32px)); padding: 18px 22px 20px; }
+dialog.coach-dialog::backdrop { background: color-mix(in srgb, var(--shadow) 24%, transparent); backdrop-filter: none; }
+.coach-art { width: min(240px, 100%); margin: 0 auto; border: 1px solid var(--line); border-radius: 14px; background: var(--paper-deep); }
+.coach-art svg { display: block; width: 100%; height: auto; }
+dialog.coach-dialog .coach-count { display: flex; justify-content: center; gap: 6px; margin: 14px 0 6px; }
+.coach-count i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); }
+.coach-count i.is-now { width: 20px; background: var(--accent); }
+dialog.coach-dialog h2 { font-size: 21px; text-align: center; }
+dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
+.coach-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.coach-actions .primary { min-width: 8em; }
+/* Short landscape screens: the picture sits beside the text so the whole card fits without scrolling. */
+@media (max-height: 500px) and (min-width: 560px) {
+  dialog.coach-dialog[open] { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 20px; align-content: start; width: min(640px, calc(100% - 32px)); padding: 14px 20px 16px; }
+  .coach-art { grid-row: 1 / span 6; align-self: center; }
+  dialog.coach-dialog .coach-count { justify-content: flex-start; margin-top: 0; }
+  dialog.coach-dialog h2 { text-align: left; }
+  .coach-actions { margin-top: 12px; }
+}
 .shortcut-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 14px 0 0; font-size: 14px; }
 .shortcut-list dt { white-space: nowrap; }
 .shortcut-list dd { margin: 0; color: var(--muted); }
@@ -694,7 +761,8 @@ dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
   .dock-actions { display: contents; }
   .game-dock button { font-size: 14px; padding-inline: 12px; }
   .dock-actions button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; border-color: var(--line); border-radius: 12px; background: var(--card); color: var(--ink); white-space: nowrap; }
-  #finish-stroke, #submit, #next, #seen, #force, #retry, #report-failure, .action-note { grid-column: 1 / -1; }
+  #finish-stroke, #submit, #next, #seen, #force, #retry, #report-failure, .action-note, .input-switch { grid-column: 1 / -1; }
+  .dock-actions .input-switch button { flex: 1; justify-content: center; min-height: 38px; }
   .dock-actions #submit, .dock-actions #next { justify-content: center; min-height: 60px; border-radius: 16px; font-size: 18px; letter-spacing: .08em; }
   .dock-actions #submit { color: var(--on-red); background: var(--red); border-color: var(--red); box-shadow: 0 8px 18px color-mix(in srgb, var(--red) 20%, transparent); }
   .dock-actions #submit:hover:not(:disabled) { background: var(--red-deep); }
@@ -726,6 +794,12 @@ dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
   .target-block { grid-area: target; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; text-align: left; }
   .target-name { order: -1; margin: 0; font-size: clamp(20px, 6vw, 25px); line-height: 1.3; }
   .target-kicker { font-size: 12px; color: var(--accent-deep); }
+  /* While a stroke is placed point by point, Close takes the big button's place; Send returns once the stroke is closed. */
+  .dock-actions:has(#finish-stroke:not([hidden])) #submit { display: none; }
+  .dock-actions #finish-stroke { flex: 1; min-height: 52px; font-size: 16px; color: var(--surface); background: var(--accent); border-color: var(--accent); }
+  .dock-actions .input-switch button { padding-inline: 8px; }
+  /* The switch, Undo, Skip and Send share one row on a 360 px phone. */
+  .dock-actions #submit { min-width: 6em; }
 }
 /* Narrow phones: "N 秒後結算" and both buttons have to share one row with Leave and the question number. */
 @media (max-width: 400px) {

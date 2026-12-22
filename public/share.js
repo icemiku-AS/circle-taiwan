@@ -167,7 +167,7 @@ export function scoreImage(data, state, scope = {}, date = new Date()) {
   drawStamp(c, 952, 236, 74, stampDate(date), '圈出台灣', -14, INK.accent);
   c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   c.fillStyle = INK.accent; c.font = `900 50px ${SERIF}`; c.fillText('圈出台灣', 60, 96);
-  c.fillStyle = INK.muted; c.font = `24px ${SANS}`; c.fillText('旅行明信片', 280, 94);
+  c.fillStyle = INK.muted; c.font = `24px ${SANS}`; c.fillText(state.daily ? `今日五題 No.${state.daily.number}` : '旅行明信片', 280, 94);
   c.fillStyle = INK.ink; c.font = `23px ${SANS}`; c.fillText(challengeScope(data, state.settings), 60, 142, 820);
   c.fillText(`${mine.name}${state.settings.difficulty === 'hard' ? '・高手模式' : ''}・不限時・${state.history.length} 題`, 60, 178, 820);
   if (landmark) { c.font = `700 32px ${SANS}`; c.fillText(landmarkSummary(state.history, state.you), 60, 228, 820); }

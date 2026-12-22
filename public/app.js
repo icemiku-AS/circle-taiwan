@@ -14,11 +14,33 @@ import { INK, applyInk, tone, THEME_KEY, THEME_BAR, releaseNightTile } from './t
 import { Atlas } from './atlas.js';
 import { matchControl, playerLabel, removePrompt } from './controls.js';
 import { StrokeAreas, shownArea } from './estimate.js';
+import { HAPTIC_MS, externalUrl, initialTouchInput, isLineApp } from './touch.js';
+import { Sound, stampSound } from './sound.js';
+import { markTutorialSeen, shouldShowTutorial, tutorialSteps } from './tutorial.js';
+import { dailyDateLabel, dailyDays, dailyNumber, dailyPlan, dailyRecord, dailySettings, dailyShareText, dailyStatus, dailyTheme, saveDaily, taipeiDate } from './daily.js';
 
 const $ = selector => document.querySelector(selector);
 // The visitor badge counts every load, so only the public site asks hits.sh for it; local and preview builds leave it out.
 const visitorBadge = $('.visitor-count');
 if (visitorBadge && location.hostname === 'circle.hiyaowl.com') { visitorBadge.src = visitorBadge.dataset.src; visitorBadge.parentElement.hidden = false; }
+// Phones: LINE's in-app browser can be swiped away mid-stroke, so it gets a hint, and the player picks dragging or tapping points.
+const coarsePointer = () => Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches);
+const inLine = isLineApp(navigator.userAgent);
+const TOUCH_INPUT_KEY = 'circle-touch-input', LINE_HINT_KEY = 'circle-line-hint';
+let touchInput = initialTouchInput((() => { try { return localStorage.getItem(TOUCH_INPUT_KEY); } catch { return null; } })(), navigator.userAgent);
+// One switch covers sound and vibration (only Android browsers vibrate). Audio starts on the first tap or key press.
+const sound = new Sound();
+const haptic = kind => { if (sound.on && coarsePointer()) try { navigator.vibrate?.(HAPTIC_MS[kind]); } catch {} };
+for (const type of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(type, () => sound.unlock(), { capture: true, passive: true });
+function syncSound() {
+  for (const button of document.querySelectorAll('[data-action="toggle-sound"]')) button.setAttribute('aria-pressed', String(sound.on));
+  const label = $('#sound-state'); if (label) label.textContent = sound.on ? '開' : '關';
+}
+syncSound();
+const lineHint = $('#line-hint');
+if (lineHint && inLine && !(() => { try { return sessionStorage.getItem(LINE_HINT_KEY); } catch { return null; } })()) {
+  $('#line-open').href = externalUrl(location.href); lineHint.hidden = false;
+}
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const score = value => scoreText(value, state?.settings.challenge || settings.challenge);
 const totalTime = value => Number.isFinite(value) ? `${value.toFixed(1)} 秒` : '—';
@@ -69,7 +91,8 @@ function tickCount() {
   el.textContent = (Number(el.dataset.value) * (1 - (1 - t) ** 3)).toFixed(2);
   if (t < 1) requestAnimationFrame(tickCount);
 }
-function inviteUrl(code) { const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('room', code); return url.href; }
+// Invites open in the phone's browser when tapped in LINE.
+function inviteUrl(code) { const url = new URL(location.href); url.search = ''; url.hash = ''; url.searchParams.set('room', code); return externalUrl(url.href); }
 function inviteQr(code) {
   if (qrCache.code !== code) {
     let html = '';
@@ -84,8 +107,10 @@ function miniStamp(result, id, challenge) {
 }
 const releaseId = document.documentElement.dataset.releaseId;
 let solo, staticManifest, localAssets, defaultData, environment = { multiplayer: 'coming', url: null };
-let bootstrappingLocal = false, bootstrapGeneration = 0, bootstrapEngine, bootstrapRetry;
+let bootstrappingLocal = false, bootstrapGeneration = 0, bootstrapEngine, bootstrapRetry, localPlan = null, dailyRun = null;
 let autoStart = false, clockOffset = 0, lastQuestion = null, lastPhase = null, revision = 0, focus = null, draftTimer, reconnectTimer, finalFlush = false;
+// The first game on this device opens the tutorial over its first question; finishCue plays the results sound once per game.
+let tutorialPending = shouldShowTutorial(), coachStep = 0, coachAuto = false, cueKey = null, finishCue = null;
 let vectorTimer, vectorController, vectorView, vectorViewport, vectorRequest = 0;
 // Postmarks earned this game, by question number, for the row in the side rail.
 let trail = { code: null, marks: new Map(), html: '' };
@@ -99,12 +124,12 @@ railSizes.observe($('.game-header')); railSizes.observe($('.game-dock'));
 let reviews = new Map(), reviewPending = new Map(), reviewFailed = new Set(), reviewController = new AbortController(), resultKey = null, messageTimer;
 const now = () => Date.now() + clockOffset;
 
-function message(text, kind = 'error') {
+function message(text, kind = 'error', duration = 3200) {
   clearTimeout(messageTimer);
   const el = $('#error'); el.textContent = text; el.classList.toggle('is-info', kind === 'info'); el.hidden = false;
   el.setAttribute('role', kind === 'info' ? 'status' : 'alert');
   if (document.body.dataset.screen === 'home') el.scrollIntoView({ block: 'nearest' });
-  if (kind === 'info') messageTimer = setTimeout(() => { el.hidden = true; el.classList.remove('is-info'); }, 3200);
+  if (kind === 'info') messageTimer = setTimeout(() => { el.hidden = true; el.classList.remove('is-info'); }, duration);
 }
 function clearMessage() { clearTimeout(messageTimer); const el = $('#error'); el.hidden = true; el.classList.remove('is-info'); }
 function focusHeading(selector) {
@@ -231,7 +256,7 @@ function renderHome() {
   const go = mode === 'single' ? settings.count === SURVIVAL ? '出發・生存模式' : `出發・${actualCount} 題` : '開房';
   const room = mode !== 'multi' ? `<input type="hidden" name="nickname" value="${esc(nickname)}">` : `<div class="room-fields"><div class="segmented room-entry" role="group" aria-label="多人入口"><button type="button" data-action="entry-join" aria-pressed="${joining}">加入房間</button><button type="button" data-action="entry-create" aria-pressed="${!joining}">建立房間</button></div><label>暱稱<input name="nickname" maxlength="16" required value="${esc(nickname)}" autocomplete="nickname" placeholder="輸入顯示暱稱"></label>${joining ? `<div class="join-inline"><label for="room-code">房號</label><div class="row"><input id="room-code" name="code" form="join" maxlength="6" required autocomplete="off" value="${esc(joinCode)}" placeholder="6 碼房號"><button type="button" class="go-button" data-action="join-room">加入房間 →</button></div></div>` : ''}</div>`;
   $('#home-form').innerHTML = `<form id="setup" class="trip-panel${setupOpen ? ' is-open' : ''}"><div class="trip-head"><h1>${mode === 'single' ? '今天圈哪裡？' : joining ? '加入朋友的房間' : '建立房間'}</h1><button type="button" data-action="help" class="text-link">玩法說明</button></div>${room}
-    ${presets}<div class="trip-scroll">${joining ? '' : `${presets ? '<p class="trip-divider"><span>或自己排行程</span></p>' : ''}<div class="settings-fields" id="trip-settings">${settingsFields(settings, mode)}</div>`}</div>${joining ? '' : `<div class="trip-foot"><p class="trip-summary"><span>這趟行程</span><strong>${esc(tripNote(settings))}</strong></p><div class="trip-actions"><button type="button" class="trip-edit" data-action="toggle-setup" aria-controls="trip-settings" aria-expanded="${setupOpen}">${setupOpen ? '收起設定' : '改行程'}</button><button class="go-button" type="submit">${go} →</button></div></div>`}</form>
+    ${mode === 'single' ? dailyCard() : ''}${presets}<div class="trip-scroll">${joining ? '' : `${presets ? '<p class="trip-divider"><span>或自己排行程</span></p>' : ''}<div class="settings-fields" id="trip-settings">${settingsFields(settings, mode)}</div>`}</div>${joining ? '' : `<div class="trip-foot"><p class="trip-summary"><span>這趟行程</span><strong>${esc(tripNote(settings))}</strong></p><div class="trip-actions"><button type="button" class="trip-edit" data-action="toggle-setup" aria-controls="trip-settings" aria-expanded="${setupOpen}">${setupOpen ? '收起設定' : '改行程'}</button><button class="go-button" type="submit">${go} →</button></div></div>`}</form>
     ${mode === 'multi' ? '<form id="join" hidden><button type="submit" hidden tabindex="-1"></button></form>' : ''}`;
   $('[data-action="multi-mode"]').textContent = ['coming', 'unavailable'].includes(environment.multiplayer) ? '多人（準備中）' : '多人';
   if (mode === 'multi' && environment.multiplayer !== 'local') {
@@ -484,7 +509,7 @@ function leaveHome() {
   autoStart = false; roomLoadKey = null; roomLoadReady = false; roomLoadError = ''; resetAssets(); resetReviews(); vectorController?.abort(); vectorView = null; vectorViewport = null; clearTimeout(vectorTimer);
   if (socket) { socket.intentional = true; socket.close(); }
   clearTimeout(reconnectTimer); clearTimeout(draftTimer); persistSession(null); session = null;
-  if (state) { settings = { ...state.settings }; mode = state.mode; } state = null; lastQuestion = null; lastPhase = null; $('#connection').textContent = ''; renderHome();
+  if (state) { if (!state.daily) settings = { ...state.settings }; mode = state.mode; } state = null; lastQuestion = null; lastPhase = null; $('#connection').textContent = ''; renderHome();
 }
 function renderLobby() {
   show('lobby'); const me = state.players.find(p => p.id === state.you), host = state.hostId === state.you;
@@ -539,6 +564,8 @@ function renderState() {
   $('#players-toggle').hidden = single || !answering;
   $('#players-toggle').setAttribute('aria-expanded', String(playersExpanded));
   $('#players-toggle').textContent = `玩家 (${state.players.filter(p => !p.spectator && !p.left).length})`;
+  // Before the map fits a new question: the switch is part of the bottom controls the fit leaves room for.
+  syncTouchInput(); $('#input-switch').hidden = !answering || !coarsePointer();
   map.resize();
   map.cluesVisible = state.settings.difficulty === 'easy';
   map.countiesVisible = false;
@@ -548,7 +575,7 @@ function renderState() {
     clearTimeout(draftTimer); lastQuestion = q.id; revision = q.revision; finalFlush = false; focus = null;
     resetAssets(q.id); draftSync.reset(q.id, q.revision, q.points || []);
     $('#play').classList.remove('result-collapsed');
-    map.points = q.points || []; map.beforeStroke = null; map.reveal = null; map.mode = 'draw'; map.keyboardDrawing = state.local && !q.closed; map.gesture = null; map.pointers.clear(); map.fit(q.extent);
+    map.points = q.points || []; map.beforeStroke = null; map.reveal = null; map.mode = 'draw'; map.keyboardDrawing = state.local && !q.closed; map.resetGestures(); map.fit(q.extent);
     for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === 'draw');
   }
   if (!['answering', 'countdown'].includes(state.phase) && q.points) map.points = q.points;
@@ -561,6 +588,7 @@ function renderState() {
   $('.target-kicker').hidden = !answering;
   $('.target-kicker').textContent = landmark ? landmarkKicker() : '圈出行政區範圍';
   $('.tools').hidden = !answering;
+  if (newQuestion && answering) { if (tutorialPending && single && q.number === 1) openTutorial(true); else touchHint(); }
   $('#timer-pill').hidden = !answering && (single || (state.free && !(scored && q.nextAt)));
   for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === map.mode);
   if (scored && (newQuestion || lastPhase !== state.phase)) focus = single ? state.you : null;
@@ -614,7 +642,6 @@ function renderState() {
   $('#clear').disabled = !map.editable && !(state.local && state.phase === 'error');
   $('#clear').hidden = !(state.local && state.phase === 'error');
   $('#undo').hidden = state.phase !== 'answering';
-  $('#finish-stroke').hidden = !state.local || !map.keyboardDrawing || !map.editable;
   $('#reveal-status').innerHTML = reveal ? (single ? reviewFailed.has(q.id) : assets.failed.size) ? '<span>答案載入失敗，成績已保留。</span> <button data-action="retry-reveal">重試</button>' : !comparisonReady ? '載入答案中…' : '' : '';
   $('#reveal-status').dataset.ready = String(reveal && comparisonReady);
   $('#seen').hidden = state.free || state.mode === 'single' || state.phase !== 'reveal-scores' || me.spectator; $('#seen').disabled = me.seen || !comparisonReady;
@@ -651,7 +678,7 @@ function renderState() {
       stampEl.querySelector('.stamp-score').textContent = score(mine.score);
       stampEl.querySelector('.stamp-place').textContent = line;
       stampEl.querySelector('.stamp-date').textContent = stampDate();
-      if (pressed) { void stampEl.offsetWidth; stampEl.classList.add('is-pressed'); }
+      if (pressed) { void stampEl.offsetWidth; stampEl.classList.add('is-pressed'); sound.play(stampSound(verdict.tier)); haptic('stamp'); }
     }
   } else stampEl.dataset.key = '';
   stampEl.hidden = !showStamp;
@@ -668,6 +695,7 @@ function updateClock() {
   const q = state.question, time = now();
   const remain = ['countdown', 'answering'].includes(state.phase) ? Math.max(0, Math.ceil(((state.phase === 'countdown' ? q.start : q.deadline) - time) / 1000)) : null;
   if (state.phase === 'countdown' && $('#map-overlay').textContent !== String(remain)) $('#map-overlay').textContent = String(remain);
+  timerCue(q, remain, time);
   const nextRemain = state.phase === 'reveal-scores' && q.nextAt ? Math.max(0, Math.ceil((q.nextAt - time) / 1000)) : null;
   if ($('#timer-prefix')) $('#timer-prefix').textContent = state.mode === 'single' ? (state.phase === 'reveal-scores' ? '本題用時' : '') : ({ countdown: '準備', answering: q.locked ? '已寄出・倒數' : '倒數', scoring: '', 'reveal-scores': '' })[state.phase] || '';
   $('#clock').textContent = state.mode === 'single' && state.phase === 'answering' ? '不限時' : state.mode === 'single' && state.phase === 'reveal-scores' ? seconds(q.results[state.you].elapsed) : remain !== null ? String(remain) : state.phase === 'scoring' ? (state.free && !q.checking ? '等待結果' : '計分中…') : state.phase === 'reveal-scores' ? (nextRemain !== null ? `${nextRemain} 秒後${q.number === q.count ? '結算' : '換題'}` : '本題揭曉') : '—';
@@ -685,6 +713,15 @@ function updateClock() {
       $('#seen-status').textContent = !active.length ? '目前沒有在線參賽者，已暫停自動換題。' : q.nextAt ? `全員看完，${Math.max(0, Math.ceil((q.nextAt - time) / 1000))} 秒後${q.number === q.count ? '結算' : '換題'}。` : `在線參賽者看完 ${active.filter(p => p.seen).length}／${active.length} 人；觀戰與離線者不阻擋換題。`;
     }
   }
+}
+// Multiplayer: ticks for the last three seconds before a question, a higher note as it starts, and quiet ticks in the last
+// five seconds while this player still has to send. Each cue plays once, keyed by question and second.
+function timerCue(q, remain, time) {
+  if (state.mode !== 'multi') return;
+  const me = state.players.find(p => p.id === state.you), answering = state.phase === 'answering';
+  const [cue, key] = state.phase === 'countdown' && remain >= 1 && remain <= 3 ? ['tick', remain] : (state.phase === 'countdown' && remain === 0) || (answering && time - q.start < 1000) ? ['go', 'go']
+    : answering && !q.locked && !me?.spectator && remain >= 1 && remain <= 5 ? ['hurry', `h${remain}`] : [];
+  if (cue && cueKey !== `${q.id}:${key}`) { cueKey = `${q.id}:${key}`; sound.play(cue); }
 }
 // A region round scored 0% gets a distance hint instead of a bare zero; computed once per round.
 const missGaps = new Map();
@@ -729,8 +766,41 @@ function landmarkEstimate(points = map?.points || []) {
     return { size: areaText(shown.areaM2), score: Math.round(landmarkScoreForArea(shown.areaM2, rules)) };
   } catch { return null; }
 }
+// The parts of the map canvas the bottom controls cover (phones put them over the map; the desktop rail sits beside it).
+function mapInsets() {
+  const canvas = $('#map').getBoundingClientRect(), dock = $('.game-dock').getBoundingClientRect();
+  if (!canvas.height || !dock.height || dock.right <= canvas.left || dock.left >= canvas.right || dock.bottom <= canvas.top || dock.top >= canvas.bottom) return null;
+  return dock.top > canvas.top + canvas.height / 2 ? [0, 0, canvas.bottom - dock.top, 0] : null;
+}
 // Submit and Undo follow the map in every mode; multiplayer drafts return early, so this runs first.
-function syncStrokeButtons() { $('#submit').disabled = !map.canSubmit(); $('#undo').disabled = !map.canUndo(); }
+// Close appears while a stroke is placed point by point: keyboard strokes in single player, tapped ones in every mode.
+function syncStrokeButtons() {
+  $('#submit').disabled = !map.canSubmit(); $('#undo').disabled = !map.canUndo();
+  $('#finish-stroke').hidden = !map.editable || !map.keyboardDrawing || !(state?.local || map.input === 'tap');
+  $('#finish-stroke').disabled = map.points.length < 3;
+}
+// Phones keep the player's choice; mice and trackpads always drag.
+function syncTouchInput() {
+  map.input = coarsePointer() ? touchInput : 'free';
+  for (const el of document.querySelectorAll('#input-switch button')) el.setAttribute('aria-pressed', String(el.dataset.action === `input-${touchInput}`));
+}
+// Three cards: draw, zoom, send. Opened by itself before a first game's first question, whose clock restarts when it closes
+// (the map is covered until then); the help dialog can open it again at any time.
+function openTutorial(auto = false) {
+  coachStep = 0; coachAuto = auto; tutorialPending = false; markTutorialSeen();
+  renderCoach(); $('#coach-dialog').showModal(); $('#coach-dialog [data-action="coach-next"]').focus();
+}
+function renderCoach() {
+  const s = state?.settings || settings, steps = tutorialSteps({ touch: coarsePointer(), landmark: s.challenge === 'landmark', single: (state?.mode || mode) === 'single', ink: INK, motion: !reducedMotion() });
+  const step = steps[coachStep], last = coachStep === steps.length - 1;
+  $('#coach-dialog').innerHTML = `<div class="coach-art">${step.art}</div><p class="coach-count" aria-label="第 ${coachStep + 1} 步，共 ${steps.length} 步">${steps.map((_, i) => `<i class="${i === coachStep ? 'is-now' : ''}"></i>`).join('')}</p><h2 id="coach-title">${step.title}</h2>${step.body.map(text => `<p>${text}</p>`).join('')}<div class="coach-actions">${last ? '' : '<button type="button" class="quiet" data-action="coach-close">略過教學</button>'}<button type="button" class="primary" data-action="coach-next">${!last ? '下一步 →' : document.body.dataset.screen === 'play' ? '開始圈 →' : '知道了'}</button></div>`;
+}
+// Shown once on a touch screen; the second version also names double tap and point strokes.
+function touchHint() {
+  if (!coarsePointer()) return;
+  try { if (localStorage.getItem('circle-touch-hint') === '2') return; localStorage.setItem('circle-touch-hint', '2'); } catch { return; }
+  message('單指圈選，雙指移動縮放，點兩下放大。圈不準時可以切到「點點」，一下一下點出邊界。', 'info', 7000);
+}
 function landmarkKicker(points) {
   const e = landmarkEstimate(points);
   return e?.size ? `圈內 ${e.size} · 命中約 ${e.score} 分` : '圈出景點位置';
@@ -789,11 +859,29 @@ function flushDraft(submit = false, full = false) {
   send({ type: submit ? 'submit' : 'draft', questionId: state.question.id, revision, ...value });
 
 }
+// Saves today's run (the first finished run of a date counts) and says whether this one counted.
+function dailyResult(mine) {
+  const plan = { ...state.daily, settings: state.settings, questions: state.history.map(q => q.regionId) };
+  dailyRun = dailyRecord(plan, state.history.map(q => q.results[state.you]), mine, staticManifest?.dataVersion);
+  const saved = saveDaily(dailyRun), streak = dailyStatus(dailyDays(), plan.date).streak;
+  const note = saved === 'failed' ? '這台裝置無法保存紀錄，連續天數不會累積。' : saved === 'kept' ? `${streak ? `連續 ${streak} 天 · ` : ''}今天已經有成績，這次不另計。` : `連續 ${streak} 天，明天再來就 ${streak + 1} 天`;
+  return { title: `今日五題 No.${plan.number}`, note };
+}
+// Top of the single-player panel: today's kind, the streak and, once played, the stamps and a copy button.
+// Once played, the streak follows the score on the same line, so the card stays short in the desktop panel.
+function dailyCard() {
+  const today = taipeiDate(), days = dailyDays(), status = dailyStatus(days, today), done = status.today;
+  const streak = done ? (status.streak > 1 ? `連續 ${status.streak} 天` : '') : status.streak ? `已連續 ${status.streak} 天，今天圈完就 ${status.streak + 1} 天` : '';
+  const result = done ? `<p class="daily-result"><span class="daily-stamps" aria-hidden="true">${stampGrid(done.results, done.challenge)}</span> ${done.challenge === 'landmark' ? '平均得分' : '平均吻合度'} ${esc(scoreText(done.score, done.challenge))}${streak ? ` <span class="daily-streak">· ${esc(streak)}</span>` : ''}</p>` : '';
+  return `<section class="daily-card${done ? ' is-done' : ''}" aria-labelledby="daily-title"><h2 id="daily-title">今日五題 <small>No.${dailyNumber(today)}</small></h2><p class="daily-meta">${esc(dailyDateLabel(today))} · ${esc(dailyTheme(dailySettings(today)))} · 全台同題</p>${result}${streak && !done ? `<p class="daily-streak">${esc(streak)}</p>` : ''}${done ? '<button type="button" class="daily-go" data-action="daily-copy">複製成績</button>' : '<button type="button" class="daily-go" data-action="daily-start">開始 →</button>'}<div id="daily-fallback" class="daily-fallback"></div></section>`;
+}
 function comparisonScope() {
   return state.settings.challenge === 'landmark' ? { scopeOutline: map.scopeOutline, extent: extentForSettings(state.settings, data.regions, data.bounds) } : {};
 }
 function renderResults() {
   if (state.mode === 'multi') resetAssets();
+  const finished = `${state.code}:${state.history.map(q => q.id).join(',')}`;
+  if (finishCue !== finished) { finishCue = finished; sound.play('finish'); }
   show('results'); const mine = state.standings.find(p => p.id === state.you), landmark = state.settings.challenge === 'landmark';
   if (state.mode === 'single') {
     const key = state.history.map(q => q.id).join(',');
@@ -802,7 +890,8 @@ function renderResults() {
       const skips = state.history.filter(q => q.results[state.you].status === 'skipped').length, survival = state.settings.count === SURVIVAL;
       const survived = survival ? state.history.filter(q => !isMiss(q.results[state.you], state.settings.challenge)).length : 0;
       if (survival) rememberQuestions(state.settings.challenge, state.history.map(q => q.regionId));
-    $('#results').innerHTML = `<div class="report-hero"><div class="score-card">${survival ? `<h2 class="hit-rate">♥ 生存 ${survived} 題</h2>` : landmark ? `<h2 class="hit-rate">${esc(landmarkSummary(state.history, state.you))}</h2>` : ''}<div class="score-card-label">本局平均${landmark ? '得分' : '吻合度'}</div><div class="score-card-value">${mine.score.toFixed(2)}<small>${landmark ? '分' : '%'}</small></div><p>總作答 ${totalTime(mine.time)}${skips ? ` · ${skips} 題跳過` : ''}</p></div><div class="report-copy"><h1>旅程結算</h1><p class="settings-summary">${esc(settingsSummary(state.settings, state.history.length))}</p><p class="stamp-row" aria-hidden="true">${stampGrid(state.history.map(q => q.results[state.you]), state.settings.challenge)}</p><div class="summary-actions"><button type="button" class="primary" data-action="replay">再玩一局</button><button type="button" data-action="copy-result">複製成績</button><button type="button" data-action="share">下載明信片</button><button type="button" data-action="leave">回首頁</button></div><div id="share-fallback"></div></div>${postcardSide()}</div><div class="summary-content"><div class="section-heading"><h2>沿途郵戳</h2><p>點地圖可以放大對照</p></div><div class="summary-list">${state.history.map((q, i) => { const r = q.results[state.you]; return `<article class="summary-item">${miniStamp(r, q.id, state.settings.challenge)}<canvas width="440" height="320" data-comparison="${i}" data-action="zoom-review" data-index="${i}" aria-label="${esc(questionName(q))}的圈選與答案（點選放大）"></canvas><div class="summary-item-copy"><small>Q${String(i + 1).padStart(2, '0')}</small><h3>${esc(questionName(q))}</h3><strong>${score(r.score)}</strong><p>${!landmark && r.status === 'skipped' ? '已跳過 · ' : ''}用時 ${seconds(r.elapsed)}</p>${landmark ? `<p>${esc(r.status === 'skipped' ? '已跳過' : landmarkDetails(r.landmark))}</p>` : ''}<button type="button" class="text-link zoom-review-btn" data-action="zoom-review" data-index="${i}">放大</button></div></article>`; }).join('')}</div></div>`;
+      const daily = state.daily ? dailyResult(mine) : null;
+    $('#results').innerHTML = `<div class="report-hero"><div class="score-card">${survival ? `<h2 class="hit-rate">♥ 生存 ${survived} 題</h2>` : landmark ? `<h2 class="hit-rate">${esc(landmarkSummary(state.history, state.you))}</h2>` : ''}<div class="score-card-label">本局平均${landmark ? '得分' : '吻合度'}</div><div class="score-card-value">${mine.score.toFixed(2)}<small>${landmark ? '分' : '%'}</small></div><p>總作答 ${totalTime(mine.time)}${skips ? ` · ${skips} 題跳過` : ''}</p></div><div class="report-copy"><h1>${daily ? esc(daily.title) : '旅程結算'}</h1><p class="settings-summary">${esc(settingsSummary(state.settings, state.history.length))}</p>${daily?.note ? `<p class="daily-note">${esc(daily.note)}</p>` : ''}<p class="stamp-row" aria-hidden="true">${stampGrid(state.history.map(q => q.results[state.you]), state.settings.challenge)}</p><div class="summary-actions">${daily ? '<button type="button" class="primary" data-action="copy-result">複製成績</button>' : '<button type="button" class="primary" data-action="replay">再玩一局</button><button type="button" data-action="copy-result">複製成績</button>'}<button type="button" data-action="share">下載明信片</button><button type="button" data-action="leave">回首頁</button></div><div id="share-fallback"></div></div>${postcardSide()}</div><div class="summary-content"><div class="section-heading"><h2>沿途郵戳</h2><p>點地圖可以放大對照</p></div><div class="summary-list">${state.history.map((q, i) => { const r = q.results[state.you]; return `<article class="summary-item">${miniStamp(r, q.id, state.settings.challenge)}<canvas width="440" height="320" data-comparison="${i}" data-action="zoom-review" data-index="${i}" aria-label="${esc(questionName(q))}的圈選與答案（點選放大）"></canvas><div class="summary-item-copy"><small>Q${String(i + 1).padStart(2, '0')}</small><h3>${esc(questionName(q))}</h3><strong>${score(r.score)}</strong><p>${!landmark && r.status === 'skipped' ? '已跳過 · ' : ''}用時 ${seconds(r.elapsed)}</p>${landmark ? `<p>${esc(r.status === 'skipped' ? '已跳過' : landmarkDetails(r.landmark))}</p>` : ''}<button type="button" class="text-link zoom-review-btn" data-action="zoom-review" data-index="${i}">放大</button></div></article>`; }).join('')}</div></div>`;
       $('#results').insertAdjacentHTML('beforeend', '<p id="history-status" role="status"></p>');
       for (const el of $('#results').querySelectorAll('[data-tilt]')) el.style.setProperty('--tilt', `${el.dataset.tilt}deg`);
     }
@@ -830,7 +919,7 @@ function postcardSide() {
   const me = state.players.find(p => p.id === state.you);
   const waves = [30, 50, 70].map(y => `M0 ${y}q11-8 22 0t22 0t22 0t22 0t22 0`).join('');
   return `<div class="result-postmark" aria-hidden="true"><svg viewBox="0 0 230 112"><path class="waves" d="${waves}"/><circle cx="172" cy="56" r="50"/><circle cx="172" cy="56" r="43"/><text x="172" y="52" text-anchor="middle">圈出台灣</text><text class="postmark-date" x="172" y="74" text-anchor="middle">${esc(stampDate())}</text></svg></div>`
-    + `<dl class="postcard-address"><div><dt>寄件人</dt><dd>${esc(me?.name || nickname)}</dd></div><div><dt>收件人</dt><dd>${state.mode === 'single' ? '下一次出發的你' : '同房的旅伴們'}</dd></div></dl>`;
+    + `<dl class="postcard-address"><div><dt>寄件人</dt><dd>${esc(me?.name || nickname)}</dd></div><div><dt>收件人</dt><dd>${state.mode === 'single' ? state.daily ? '明天再來的你' : '下一次出發的你' : '同房的旅伴們'}</dd></div></dl>`;
 }
 function openReviewModal(index) {
   const q = state?.history?.[index]; if (!q) return;
@@ -911,6 +1000,10 @@ document.addEventListener('click', async e => {
     // Night copies share the tile budget, so make room for them and let the clue view re-plan.
     localAssets?.trimTiles(); queueViewportClues(); return;
   }
+  if (action === 'toggle-sound') { sound.set(!sound.on).then(running => { if (running) sound.play('go'); }); syncSound(); if (sound.on) haptic('close'); return; }
+  if (action === 'coach-next') { if (coachStep < 2) { coachStep++; renderCoach(); $('#coach-dialog [data-action="coach-next"]').focus(); } else closeTutorial(); return; }
+  if (action === 'coach-close') { closeTutorial(); return; }
+  if (action === 'tutorial') { $('#help-dialog').close(); openTutorial(); return; }
   if (!map && !['help', 'reload-page'].includes(action)) return;
   try {
     if (action === 'help') {
@@ -936,10 +1029,24 @@ document.addEventListener('click', async e => {
       await runLocal();
     }
     else if (action === 'copy-result') await copyResult(button);
+    else if (action === 'daily-start') {
+      nickname = $('#setup')?.elements.nickname?.value.trim() || nickname;
+      button.disabled = true; await runLocal(dailyPlan(defaultData));
+    }
+    else if (action === 'daily-copy') {
+      const days = dailyDays(), today = taipeiDate();
+      if (days[today]) await copyText(dailyShareText(days[today], dailyStatus(days, today).streak, externalUrl(`${location.origin}/`)), button, $('#daily-fallback'));
+    }
     else if (action === 'retry-clues') { vectorViewport = null; queueViewportClues(); }
-    else if (action === 'use-hard') { settings.difficulty = 'hard'; await runLocal(); }
+    else if (action === 'use-hard') { if (localPlan) await runLocal({ ...localPlan, settings: { ...localPlan.settings, difficulty: 'hard' } }); else { settings.difficulty = 'hard'; await runLocal(); } }
     else if (action === 'back-home') leaveHome();
-    else if (action === 'finish-stroke') { map.keyboardDrawing = false; flushDraft(false, true); renderState(); }
+    else if (action === 'finish-stroke') { if (map.closeStroke()) renderState(); }
+    else if (action === 'input-free' || action === 'input-tap') {
+      touchInput = action.slice(6); try { localStorage.setItem(TOUCH_INPUT_KEY, touchInput); } catch {}
+      if (touchInput === 'free' && map.input === 'tap') map.endPointStroke();
+      syncTouchInput(); renderState();
+    }
+    else if (action === 'dismiss-line-hint') { $('#line-hint').hidden = true; try { sessionStorage.setItem(LINE_HINT_KEY, '1'); } catch {} }
     else if (action === 'toggle-result') {
       $('#play').classList.toggle('result-collapsed'); renderState(); map.resize();
     } else if (action === 'toggle-players') {
@@ -975,7 +1082,7 @@ document.addEventListener('click', async e => {
     else if (action === 'seen' || action === 'force-next' || action === 'force-settle' || action === 'retry') send({ type: action, questionId: state.question?.id });
     else if (action === 'next' || action === 'skip-question') { if (send({ type: action, questionId: state.question.id }) && !state.local) button.disabled = true; }
     else if (action === 'replay') { if (state.local) await runLocal(); else { autoStart = state.mode === 'single'; send({ type: 'replay' }); } }
-    else if (action === 'submit') flushDraft(true);
+    else if (action === 'submit') { haptic('submit'); flushDraft(true); }
     else if (action === 'clear') { if (state?.local && state.phase === 'error') solo.redraw(); map.clear(); }
     else if (action === 'undo') map.undo();
     else if (['draw', 'move'].includes(action)) { map.mode = action; renderState(); }
@@ -1009,22 +1116,24 @@ document.addEventListener('click', async e => {
   } catch (error) { message(error.message); }
 });
 
-async function runLocal() {
-  const generation = ++bootstrapGeneration; bootstrappingLocal = true; mode = 'single';
+// A daily plan brings its own settings and questions and leaves the itinerary in the form alone.
+async function runLocal(plan = null) {
+  const generation = ++bootstrapGeneration; bootstrappingLocal = true; mode = 'single'; localPlan = plan;
   bootstrapEngine?.close(); solo?.stop(); solo = null;
   if (socket) { socket.intentional = true; socket.close(); socket = null; }
   persistSession(null); session = null;
   clearTimeout(reconnectTimer); clearTimeout(draftTimer); clearTimeout(vectorTimer); vectorController?.abort(); vectorView = null; vectorViewport = null;
   resetReviews(); resetAssets(); state = null;
   $('#clue-status').textContent = '';
-  bootstrapRetry = runLocal;
+  bootstrapRetry = () => runLocal(plan);
   show('lobby'); $('#lobby').setAttribute('aria-label', '準備單人挑戰');
   const outline = islandPath(defaultData.land, defaultData.bounds, 70, 126, 400);
   $('#lobby').innerHTML = `<div class="card island-loader"><svg viewBox="0 0 70 126" aria-hidden="true"><path class="trace-base" d="${outline}"/><path class="trace" pathLength="1" d="${outline}"/></svg><div><h1>準備出發</h1><p id="startup-status" role="status"></p><button data-action="back-home">返回設定</button></div></div>`;
   let clueFailure = false;
   const current = () => generation === bootstrapGeneration && bootstrappingLocal;
   // The outline traces itself as the scoring engine and each map layer finish loading.
-  const finished = new Set(), stages = 1 + (settings.challenge === 'landmark' ? 1 : 0) + (settings.difficulty === 'easy' ? 2 : 0);
+  const planned = plan?.settings || settings;
+  const finished = new Set(), stages = 1 + (planned.challenge === 'landmark' ? 1 : 0) + (planned.difficulty === 'easy' ? 2 : 0);
   const progress = (name, done) => {
     if (!current()) return;
     if (done) finished.add(name);
@@ -1035,23 +1144,22 @@ async function runLocal() {
   try {
     data = defaultData;
     if (map.data !== data) { map.baseKey = null; map.baseContentKey = null; map.vectorPaths = null; } map.data = data;
-    const selected = selectQuestions(data, settings, Math.random, 'single', recentQuestions(settings.challenge)); settings = { ...selected.settings };
+    const selected = plan ? { settings: plan.settings, questions: plan.questions } : selectQuestions(data, settings, Math.random, 'single', recentQuestions(settings.challenge));
+    const s = selected.settings; if (!plan) settings = { ...s };
     // Survival games remember only the questions actually played, when the game ends.
-    if (settings.count !== SURVIVAL) rememberQuestions(settings.challenge, selected.questions);
+    if (s.count !== SURVIVAL) rememberQuestions(s.challenge, selected.questions);
     const engine = bootstrapEngine = new SoloEngine(staticManifest, data, selected.questions,
-      settings.challenge === 'landmark' ? landmarkRulesForSettings(settings, data.regions.find(r => r.id === settings.county)?.areaM2) : undefined);
+      s.challenge === 'landmark' ? landmarkRulesForSettings(s, data.regions.find(r => r.id === s.county)?.areaM2) : undefined);
     await Promise.all([
       engine.ready().then(() => progress('計分引擎', true)),
-      prepareClues(settings, current, progress).catch(error => { clueFailure = ['地形', '道路與河川'].includes(error.clueStage); throw error; })
+      prepareClues(s, current, progress).catch(error => { clueFailure = ['地形', '道路與河川'].includes(error.clueStage); throw error; })
     ]);
     if (generation !== bootstrapGeneration) { engine.close(); return; }
-    const record = createSoloRecord(settings, selected.questions, nickname);
+    const record = createSoloRecord(s, selected.questions, nickname);
+    if (plan) record.daily = { date: plan.date, number: plan.number };
     bootstrapEngine = null; bootstrappingLocal = false; roomLoadReady = true; roomLoadError = ''; roomLoadKey = null; clockOffset = 0; lastQuestion = null; lastPhase = null;
     solo = new SoloGame(record, { data, engine, onChange(value) { if (!solo?.active) return; state = value; $('#connection').textContent = ''; renderState(); }, onMessage: message });
     solo.publish();
-    if (globalThis.matchMedia?.('(pointer: coarse)').matches) {
-      try { if (!localStorage.getItem('circle-touch-hint')) { localStorage.setItem('circle-touch-hint', '1'); message('單指圈選，雙指移動與縮放地圖。', 'info'); } } catch {}
-    }
   } catch (error) {
     if (generation !== bootstrapGeneration) return;
     bootstrappingLocal = false; bootstrapEngine?.close(); bootstrapEngine = null; vectorController?.abort(); vectorView = null;
@@ -1059,6 +1167,16 @@ async function runLocal() {
     focusHeading('#lobby h1');
   }
 }
+// Closing the tutorial (finished, skipped, Esc or the back gesture) also covers the touch hint, and restarts the clock it held
+// up. It runs before the dialog closes: the dialog's own close event arrives a task later, after a quick next key press.
+function closeTutorial() {
+  const dialog = $('#coach-dialog'); if (!dialog.open) return;
+  try { localStorage.setItem('circle-touch-hint', '2'); } catch {}
+  if (coachAuto && state?.local) solo?.restartClock();
+  coachAuto = false; dialog.close();
+}
+$('#coach-dialog').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeTutorial(); } });
+$('#coach-dialog').addEventListener('cancel', e => { e.preventDefault(); closeTutorial(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state?.local) flushDraft(false, true); });
 // Shortcuts press the visible button, so every rule about when an action is allowed stays in one place.
 document.addEventListener('keydown', e => {
@@ -1077,7 +1195,20 @@ document.addEventListener('keydown', e => {
   else if (e.key === '-' || e.key === '_') { e.preventDefault(); map.zoom(1 / 1.4); }
   else if (e.key === '0') press('[data-action="home-map"]');
 });
+// Copies the text, or offers it in a box to select when the clipboard is refused.
+async function copyText(text, button, fallback) {
+  const label = button.dataset.label ||= button.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = '已複製'; setTimeout(() => { if (button.isConnected) button.textContent = label; }, 2000);
+    message('成績已複製，可以貼到聊天室。', 'info');
+  } catch {
+    fallback.innerHTML = `<label class="share-fallback">請選取後複製<textarea readonly rows="5">${esc(text)}</textarea></label>`;
+    const field = fallback.querySelector('textarea'); field.focus(); field.select();
+  }
+}
 async function copyResult(button) {
+  if (state.daily && dailyRun) { await copyText(dailyShareText(dailyRun, dailyStatus(dailyDays(), dailyRun.date).streak, externalUrl(`${location.origin}/`)), button, $('#share-fallback')); return; }
   const single = state.mode === 'single', landmark = state.settings.challenge === 'landmark', challenge = state.settings.challenge;
   const me = state.standings.find(p => p.id === state.you);
   const results = single ? state.history.map(q => q.results[state.you]) : me?.perQuestion || [];
@@ -1085,15 +1216,8 @@ async function copyResult(button) {
   const survived = single && state.settings.count === SURVIVAL ? `生存 ${state.history.filter(q => !isMiss(q.results[state.you], challenge)).length} 題 · ` : '';
   const summary = single ? `${survived}${average}${landmark ? ` · ${landmarkSummary(state.history, state.you).replace(/^🎯\s*/, '')}` : ''}`
     : `${me?.rank == null ? '本局無有效名次' : `第 ${me.rank} 名／${state.standings.length} 人 · ${me.points} 點`}${average ? ` · ${average}` : ''}`;
-  const text = shareText({ heading: `圈出台灣｜${challengeScope(data, state.settings)}${state.settings.difficulty === 'hard' ? '・高手模式' : ''}`, results, challenge, summary, url: `${location.origin}/` });
-  try {
-    await navigator.clipboard.writeText(text);
-    button.textContent = '已複製'; setTimeout(() => { if (button.isConnected) button.textContent = '複製成績'; }, 2000);
-    message('成績已複製，可以貼到聊天室。', 'info');
-  } catch {
-    $('#share-fallback').innerHTML = `<label class="share-fallback">請選取後複製<textarea readonly rows="5">${esc(text)}</textarea></label>`;
-    const field = $('#share-fallback textarea'); field.focus(); field.select();
-  }
+  const text = shareText({ heading: `圈出台灣｜${challengeScope(data, state.settings)}${state.settings.difficulty === 'hard' ? '・高手模式' : ''}`, results, challenge, summary, url: externalUrl(`${location.origin}/`) });
+  await copyText(text, button, $('#share-fallback'));
 }
 
 try {
@@ -1104,12 +1228,11 @@ try {
     environment = await response.json();
     if (!['local', 'coming', 'available', 'unavailable'].includes(environment.multiplayer) || (environment.multiplayer === 'available' && !/^https?:$/.test(new URL(environment.url).protocol))) throw new Error();
   } catch { environment = { multiplayer: 'unavailable', url: null }; }
-  map = new GameMap($('#map'), data, { onMessage: message, onViewChange() { queueViewportClues(); updateScaleBar(); }, onChange(points, immediate) {
+  map = new GameMap($('#map'), data, { onMessage: message, onFeedback: haptic, insets: mapInsets, onViewChange() { queueViewportClues(); updateScaleBar(); }, onChange(points, immediate) {
     syncStrokeButtons();
     if (state?.settings?.challenge === 'landmark' && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
 
     if (state?.free) { socket.draft(points); return; }
-    if (state?.local) $('#finish-stroke').hidden = !map.keyboardDrawing;
     if (immediate) flushDraft(false, true); else if (!draftTimer) draftTimer = setTimeout(() => flushDraft(), 160);
   } });
   for (const button of $('#mode-tabs').querySelectorAll('button')) button.disabled = false;

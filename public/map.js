@@ -1,6 +1,11 @@
 import { drawClueTiles, intersects } from './clue-tiles.js';
 import { INK, tone, themedTerrain, themedTile, onTerrainReady } from './theme.js';
 
+// Touch gestures, in CSS pixels and milliseconds: a tap barely moves, a double tap lands twice in one spot,
+// and a point stroke closes when the finger comes back to its first point.
+const TAP_SLOP = 10, TAP_MS = 350, DOUBLE_TAP_MS = 320, DOUBLE_TAP_SLOP = 24, CLOSE_SLOP = 22;
+const now = () => globalThis.performance?.now() ?? Date.now();
+
 export function drawPath(context, geometry) {
   context.beginPath();
   for (const poly of geometry) for (const ring of poly) {
@@ -33,9 +38,11 @@ export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = 
 }
 
 export class GameMap {
-  constructor(canvas, data, { onChange, onMessage, onViewChange }) {
+  constructor(canvas, data, { onChange, onMessage, onViewChange, onFeedback, insets }) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.data = data;
     this.onChange = onChange; this.onMessage = onMessage; this.points = []; this.reveal = null;
+    // input: 'free' draws with a dragged finger, 'tap' places one point per tap. insets() names the edges that controls cover.
+    this.onFeedback = onFeedback; this.insets = insets; this.input = 'free'; this.press = this.lastTap = null;
     onTerrainReady(() => { this.baseKey = this.baseContentKey = null; this.render(); });
     this.onViewChange = onViewChange; this.background = document.createElement('canvas'); this.cluesVisible = false; this.clues = null;
     this.scopeOutline = this.internalBoundaries = null;
@@ -76,16 +83,26 @@ export class GameMap {
     if (this.suspended) return;
     this.suspended = true; clearTimeout(this.settleTimer); this.interacting = false;
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
-    this.frame = undefined; this.gesture = null; this.pointers.clear(); this.reveal = null;
+    this.frame = undefined; this.resetGestures(); this.reveal = null;
     this.canvas.width = this.canvas.height = this.background.width = this.background.height = 0;
     this.baseKey = this.baseContentKey = this.vectorPaths = null;
     this.revealPaths?.clear();
   }
+  // The extent fills the part of the canvas no control covers, so on phones the bottom buttons do not hide the south of the island.
   fit(extent = this.extent) {
     this.extent = extent;
     if (!this.width) return;
-    this.view = { x: (extent[0] + extent[2]) / 2, y: (extent[1] + extent[3]) / 2, scale: this.scaleFor(extent) };
-    this.cursor = [this.view.x, this.view.y]; this.render();
+    const [top, right, bottom, left] = this.coveredEdges();
+    const width = this.width - left - right, height = this.height - top - bottom;
+    const scale = Math.min(width / (extent[2] - extent[0]), height / (extent[3] - extent[1])) * .88;
+    const x = (extent[0] + extent[2]) / 2, y = (extent[1] + extent[3]) / 2;
+    this.view = { x: x - (left + width / 2 - this.width / 2) / scale, y: y + (top + height / 2 - this.height / 2) / scale, scale };
+    this.cursor = [x, y]; this.render();
+  }
+  // Each covered edge is capped at a third of the canvas, so a large panel never squeezes the map to nothing.
+  coveredEdges() {
+    const edges = this.insets?.() || [];
+    return [0, 1, 2, 3].map(i => Math.max(0, Math.min((i % 2 ? this.width : this.height) / 3, Number(edges[i]) || 0)));
   }
   zoom(factor, point = [this.width / 2, this.height / 2]) {
     if (!this.view) return;
@@ -109,14 +126,17 @@ export class GameMap {
     e.preventDefault(); this.canvas.focus({ preventScroll: true }); this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, this.local(e));
     if (this.pointers.size === 2) {
-      // A second finger always means pan and zoom; the stroke the first finger began is withdrawn.
+      // A second finger always means pan and zoom; the stroke the first finger began is withdrawn, and nothing counts as a tap.
       if (this.gesture?.drawing) this.restoreStroke();
-      const [a, b] = [...this.pointers.values()];
+      const [a, b] = [...this.pointers.values()]; this.press = null;
       this.gesture = { pinch: Math.hypot(a[0] - b[0], a[1] - b[1]), center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return;
     }
     if (this.pointers.size !== 1) return;
     const point = this.local(e);
+    this.press = { id: e.pointerId, start: point, at: now(), moved: 0, type: e.pointerType };
     if (this.mode === 'move' || e.button === 2 || e.button === 1) this.gesture = { pan: point };
+    // Point strokes wait: a finger that stays put places a point when it lifts, one that travels pans the map instead.
+    else if (this.editable && this.input === 'tap') this.gesture = { tap: point };
     else if (this.editable) {
       const undoBefore = this.beforeStroke;
       this.beforeStroke = { points: this.points.slice(), keyboardDrawing: this.keyboardDrawing };
@@ -127,7 +147,10 @@ export class GameMap {
   }
   move(e) {
     if (!this.pointers.has(e.pointerId) || !this.view) return;
-    const point = this.local(e); this.pointers.set(e.pointerId, point); const g = this.gesture;
+    const point = this.local(e); this.pointers.set(e.pointerId, point);
+    if (this.press?.id === e.pointerId) this.press.moved = Math.max(this.press.moved, Math.hypot(point[0] - this.press.start[0], point[1] - this.press.start[1]));
+    if (this.gesture?.tap && this.press?.moved >= TAP_SLOP) this.gesture = { pan: this.gesture.tap };
+    const g = this.gesture;
     if (!g) return;
     if (g.pan || g.pinch) this.interact();
     if (g.pinch && this.pointers.size === 2) {
@@ -145,19 +168,61 @@ export class GameMap {
     this.clamp(); this.render();
   }
   up(e) {
+    const press = this.press?.id === e.pointerId ? this.press : null;
+    if (press) this.press = null;
+    // A quick touch that barely moved is a tap, never a stroke: it cannot replace the answer with a speck.
+    // Placing a point may take its time; only a finger that travelled turned into a pan.
+    const tap = Boolean(press) && e.type !== 'pointercancel' && press.moved < TAP_SLOP && (Boolean(this.gesture?.tap) || now() - press.at < TAP_MS);
     this.pointers.delete(e.pointerId); const drawing = this.gesture?.drawing;
-    if (drawing && (this.points.length < 3 || e.type === 'pointercancel')) this.restoreStroke();
-    else { this.gesture = null; if (drawing) this.onChange(this.points, true); }
+    if (drawing && (tap || this.points.length < 3 || e.type === 'pointercancel')) this.restoreStroke();
+    else { this.gesture = null; if (drawing) { this.onChange(this.points, true); this.onFeedback?.('close'); } }
+    if (tap) this.tapped(press.start, press.type);
     this.render();
   }
+  // Two taps in one spot zoom in (not for mice, which have the wheel); a point the first tap placed is taken back.
+  tapped(point, type) {
+    const at = now(), last = this.lastTap;
+    if (type !== 'mouse' && last && at - last.at < DOUBLE_TAP_MS && Math.hypot(point[0] - last.point[0], point[1] - last.point[1]) < DOUBLE_TAP_SLOP) {
+      this.lastTap = null;
+      if (last.undo) { Object.assign(this, last.undo); this.onChange(this.points, true); }
+      this.zoom(2, point); return;
+    }
+    const undo = this.editable && this.mode === 'draw' && this.input === 'tap' ? this.placePoint(point) : null;
+    this.lastTap = { at, point, undo };
+  }
+  // One tap, one corner. Tapping the first corner again closes the stroke once it has three.
+  placePoint(point) {
+    const undo = { points: this.points.slice(), keyboardDrawing: this.keyboardDrawing, beforeStroke: this.beforeStroke };
+    if (this.keyboardDrawing && this.points.length >= 3) {
+      const first = this.screen(this.points[0]);
+      if (Math.hypot(point[0] - first[0], point[1] - first[1]) <= CLOSE_SLOP) { this.closeStroke(); return undo; }
+    }
+    if (!this.keyboardDrawing) { this.beforeStroke = { points: this.points.slice(), keyboardDrawing: false }; this.points = []; this.keyboardDrawing = true; }
+    if (this.points.length >= this.data.maxPoints) { this.onMessage('筆畫已達點數上限，請封閉或重畫'); return null; }
+    this.points.push(this.safePoint(this.world(point))); this.onChange(this.points); this.onFeedback?.('vertex');
+    return undo;
+  }
+  closeStroke() {
+    if (!this.keyboardDrawing || this.points.length < 3) return false;
+    this.keyboardDrawing = false; this.onChange(this.points, true); this.onFeedback?.('close'); this.render(); return true;
+  }
+  // Switching back to dragging ends an open point stroke: closed if it can be, otherwise taken back.
+  endPointStroke() { if (this.keyboardDrawing && !this.closeStroke()) this.restoreStroke(); }
+  resetGestures() { this.gesture = null; this.pointers.clear(); this.press = this.lastTap = null; }
   restoreStroke() {
-    this.points = this.beforeStroke.points; this.keyboardDrawing = this.beforeStroke.keyboardDrawing;
+    const before = this.beforeStroke || { points: [], keyboardDrawing: false };
+    this.points = before.points; this.keyboardDrawing = before.keyboardDrawing;
     this.beforeStroke = this.gesture?.undoBefore; this.gesture = null; this.onChange(this.points, true); this.render();
   }
   // What the dock offers right now. The app reads both after every change, in every mode.
   canSubmit() { return this.editable && this.points.length >= 3 && !this.gesture?.drawing && !this.keyboardDrawing; }
-  canUndo() { return this.editable && Boolean(this.beforeStroke) && !this.gesture?.drawing; }
-  undo() { if (this.canUndo()) this.restoreStroke(); }
+  canUndo() { return this.editable && !this.gesture?.drawing && (Boolean(this.beforeStroke) || (this.keyboardDrawing && this.points.length > 0)); }
+  // While a stroke is still being placed point by point, Undo takes back its last point; otherwise the whole stroke.
+  undo() {
+    if (!this.canUndo()) return;
+    if (this.keyboardDrawing && this.points.length > 1) { this.points = this.points.slice(0, -1); this.onChange(this.points, true); this.render(); }
+    else this.restoreStroke();
+  }
   clear() {
     if (!this.editable || !this.points.length) return;
     this.beforeStroke = { points: this.points.slice(), keyboardDrawing: this.keyboardDrawing };
@@ -376,7 +441,15 @@ export class GameMap {
       if (progress < 1) this.render();
     } else {
       this.pinPoint = null;
-      this.line(this.points, tone(this.strokeColor) || INK.stroke, false, true, !this.gesture?.drawing && !this.keyboardDrawing); }
+      const color = tone(this.strokeColor) || INK.stroke;
+      this.line(this.points, color, false, true, !this.gesture?.drawing && !this.keyboardDrawing);
+      // A stroke placed point by point shows its corners; once it has three, a ring on the first one marks where to tap to close it.
+      if (this.keyboardDrawing && this.points.length) {
+        c.fillStyle = color;
+        for (const [x, y] of this.points) { c.beginPath(); c.arc(x, y, 3.2 * px, 0, Math.PI * 2); c.fill(); }
+        if (this.points.length >= 3) { const [x, y] = this.points[0]; c.beginPath(); c.arc(x, y, CLOSE_SLOP * .6 * px, 0, Math.PI * 2); c.strokeStyle = color; c.lineWidth = 2 * px; c.stroke(); }
+      }
+    }
     if (document.activeElement === this.canvas && this.mode === 'draw' && this.editable) {
       const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = INK.accent; c.lineWidth = 1.5 * px; c.stroke();
     }
