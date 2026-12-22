@@ -3,6 +3,7 @@
 import { RULES_VERSION, roundScore, roundTime } from '../shared/rules.js';
 import { selectQuestions } from './solo-game.js';
 import { shareText } from './passport.js';
+import { localStore } from './storage.js';
 
 export const DAILY_KEY = 'circle-daily';
 // Day No.1. Move it to the release date if the numbering should start there.
@@ -66,7 +67,7 @@ export function dailyRecord(plan, results, standing, dataVersion, now = Date.now
   };
 }
 
-export function dailyDays(storage = globalThis.localStorage) {
+export function dailyDays(storage = localStore()) {
   try {
     const days = JSON.parse(storage?.getItem(DAILY_KEY) || '{}')?.days;
     if (!days || typeof days !== 'object' || Array.isArray(days)) return {};
@@ -76,7 +77,7 @@ export function dailyDays(storage = globalThis.localStorage) {
 
 // The first finished run of a date is the one that counts: a second tab or a restart after finishing leaves it alone.
 // Returns 'saved', 'kept' (that date already has a run) or 'failed' (no storage).
-export function saveDaily(record, storage = globalThis.localStorage) {
+export function saveDaily(record, storage = localStore()) {
   const days = dailyDays(storage);
   if (days[record.date]) return 'kept';
   days[record.date] = record;

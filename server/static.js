@@ -5,6 +5,11 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 
+// Shared by the release _headers file and both local servers. Cloudflare injects its analytics
+// script as beacon.min.js or beacon.min.js/<version>; only that file is allowed, not the whole host.
+const BEACON = 'https://static.cloudflareinsights.com/beacon.min.js';
+export const CONTENT_SECURITY_POLICY = `default-src 'self'; script-src 'self' ${BEACON} ${BEACON}/; connect-src 'self'; img-src 'self' data: blob: https://hits.sh; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`;
+
 export async function serveStatic(req, res, root = resolve('dist')) {
   let path;
   try { path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); } catch { res.writeHead(400); res.end(); return true; }
@@ -26,7 +31,7 @@ export async function serveStatic(req, res, root = resolve('dist')) {
 }
 export async function startStatic({ port = Number(process.env.PORT || 4175), host = '127.0.0.1', root = resolve('dist') } = {}) {
   const server = http.createServer(async (req, res) => {
-    res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self'; img-src 'self' data: blob: https://hits.sh; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
     if (await serveStatic(req, res, root) === false) { res.writeHead(404); res.end('單人靜態服務不提供遊戲 API'); }
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, resolve); }); return server;

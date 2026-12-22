@@ -11,6 +11,7 @@ import clipping from 'polygon-clipping';
 import { area, createScoring, locatePointInGeometry, landmarkRulesForSettings } from '../shared/scoring.js';
 import { questionPool, LANDMARK_PACKS, POOLS, COUNTY_POOLS, SURVIVAL } from '../shared/rules.js';
 import { loadCatalog } from '../server/catalog.js';
+import { CONTENT_SECURITY_POLICY } from '../server/static.js';
 import { buildFreeLocal, buildFreeRelease } from '../scripts/build-cloudflare.js';
 import { createSoloRecord, selectQuestions, SoloGame } from '../public/solo-game.js';
 import { SoloAssets } from '../public/solo-assets.js';
@@ -234,8 +235,16 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   assert.equal((notes.match(/<li>/g) || []).length, 5);
   assert.match(notes, /AGPL 3\.0/);
   assert.doesNotMatch(notes, /<(?:pre|details)\b|source-code\.tar\.gz|source-build\.txt|AGPL-3\.0-only/);
+  assert.match(notes, /Cloudflare Web Analytics/);
   const release = await buildFreeRelease(join(out, 'release'));
   const releaseClient = join(release.directory, 'client');
+  // Cloudflare injects its analytics script; only that one file may run besides our own.
+  const policy = (await readFile(join(releaseClient, '_headers'), 'utf8')).match(/\/\*\n(?:  .+\n)*?  Content-Security-Policy: (.+)\n/)[1];
+  assert.equal(policy, CONTENT_SECURITY_POLICY);
+  const directives = Object.fromEntries(policy.split('; ').map(d => { const [name, ...sources] = d.split(' '); return [name, sources]; }));
+  assert.deepEqual(directives, { 'default-src': ["'self'"], 'connect-src': ["'self'"], 'object-src': ["'none'"], 'base-uri': ["'none'"], 'frame-ancestors': ["'none'"],
+    'script-src': ["'self'", 'https://static.cloudflareinsights.com/beacon.min.js', 'https://static.cloudflareinsights.com/beacon.min.js/'],
+    'img-src': ["'self'", 'data:', 'blob:', 'https://hits.sh'] });
   assert.equal(release.preserved, null);
   assert.deepEqual(await readdir(join(releaseClient, 'runtime')), [release.runtimeVersion]);
   assert.deepEqual((await readdir(join(releaseClient, 'assets'))).sort(), [release.fingerprint, 'blobs', 'current.json'].sort());

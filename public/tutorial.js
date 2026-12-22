@@ -1,14 +1,16 @@
 // First-game tutorial: three short cards over the map (draw, zoom, send). Shown once per device, before a first game's
 // first question; the help dialog can replay it. The pictures are inline SVG coloured from the live map palette.
 
+import { localStore } from './storage.js';
+
 export const TUTORIAL_KEY = 'circle-tutorial';
 // Players who already played on this device (an earlier release, or another tab) skip it.
 const PLAYED_KEYS = ['circle-recent', 'circle-touch-hint', 'circle-daily'];
 
-export function shouldShowTutorial(storage = globalThis.localStorage) {
+export function shouldShowTutorial(storage = localStore()) {
   try { return !storage.getItem(TUTORIAL_KEY) && !PLAYED_KEYS.some(key => storage.getItem(key)); } catch { return true; }
 }
-export function markTutorialSeen(storage = globalThis.localStorage) {
+export function markTutorialSeen(storage = localStore()) {
   try { storage.setItem(TUTORIAL_KEY, '1'); } catch { /* Shown again next time when storage is blocked. */ }
 }
 
@@ -47,8 +49,9 @@ function art(kind, { ink, landmark, touch, motion }) {
     + `<g font-size="12" text-anchor="middle" fill="${ink.ink}"><text x="62" y="66">多圈</text><text x="100" y="66" font-weight="700">圈對</text><text x="138" y="66">漏圈</text></g>`;
 }
 
-// touch: a phone or tablet; single: solo games are untimed, so the first card says there is no hurry.
-export function tutorialSteps({ touch = false, landmark = false, single = true, ink, motion = true }) {
+// touch: a phone or tablet; single: solo games are untimed, so the first card says there is no hurry;
+// clues: terrain, rivers and roads are on the map (expert games strip them).
+export function tutorialSteps({ touch = false, landmark = false, single = true, clues = true, ink, motion = true }) {
   const finger = touch ? '用單指按住拖曳' : '按住滑鼠左鍵拖曳';
   const picture = kind => `<svg viewBox="0 0 200 124" aria-hidden="true" focusable="false">${art(kind, { ink, landmark, touch, motion })}</svg>`;
   return [
@@ -56,7 +59,7 @@ export function tutorialSteps({ touch = false, landmark = false, single = true, 
       body: [`看上方的${landmark ? '景點' : '地名'}，${finger}，${landmark ? '把它的位置圈在裡面' : '沿著它的邊界繞一圈'}，放開就自動封閉。`, `再畫一次會取代原本的圈，「復原」可以回到上一次。${single ? '單人不限時，慢慢來。' : ''}`] },
     { title: touch ? '先放大，再圈' : '移動與縮放', art: picture('zoom'),
       body: touch ? ['雙指移動、縮放地圖，點兩下也能放大。放大後再圈，邊界比較準。', '手指圈不準時，可以切到下方的「點點」，一下一下點出邊界。']
-        : ['滾輪縮放，右鍵拖曳移動地圖。地圖上的 ＋、−、⌂ 也能縮放或回到題目範圍。', '地圖上有地形、河川與道路可以對照，但沒有地名。'] },
+        : ['滾輪縮放，右鍵拖曳移動地圖。地圖上的 ＋、−、⌂ 也能縮放或回到題目範圍。', clues ? '地圖上有地形、河川與道路可以對照，但沒有地名。' : '高手模式的地圖只留輪廓，全憑記憶。'] },
     { title: '寄出，蓋郵戳', art: picture('score'),
       body: landmark ? ['圈好按「寄出」，答案揭曉並蓋上郵戳。', '景點在圈裡就算命中，圈越小分數越高；沒圈到是 0 分。']
         : ['圈好按「寄出」，答案揭曉並蓋上郵戳。', '吻合度看「圈對」占全部的比例：多圈、漏圈都會扣分，圈得剛剛好才高分。'] }

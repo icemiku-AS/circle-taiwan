@@ -791,7 +791,7 @@ function openTutorial(auto = false) {
   renderCoach(); $('#coach-dialog').showModal(); $('#coach-dialog [data-action="coach-next"]').focus();
 }
 function renderCoach() {
-  const s = state?.settings || settings, steps = tutorialSteps({ touch: coarsePointer(), landmark: s.challenge === 'landmark', single: (state?.mode || mode) === 'single', ink: INK, motion: !reducedMotion() });
+  const s = state?.settings || settings, steps = tutorialSteps({ touch: coarsePointer(), landmark: s.challenge === 'landmark', single: (state?.mode || mode) === 'single', clues: s.difficulty !== 'hard', ink: INK, motion: !reducedMotion() });
   const step = steps[coachStep], last = coachStep === steps.length - 1;
   $('#coach-dialog').innerHTML = `<div class="coach-art">${step.art}</div><p class="coach-count" aria-label="第 ${coachStep + 1} 步，共 ${steps.length} 步">${steps.map((_, i) => `<i class="${i === coachStep ? 'is-now' : ''}"></i>`).join('')}</p><h2 id="coach-title">${step.title}</h2>${step.body.map(text => `<p>${text}</p>`).join('')}<div class="coach-actions">${last ? '' : '<button type="button" class="quiet" data-action="coach-close">略過教學</button>'}<button type="button" class="primary" data-action="coach-next">${!last ? '下一步 →' : document.body.dataset.screen === 'play' ? '開始圈 →' : '知道了'}</button></div>`;
 }

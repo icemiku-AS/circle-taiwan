@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Miniflare, Log, LogLevel } from 'miniflare';
-import { serveStatic } from '../server/static.js';
+import { CONTENT_SECURITY_POLICY, serveStatic } from '../server/static.js';
 import { buildFreeLocal } from './build-cloudflare.js';
 
 export async function startLocal({ port = 4176, build: prepared } = {}) {
@@ -21,7 +21,7 @@ export async function startLocal({ port = 4176, build: prepared } = {}) {
     server = http.createServer(async (req, res) => {
       try {
         if (req.headers.host !== `127.0.0.1:${server.address().port}` && req.headers.host !== `localhost:${server.address().port}`) { res.writeHead(403); res.end(); return; }
-        res.setHeader('Content-Security-Policy', "default-src 'self'; connect-src 'self'; img-src 'self' data: blob: https://hits.sh; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+        res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
         if (await serveStatic(req, res, output.client)) return;
         const chunks = []; let size = 0;
         for await (const chunk of req) { size += chunk.length; if (size > 256 * 1024) { res.writeHead(413); res.end(); return; } chunks.push(chunk); }

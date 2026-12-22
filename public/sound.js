@@ -2,6 +2,8 @@
 // on or off together, remembered on this device. Browsers only let a page make sound after the player has touched it,
 // so the audio context is created and resumed on the first tap or key press.
 
+import { localStore } from './storage.js';
+
 export const SOUND_KEY = 'circle-sound';
 
 // Each sound is a list of notes: [start s, frequency Hz, length s, peak gain, wave, end frequency for a pitch drop].
@@ -27,12 +29,12 @@ export function stampSound(tier) {
   return { perfect: 'stamp-perfect', great: 'stamp-great', miss: 'stamp-miss', skip: 'stamp-quiet', none: 'stamp-quiet', void: 'stamp-quiet' }[tier] || 'stamp';
 }
 
-export function soundEnabled(storage = globalThis.localStorage) {
+export function soundEnabled(storage = localStore()) {
   try { return storage.getItem(SOUND_KEY) !== 'off'; } catch { return true; }
 }
 
 export class Sound {
-  constructor({ storage = globalThis.localStorage, AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext } = {}) {
+  constructor({ storage = localStore(), AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext } = {}) {
     this.storage = storage; this.Context = AudioContext; this.context = null; this.noise = null;
     this.on = soundEnabled(storage);
   }

@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { loadCatalog } from '../server/catalog.js';
 import { loadBasemap } from '../server/basemap.js';
+import { CONTENT_SECURITY_POLICY } from '../server/static.js';
 import { terrainPixels } from '../public/basemap.js';
 import { tileLevels } from '../public/clue-tiles.js';
 
@@ -123,10 +124,11 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
   copyFileSync(join(root, 'LICENSE'), join(out, 'LICENSE')); copyFileSync(join(root, 'LICENSE'), join(out, 'license.txt'));
   writeFileSync(join(out, 'data-notes.html'), `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><meta name="robots" content="noindex,nofollow"><title>資料來源與授權｜圈出台灣</title><link rel="stylesheet" href="/style.css"><script src="/theme-boot.js"></script></head><body><main class="page-shell data-notes"><a href="/">返回首頁</a><h1>資料來源與授權</h1>
 <ul><li>景點：交通部觀光署 <a href="https://data.gov.tw/dataset/7777">觀光資訊資料庫</a>（2026-12-11 快照），首頁景點字卡依同一快照的景點說明節錄改寫；官方資料缺漏或代表點落海的少數景點取自 <a href="https://www.wikidata.org/">Wikidata</a>（CC0）與 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL 1.0）。</li><li>行政邊界：<a href="https://maps.nlsc.gov.tw/pro/download.jsp">內政部國土測繪中心</a>；地形：內政部 <a href="https://data.gov.tw/dataset/176927">2025 年版數值地形模型</a>。上述政府資料依<a href="https://data.gov.tw/license">政府資料開放授權條款第 1 版</a>提供。</li><li>道路與河川：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>／<a href="https://download.geofabrik.de/asia/taiwan.html">Geofabrik</a>（2026-10-17 快照），依 <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> 使用。</li><li>遊戲程式：<a href="https://github.com/icemiku-AS/circle-taiwan">GitHub 原始碼</a>，採 <a href="/license.txt">AGPL 3.0</a>。</li><li>靈感來自 <a href="https://kskdazegames.com/games/kenkyo" target="_blank" rel="noreferrer">KSKだぜGAMES《県境王》</a>，感謝原作。</li></ul>
+<p>瀏覽統計：正式站使用 <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> 了解瀏覽量、載入速度與操作反應。暱稱、房號、圈選內容與成績不在統計範圍。</p>
 </main></body></html>`);
   writeFileSync(join(out, 'environment.json'), JSON.stringify({ multiplayer: multiplayerUrl ? 'available' : 'coming', url: multiplayerUrl }));
   const revalidate = ['/', '/environment.json', '/release.json', '/assets/current.json', '/shared/rules.js', '/shared/scoring.js', ...readdirSync(join(root, 'public')).filter(f => /\.(js|html|css|svg|ico|png)$/.test(f)).map(f => '/' + f)];
-  writeFileSync(join(out, '_headers'), '/assets/*/*\n  Cache-Control: public, max-age=31536000, immutable\n/runtime/*/*\n  Cache-Control: public, max-age=31536000, immutable\n' + revalidate.map(path => `${path}\n  Cache-Control: no-cache\n`).join('') + '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: default-src \'self\'; connect-src \'self\'; img-src \'self\' data: blob: https://hits.sh; object-src \'none\'; base-uri \'none\'; frame-ancestors \'none\'\n');
+  writeFileSync(join(out, '_headers'), '/assets/*/*\n  Cache-Control: public, max-age=31536000, immutable\n/runtime/*/*\n  Cache-Control: public, max-age=31536000, immutable\n' + revalidate.map(path => `${path}\n  Cache-Control: no-cache\n`).join('') + '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: ' + CONTENT_SECURITY_POLICY + '\n');
   return manifest;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

@@ -16,6 +16,7 @@ flowchart LR
 | `public/daily.js` | 今日五題：以台灣日期當種子抽題、依星期決定題型；每天第一次完成的成績與連續天數存在瀏覽器（`circle-daily`），不經伺服器 |
 | `public/touch.js` | 手機作答：辨識 LINE 內建瀏覽器、外開瀏覽器的網址參數、「徒手／點點」預設與震動長度 |
 | `public/tutorial.js` | 新手教學：三張卡的文字與插圖（依手機／滑鼠、景點／行政區、主題色切換）；看過的紀錄存在瀏覽器（`circle-tutorial`） |
+| `public/storage.js` | 取得瀏覽器儲存空間；使用者封鎖網站資料時回傳 null，遊戲照常進行、只是不記錄 |
 | `public/sound.js` | 音效：用 Web Audio 即時合成蓋章、倒數與結算音，不載入音檔；音效與震動開關存在瀏覽器（`circle-sound`） |
 | `public/multi-client.js` | 多人預載、交卷、重連與揭曉 |
 | `shared/scoring.js`、`rules.js` | 行政區 IoU、景點 S 曲線／點命中與最近距離、遊戲規則與排名 |

@@ -5,6 +5,9 @@ import { SOUNDS, SOUND_KEY, Sound, soundEnabled, stampSound } from '../public/so
 import { TUTORIAL_KEY, markTutorialSeen, shouldShowTutorial, tutorialSteps } from '../public/tutorial.js';
 import { SoloGame, createSoloRecord } from '../public/solo-game.js';
 import { DAY, NIGHT } from '../public/theme.js';
+import { dailyDays, saveDaily } from '../public/daily.js';
+import { recentQuestions, rememberQuestions } from '../public/recent.js';
+import { localStore } from '../public/storage.js';
 
 const memory = (seed = {}) => { const values = new Map(Object.entries(seed)); return { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)) }; };
 const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
@@ -80,6 +83,8 @@ test('新手教學三步：圈、放大、寄出；手機、滑鼠、景點各�
   assert.match(touch[0].body.join(''), /單指/); assert.match(mouse[0].body.join(''), /滑鼠左鍵/);
   assert.match(touch[1].body.join(''), /點兩下/); assert.match(touch[1].body.join(''), /「點點」/);
   assert.match(mouse[1].body.join(''), /滾輪/);
+  assert.match(mouse[1].body.join(''), /地形、河川與道路/);
+  assert.doesNotMatch(tutorialSteps({ clues: false, ink: DAY })[1].body.join(''), /地形/, 'expert maps have no terrain to compare');
   assert.match(touch[0].body.join(''), /不限時/);
   assert.doesNotMatch(tutorialSteps({ single: false, ink: DAY })[0].body.join(''), /不限時/);
   const landmark = tutorialSteps({ landmark: true, ink: DAY });
@@ -93,6 +98,18 @@ test('新手教學三步：圈、放大、寄出；手機、滑鼠、景點各�
   // Reduced motion: still pictures.
   assert.match(touch.map(s => s.art).join(''), /<animate/);
   assert.doesNotMatch(tutorialSteps({ touch: true, ink: DAY, motion: false }).map(s => s.art).join(''), /<animate/);
+});
+
+test('瀏覽器封鎖網站資料時，讀取儲存空間本身就會丟錯；各模組照常運作、只是不記錄', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('Access is denied for this document.'); } });
+  try {
+    assert.equal(localStore(), null);
+    assert.equal(new Sound({ AudioContext: undefined }).on, true);
+    assert.equal(shouldShowTutorial(), true); assert.doesNotThrow(() => markTutorialSeen());
+    assert.deepEqual(dailyDays(), {}); assert.equal(saveDaily({ date: '2026-12-22', results: [] }), 'failed');
+    assert.deepEqual(recentQuestions('county'), []); assert.doesNotThrow(() => rememberQuestions('county', ['a']));
+  } finally { if (original) Object.defineProperty(globalThis, 'localStorage', original); else delete globalThis.localStorage; }
 });
 
 test('教學蓋住第一題時不計時：關掉後第一題重新起算，已經圈或寄出就不動', () => {

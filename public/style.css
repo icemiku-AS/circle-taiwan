@@ -598,6 +598,7 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   /* Multiplayer reveal: the zoom stack owns the right edge of the short map and the fitted answer fills the middle,
      so the stamp takes the top left corner. */
   .has-panel:not(.is-single) .stamp { left: 10px; right: auto; width: 84px; }
+  .has-panel:not(.is-single) .map-guide { left: 104px; }
   .stamp .stamp-verdict { font-size: 24px; }
   .stamp.is-long .stamp-verdict { font-size: 16px; }
   /* Single player: the stamp sits beside the score in the bottom sheet instead of covering the map. */
@@ -766,8 +767,8 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   .dock-actions #submit, .dock-actions #next { justify-content: center; min-height: 60px; border-radius: 16px; font-size: 18px; letter-spacing: .08em; }
   .dock-actions #submit { color: var(--on-red); background: var(--red); border-color: var(--red); box-shadow: 0 8px 18px color-mix(in srgb, var(--red) 20%, transparent); }
   .dock-actions #submit:hover:not(:disabled) { background: var(--red-deep); }
-  .dock-actions #next { color: var(--surface); background: var(--accent); border-color: var(--accent); }
-  .dock-actions #next:hover:not(:disabled) { background: var(--accent-deep); }
+  .dock-actions #next, .dock-actions #force.primary { color: var(--surface); background: var(--accent); border-color: var(--accent); }
+  .dock-actions #next:hover:not(:disabled), .dock-actions #force.primary:hover:not(:disabled) { background: var(--accent-deep); }
   .result-panel, .is-answering .result-panel, .result-collapsed .result-panel { top: calc(var(--edge) + var(--head-h, 170px)); right: var(--edge); bottom: calc(var(--edge) + var(--dock-h, 100px)); width: var(--rail); height: auto; padding: 16px 26px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .single-result-head, #multi-toggle-result { display: none !important; }
   .result-collapsed .result-details, .result-collapsed #players, .result-collapsed #compare, .result-collapsed #round-rankings, .result-collapsed #landmark-detail { display: revert; }

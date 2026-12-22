@@ -1,4 +1,6 @@
 // Recently asked question IDs per challenge, so new games prefer places this browser has not seen lately.
+import { localStore } from './storage.js';
+
 const KEY = 'circle-recent', LIMIT = 400;
 
 function readAll(storage) {
@@ -8,12 +10,12 @@ function readAll(storage) {
   } catch { return {}; }
 }
 
-export function recentQuestions(challenge, storage = globalThis.localStorage) {
+export function recentQuestions(challenge, storage = localStore()) {
   const list = readAll(storage)[challenge];
   return Array.isArray(list) ? list.filter(id => typeof id === 'string') : [];
 }
 
-export function rememberQuestions(challenge, ids, storage = globalThis.localStorage) {
+export function rememberQuestions(challenge, ids, storage = localStore()) {
   try {
     const all = readAll(storage), asked = new Set(ids);
     all[challenge] = recentQuestions(challenge, storage).filter(id => !asked.has(id)).concat(ids).slice(-LIMIT);
