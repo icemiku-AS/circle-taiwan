@@ -1,18 +1,31 @@
-export const RULES_VERSION = 'circle-taiwan-1.0';
+export const RULES_VERSION = 'circle-taiwan-1.1';
 export const TIMES = [10, 20, 30, 45, 60];
 export const COUNTS = { single: [5, 10], multi: [1, 3, 5, 10] };
 // Multiplayer default per challenge: finer regions and landmarks need more time to find.
 export const CHALLENGE_SECONDS = { county: 20, town: 30, village: 30, landmark: 30 };
+// Two ways to answer: circle the place, or tap it (one pin, no drawing). Tapping is quicker, so its rounds default to less time.
+export const PLAYS = ['circle', 'tap'];
+export const TAP_SECONDS = { county: 10, town: 20, village: 20, landmark: 20 };
+export const isTap = s => s?.play === 'tap';
+// How a round's score reads: an overlap percentage for circled regions, points for everything else.
+// 'tap' is a tapped region (right or wrong), 'pin' a tapped place (nearer is better): landmarks, and towns of the whole
+// island, which are too many to outline.
+export const scoreKind = s => !isTap(s) ? s?.challenge : s.challenge === 'landmark' || (s.challenge === 'town' && s.scope === 'mainland') ? 'pin' : 'tap';
+export const inPoints = kind => ['landmark', 'tap', 'pin'].includes(kind);
 // Single-player round-the-island run: every county once, timed in total.
 export const COUNTY_TOUR = 19;
 // Single-player survival: questions keep coming until the third miss or the pool runs out.
 export const SURVIVAL = 50;
 export const SURVIVAL_LIVES = 3;
-export const countAllowed = (count, mode, challenge) => COUNTS[mode]?.includes(count) ||
-  (mode === 'single' && ((challenge === 'county' && count === COUNTY_TOUR) || count === SURVIVAL));
-// A miss: a landmark circle that does not contain the point, or a region at 50% or less; skips count too.
+// Single-player sweep of one county: tap every town in it, timed in total. The largest county has 38.
+export const SWEEP = 40;
+export const sweepAllowed = s => isTap(s) && s.challenge === 'town' && s.scope === 'county';
+export const countAllowed = (count, mode, challenge, s = {}) => COUNTS[mode]?.includes(count) ||
+  (mode === 'single' && ((challenge === 'county' && count === COUNTY_TOUR) || count === SURVIVAL || (count === SWEEP && sweepAllowed({ ...s, challenge }))));
+// A miss: a landmark circle that does not contain the point, a region at 50% or less, or a tap that is wrong or too far;
+// skips count too.
 export const isMiss = (result, challenge) => !result || !['valid', 'ok'].includes(result.status) ||
-  (challenge === 'landmark' ? !result.landmark?.hit : !(result.score > 50));
+  (result.tap ? !result.tap.hit : challenge === 'landmark' ? !result.landmark?.hit : !(result.score > 50));
 // Reviewed landmark packs: the headline 100, the school-trip set and whole-island themes. County games use each county's top 20.
 export const LANDMARK_PACKS = ['popular', 'trip', 'night', 'oldstreet', 'rail', 'spring'];
 export const POOLS = [...LANDMARK_PACKS, 'all'];
@@ -21,7 +34,7 @@ export const POOL_NAMES = { popular: '熱門 100', trip: '畢旅回憶', night: 
 export const POPULAR_SIZE = 100;
 export const COUNTY_PICK = 20;
 export const poolName = s => s.scope === 'county' ? s.pool === 'all' ? POOL_NAMES.all : '縣市精選' : POOL_NAMES[s.pool] || POOL_NAMES.popular;
-export const DEFAULTS = { challenge: 'county', scope: 'mainland', county: '', town: '', pool: 'popular', count: 5, seconds: 20, capacity: 5, difficulty: 'easy', speedBonus: false };
+export const DEFAULTS = { play: 'circle', challenge: 'county', scope: 'mainland', county: '', town: '', pool: 'popular', count: 5, seconds: 20, capacity: 5, difficulty: 'easy', speedBonus: false };
 export const MAX_POINTS = 2048;
 // Omit browser-only scoring constants from the API bundle, including the Math.PI reads.
 export const LANDMARK_RULES = /* @__PURE__ */ (() => Object.freeze({
@@ -33,13 +46,15 @@ export function validateSettings(input, mode, regions) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('遊戲設定格式錯誤');
   const s = { ...DEFAULTS, ...input };
   if (!['single', 'multi'].includes(mode) || !['county', 'town', 'village', 'landmark'].includes(s.challenge)) throw new Error('請選擇有效的挑戰類型');
-  if (!countAllowed(s.count, mode, s.challenge)) throw new Error('題數選項無效');
+  if (!PLAYS.includes(s.play)) throw new Error('請選擇有效的玩法');
+  if (!countAllowed(s.count, mode, s.challenge, s)) throw new Error('題數選項無效');
   if (!['easy', 'hard'].includes(s.difficulty)) throw new Error('難度選項無效');
   if (mode === 'single') s.seconds = null;
   else if (!TIMES.includes(s.seconds)) throw new Error('時間選項無效');
   if (!Number.isInteger(s.capacity) || s.capacity < 2 || s.capacity > 8) throw new Error('人數上限需為 2～8 人');
   if (typeof s.speedBonus !== 'boolean') throw new Error('快手加成選項無效');
-  if (mode === 'single') s.speedBonus = false;
+  // Tapped rounds already rank equal scores by time, so the speed bonus would count the same thing twice.
+  if (mode === 'single' || isTap(s)) s.speedBonus = false;
   if (s.challenge !== 'landmark') s.pool = 'popular';
   else if (s.pool === 'classic') s.pool = 'popular';
   if (!POOLS.includes(s.pool)) throw new Error('請選擇有效的題庫');
@@ -98,7 +113,9 @@ export const roundScore = n => Math.round((n + Number.EPSILON * Math.max(1, Math
 export const roundTime = milliseconds => Math.round(milliseconds / 100) / 10;
 
 // Speed bonus (room option): the earliest answer scoring at least 50 earns one extra point; exact ties share it.
-function multiplayerRoundPoints(roster, round, speedBonus = false) {
+// Tap games (byTime) rank equal scores by who answered first; circle games leave them tied. Being right must outweigh being
+// quick, so a tapped score also guarantees one rank point per 25: a slow right answer still earns 6 of the 10.
+function multiplayerRoundPoints(roster, round, speedBonus = false, byTime = false) {
   if (roster.length < 2 || roster.length > 8) throw new Error('多人計分需保留開局的 2～8 位參賽者');
   const scores = new Map(roster.filter(p => round.results[p.id]?.status === 'ok').map(p => [p.id, roundScore(round.results[p.id].score)]));
   const fastest = speedBonus ? Math.min(...[...scores].filter(([, score]) => score >= 50).map(([id]) => round.results[id].elapsed)) : Infinity;
@@ -106,20 +123,20 @@ function multiplayerRoundPoints(roster, round, speedBonus = false) {
     if (!scores.has(player.id)) return [player.id, 0];
     const score = scores.get(player.id);
     let rank = 1;
-    for (const other of scores.values()) if (other > score) rank++;
-    const base = 1 + Math.round(7 * (roster.length - rank) / (roster.length - 1));
+    for (const [id, other] of scores) if (other > score || (byTime && other === score && round.results[id].elapsed < round.results[player.id].elapsed)) rank++;
+    const ranked = 1 + Math.round(7 * (roster.length - rank) / (roster.length - 1)), base = byTime ? Math.max(ranked, Math.floor(score / 25)) : ranked;
     const cap = Math.floor(score / 10), bonus = score >= 90 ? 2 : score >= 75 ? 1 : 0;
     return [player.id, Math.min(base, cap) + bonus + (score >= 50 && round.results[player.id].elapsed === fastest ? 1 : 0)];
   }));
 }
 
-export function standings(roster, rounds, seconds, mode = 'single', rulesVersion = RULES_VERSION, { speedBonus = false } = {}) {
+export function standings(roster, rounds, seconds, mode = 'single', rulesVersion = RULES_VERSION, { speedBonus = false, play = 'circle' } = {}) {
   // Existing rooms keep their stored rules until replay starts a new game.
-  const rankedPoints = mode === 'multi' && rulesVersion !== 'circle-taiwan-0.5';
+  const rankedPoints = mode === 'multi' && rulesVersion !== 'circle-taiwan-0.5', byTime = play === 'tap';
   const voided = r => r.voided || Object.values(r.results || {}).some(result => result.status === 'calculation_failed');
   const valid = rounds.filter(r => !voided(r));
-  const pointsByRound = rankedPoints ? new Map(valid.map(r => [r, multiplayerRoundPoints(roster, r, speedBonus)])) : null;
-  const compare = (a, b) => (mode === 'multi' ? b.points - a.points : 0) || b.score - a.score || (rankedPoints ? 0 : a.time - b.time);
+  const pointsByRound = rankedPoints ? new Map(valid.map(r => [r, multiplayerRoundPoints(roster, r, speedBonus, byTime)])) : null;
+  const compare = (a, b) => (mode === 'multi' ? b.points - a.points : 0) || b.score - a.score || (rankedPoints && !byTime ? 0 : a.time - b.time);
   const rows = roster.map(player => {
     const result = r => r.results[player.id] || { score: 0, elapsed: seconds * 1000, status: 'unanswered' };
     const results = valid.map(result);

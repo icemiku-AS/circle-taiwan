@@ -8,6 +8,9 @@ export function stampVerdict(result, challenge = 'county') {
   if (['unanswered', 'forced_missing'].includes(result.status)) return { tier: 'none', label: '未作答' };
   if (result.status === 'invalid') return { tier: 'none', label: '無效' };
   const score = Number.isFinite(result.score) ? result.score : 0;
+  // Tapped regions are right (always 100) or wrong (never above 50); tapped places go by distance. The score alone tells.
+  if (challenge === 'tap') return score >= 100 ? { tier: 'perfect', label: '答對' } : score >= 25 ? { tier: 'near', label: '差一點' } : { tier: 'miss', label: '答錯' };
+  if (challenge === 'pin') return score >= 90 ? PERFECT : score >= 75 ? GREAT : score >= 50 ? { tier: 'hit', label: '接近' } : score >= 20 ? { tier: 'near', label: '偏了' } : { tier: 'miss', label: '太遠' };
   if (challenge === 'landmark') {
     // Multiplayer tables omit the landmark detail; a hit always scores at least the floor, a miss scores 0.
     const hit = result.landmark ? result.landmark.hit : score > 0;

@@ -55,6 +55,15 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .mode-switch, .segmented { display: inline-flex; padding: 4px; border: 1px solid var(--line); border-radius: 100px; background: color-mix(in srgb, var(--surface) 69%, transparent); gap: 3px; }
 .mode-switch button, .segmented button { border-color: transparent; border-radius: 100px; background: transparent; padding: 5px 18px; }
 .mode-switch button[aria-pressed="true"] { color: var(--surface); background: var(--accent); }
+/* Circle or tap: the first choice on the panel, since everything under it follows. */
+.play-switch { flex: none; display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.play-switch button { min-height: 40px; font-weight: 700; }
+.trip-head { flex-wrap: wrap; }
+.trip-head .play-switch { width: auto; grid-template-columns: auto auto; }
+.trip-head .play-switch button { min-height: 36px; padding: 4px 14px; font-size: 14px; }
+.presets-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.presets-head .text-link { min-height: 28px; padding: 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+.play-switch.segmented button[aria-pressed="true"] { color: var(--surface); background: var(--accent); box-shadow: none; }
 .segmented button[aria-pressed="true"] { background: var(--surface); box-shadow: 0 1px 0 var(--line), 0 2px 6px color-mix(in srgb, var(--shadow) 8%, transparent); color: var(--accent); }
 #connection { font-size: 12px; color: var(--muted); max-width: 150px; }
 .status-cluster { display: flex; align-items: center; gap: 14px; }
@@ -204,7 +213,8 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .join-inline .go-button { flex: 0 0 auto; min-height: 44px; padding-inline: 16px; font-size: 15px; }
 .multi-entry > p { margin: 0; color: var(--muted); }
 .presets { flex: none; }
-.presets h2 { margin: 0 0 8px; font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
+.presets-head { margin-bottom: 8px; }
+.presets h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
 .preset-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .preset { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 58px; padding: 8px 12px; text-align: left; border-radius: 12px; background: var(--card); }
 .preset small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -471,6 +481,10 @@ td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; ma
 #round-rankings th:nth-child(2) { width: 48px; }
 #round-rankings th:nth-child(3) { width: 74px; }
 #round-rankings .cumulative-ranking th:nth-child(2) { width: 74px; }
+/* Tap games add a time column, so the numbers move closer and names keep their room. */
+.is-tap #round-rankings th:nth-child(2) { width: 38px; }
+.is-tap #round-rankings .cumulative-ranking th:nth-child(2) { width: 74px; }
+.is-tap #round-rankings th:nth-child(3), .is-tap #round-rankings th:nth-child(4) { width: 44px; }
 #round-rankings th:not(:first-child), #round-rankings td:not(:first-child) { text-align: right; }
 #round-rankings tbody tr[data-action="compare"] { cursor: pointer; transition: background-color .12s; }
 #round-rankings tbody tr[data-action="compare"]:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }

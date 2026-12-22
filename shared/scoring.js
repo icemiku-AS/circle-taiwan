@@ -1,4 +1,4 @@
-import { MAX_POINTS, LANDMARK_RULES } from './rules.js';
+import { MAX_POINTS, LANDMARK_RULES, extentForSettings, isTap, scoreKind } from './rules.js';
 
 export function area(geometry) {
   return geometry.reduce((sum, polygon) => sum + polygon.reduce((a, ring, index) => {
@@ -43,6 +43,44 @@ export function landmarkScoreForArea(areaM2, rules = LANDMARK_RULES) {
   const u = Math.log(areaM2 / rules.minAreaM2) / Math.log(rules.maxAreaM2 / rules.minAreaM2);
   const smooth = u * u * (3 - 2 * u);
   return Math.max(rules.minScore, Math.min(100, rules.minScore + (100 - rules.minScore) * (1 - smooth)));
+}
+
+// Tap games score one pin. A tapped region is right (100) or wrong; a wrong tap still earns up to 50 for being close.
+// Landmarks, and towns without outlines, go by distance alone: 100 at the place or within a short way of it, fading from
+// there. How fast it fades follows the size of the map in play: about 43 km for the whole island, a few km in one county.
+export const TAP_WRONG_MAX = 50;
+export function tapRulesForSettings(settings, regions, bounds) {
+  if (!isTap(settings)) return undefined;
+  const e = extentForSettings(settings, regions, bounds), spanM = Math.hypot(e[2] - e[0], e[3] - e[1]);
+  if (!Number.isFinite(spanM) || spanM <= 0) throw new Error('點選計分範圍無效');
+  return { scaleM: spanM / 10, freeM: Math.min(1000, spanM / 40), byDistance: scoreKind(settings) === 'pin' };
+}
+export function tapScore(distanceM, { scaleM, freeM, byDistance }) {
+  if (![distanceM, scaleM, freeM].every(Number.isFinite) || distanceM < 0 || scaleM <= 0 || freeM < 0) throw new Error('點選距離計算失敗');
+  if (byDistance) return distanceM <= freeM ? 100 : 100 * Math.exp(-(distanceM - freeM) / scaleM);
+  return distanceM === 0 ? 100 : TAP_WRONG_MAX * Math.exp(-distanceM / scaleM);
+}
+// target is { point } for a landmark or { geometry } for a region; nearestPoint is where the answer is closest to the pin.
+export function prepareTapScorer(target, rules) {
+  const settings = { ...rules }, point = target.point && validatePoints([target.point])[0];
+  return points => {
+    if (!points.length) return { score: 0, status: 'unanswered', tap: { hit: null, distanceM: null, nearestPoint: null } };
+    if (points.length !== 1) return { score: 0, status: 'invalid', tap: { hit: null, distanceM: null, nearestPoint: null } };
+    const [x, y] = validatePoints(points)[0];
+    if (point) {
+      const distanceM = Math.hypot(point[0] - x, point[1] - y), score = tapScore(distanceM, settings);
+      return { score, status: 'valid', tap: { hit: score >= 50, distanceM, nearestPoint: point.slice() } };
+    }
+    const { relation, outsideDistanceM, nearestPoint } = locatePointInGeometry([x, y], target.geometry), distanceM = relation === 'outside' ? outsideDistanceM : 0;
+    const score = tapScore(distanceM, settings);
+    return { score, status: 'valid', tap: { hit: settings.byDistance ? score >= 50 : distanceM === 0, distanceM, nearestPoint } };
+  };
+}
+// Which of these regions a point falls in; the caller's list carries bounds, so only a few outlines are walked.
+export function regionAt(point, regions) {
+  const [x, y] = point;
+  return regions?.find(({ bounds: b, geometry }) => (!b || (x >= b[0] && y >= b[1] && x <= b[2] && y <= b[3])) &&
+    geometry.some(polygon => insideRing(point, polygon[0]) && !polygon.slice(1).some(ring => insideRing(point, ring)))) || null;
 }
 
 function insideRing([x, y], ring) {

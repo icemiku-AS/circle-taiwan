@@ -1,7 +1,7 @@
 import { GameMap, drawPath } from './map.js';
-import { areaText, speedBonusRule, scoreImage, multiplayerScoreImage, challengeScope, roundScoreText, multiplayerRulesText, comparison, comparisonBounds, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM } from './share.js';
-import { questionPool, extentForSettings, CHALLENGE_SECONDS, COUNTY_TOUR, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss } from '../shared/rules.js';
-import { area, landmarkRulesForSettings, landmarkScoreForArea } from '../shared/scoring.js';
+import { revealBounds, scoreNumber, tapFeedback, tapSummary, areaText, speedBonusRule, scoreImage, multiplayerScoreImage, challengeScope, roundScoreText, multiplayerRulesText, comparison, comparisonBounds, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM } from './share.js';
+import { questionPool, extentForSettings, CHALLENGE_SECONDS, COUNTY_TOUR, SWEEP, sweepAllowed, TAP_SECONDS, isTap, scoreKind, inPoints, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss } from '../shared/rules.js';
+import { area, landmarkRulesForSettings, landmarkScoreForArea, regionAt, tapRulesForSettings } from '../shared/scoring.js';
 import { DraftSync } from './draft.js';
 import { MultiplayerHTTP } from './multi-client.js';
 import { SoloAssets } from './solo-assets.js';
@@ -16,7 +16,8 @@ import { matchControl, playerLabel, removePrompt } from './controls.js';
 import { StrokeAreas, shownArea } from './estimate.js';
 import { HAPTIC_MS, externalUrl, initialTouchInput, isLineApp } from './touch.js';
 import { Sound, stampSound } from './sound.js';
-import { markTutorialSeen, shouldShowTutorial, tutorialSteps } from './tutorial.js';
+import { TAP_TUTORIAL_KEY, TUTORIAL_KEY, markTutorialSeen, shouldShowTutorial, tutorialSteps } from './tutorial.js';
+import { localStore } from './storage.js';
 import { dailyDateLabel, dailyDays, dailyNumber, dailyPlan, dailyRecord, dailySettings, dailyShareText, dailyStatus, dailyTheme, saveDaily, taipeiDate } from './daily.js';
 
 const $ = selector => document.querySelector(selector);
@@ -42,13 +43,13 @@ if (lineHint && inLine && !(() => { try { return sessionStorage.getItem(LINE_HIN
   $('#line-open').href = externalUrl(location.href); lineHint.hidden = false;
 }
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const score = value => scoreText(value, state?.settings.challenge || settings.challenge);
+const score = value => scoreText(value, scoreKind(state?.settings || settings));
 const totalTime = value => Number.isFinite(value) ? `${value.toFixed(1)} 秒` : '—';
 const seconds = ms => `${(Math.round(ms / 100) / 10).toFixed(1)} 秒`;
-const defaultSettings = { challenge: 'county', scope: 'mainland', county: '', town: '', pool: 'popular', count: 5, seconds: null, capacity: 5, difficulty: 'easy', speedBonus: false };
+const defaultSettings = { play: 'circle', challenge: 'county', scope: 'mainland', county: '', town: '', pool: 'popular', count: 5, seconds: null, capacity: 5, difficulty: 'easy', speedBonus: false };
 const countLabel = n => n === SURVIVAL ? '生存' : `${n} 題`;
 // Clues are on by default; the hard setting is an opt-in "expert mode" that strips the map down.
-const difficultyName = s => s.challenge === 'landmark' ? '高手模式・只留邊界' : '高手模式・只留海岸';
+const difficultyName = s => isTap(s) && s.challenge !== 'landmark' ? '高手模式・不畫界線' : s.challenge === 'landmark' ? '高手模式・只留邊界' : '高手模式・只留海岸';
 const expertNote = s => s.difficulty === 'hard' ? ` · ${difficultyName(s)}` : '';
 let data, map, socket, state, session, mode = 'single', settings = { ...defaultSettings }, nickname = '玩家', lobbyRender = {};
 // Day / 夜光島 switch in the page corner. CSS follows data-theme on <html>; canvases read INK when they paint, so a repaint is enough.
@@ -77,6 +78,17 @@ const PRESETS = [
   { id: 'survival', title: '熱門景點生存戰', note: `熱門 100・失誤 ${SURVIVAL_LIVES} 次出局`, settings: { challenge: 'landmark', scope: 'mainland', pool: 'popular', difficulty: 'easy', count: SURVIVAL } },
   { id: 'blind', title: '地獄盲猜', note: '全島鄉鎮・高手模式', settings: { challenge: 'town', scope: 'mainland', difficulty: 'hard', count: 5 } }
 ];
+// Tap games have their own one-tap trips; 'random' draws a county with enough towns to be worth sweeping.
+const TAP_PRESETS = [
+  { id: 'tap-tour', title: '點名 19 縣市', note: '每縣市一題・比總時間', settings: { play: 'tap', challenge: 'county', difficulty: 'easy', count: COUNTY_TOUR } },
+  { id: 'tap-sweep', title: '一縣制霸', note: '隨機一縣・點完所有鄉鎮', settings: { play: 'tap', challenge: 'town', scope: 'county', county: 'random', difficulty: 'easy', count: SWEEP } },
+  { id: 'tap-spots', title: '景點在哪裡', note: '熱門 100・越近越高分', settings: { play: 'tap', challenge: 'landmark', scope: 'mainland', pool: 'popular', difficulty: 'easy', count: 5 } },
+  { id: 'tap-survival', title: '鄉鎮生存戰', note: `全島鄉鎮・失誤 ${SURVIVAL_LIVES} 次出局`, settings: { play: 'tap', challenge: 'town', scope: 'mainland', difficulty: 'easy', count: SURVIVAL } }
+];
+function randomCounty(avoid) {
+  const counties = defaultData.regions.filter(r => r.level === 'county' && r.id !== avoid && defaultData.regions.filter(t => t.level === 'town' && t.county === r.id).length >= 10);
+  return counties[Math.floor(Math.random() * counties.length)].id;
+}
 const reducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 let countUp = { key: null, start: 0 }, qrCache = { code: null, html: '' };
 // The reveal score counts up once per question; renders in between read the same clock.
@@ -88,7 +100,7 @@ function countedScore(key, value) {
 function tickCount() {
   const el = $('#single-result .count'); if (!el) return;
   const t = Math.min(1, (performance.now() - countUp.start) / 650);
-  el.textContent = (Number(el.dataset.value) * (1 - (1 - t) ** 3)).toFixed(2);
+  el.textContent = scoreNumber(Number(el.dataset.value) * (1 - (1 - t) ** 3), el.dataset.kind);
   if (t < 1) requestAnimationFrame(tickCount);
 }
 // Invites open in the phone's browser when tapped in LINE.
@@ -110,7 +122,10 @@ let solo, staticManifest, localAssets, defaultData, environment = { multiplayer:
 let bootstrappingLocal = false, bootstrapGeneration = 0, bootstrapEngine, bootstrapRetry, localPlan = null, dailyRun = null;
 let autoStart = false, clockOffset = 0, lastQuestion = null, lastPhase = null, revision = 0, focus = null, draftTimer, reconnectTimer, finalFlush = false;
 // The first game on this device opens the tutorial over its first question; finishCue plays the results sound once per game.
-let tutorialPending = shouldShowTutorial(), coachStep = 0, coachAuto = false, cueKey = null, finishCue = null;
+let tutorialPending = shouldShowTutorial(), tapTutorialPending = tutorialPending && shouldShowTutorial(localStore(), TAP_TUTORIAL_KEY), coachStep = 0, coachAuto = false, cueKey = null, finishCue = null;
+// Reveals move the map once per question; right answers in sweeps and tours go on by themselves once.
+let glided = null, autoNextFor = null;
+const PLAY_TIP = $('.play-tip').textContent;
 let vectorTimer, vectorController, vectorView, vectorViewport, vectorRequest = 0;
 // Postmarks earned this game, by question number, for the row in the side rail.
 let trail = { code: null, marks: new Map(), html: '' };
@@ -159,11 +174,11 @@ function options(values, selected, label = v => v) { return values.map(v => `<op
 function available(s) { return questionPool(s, data.regions); }
 function fixSelection(s, whichMode = mode) {
   s = { ...s };
-  if (!countAllowed(s.count, whichMode, s.challenge)) s.count = 5;
+  s.play = isTap(s) ? 'tap' : 'circle';
   if (!['easy', 'hard'].includes(s.difficulty)) s.difficulty = 'easy';
   if (whichMode === 'single') s.seconds = null;
   else if (!data.times.includes(s.seconds)) s.seconds = 20;
-  s.speedBonus = whichMode === 'multi' && (s.speedBonus === true || s.speedBonus === 'true');
+  s.speedBonus = whichMode === 'multi' && !isTap(s) && (s.speedBonus === true || s.speedBonus === 'true');
   if (s.challenge !== 'landmark' || !POOLS.includes(s.pool)) s.pool = 'popular';
   if (s.challenge === 'county') { s.scope = 'mainland'; s.county = ''; s.town = ''; }
   if (s.challenge === 'landmark') {
@@ -185,9 +200,15 @@ function fixSelection(s, whichMode = mode) {
     if (!villages.some(v => v.county === s.county)) s.county = villages.some(v => v.county === '63000') ? '63000' : villages[0]?.county || '';
     if (!villages.some(v => v.town === s.town && v.county === s.county)) s.town = s.county === '63000' && villages.some(v => v.town === '63000030') ? '63000030' : villages.find(v => v.county === s.county)?.town || '';
   }
+  if (!countAllowed(s.count, whichMode, s.challenge, s)) s.count = 5;
   return s;
 }
-const challengeHelp = s => ({
+const challengeHelp = s => isTap(s) ? ({
+  county: '地圖畫出 19 縣市的輪廓，看到名字就點那一塊。',
+  town: s.scope === 'county' ? '畫出這個縣市的每個鄉鎮市區，看到名字就點那一塊。' : '全島鄉鎮太多，不畫輪廓；點你覺得的位置，越近越高分。',
+  village: '畫出這個鄉鎮的每個村里，看到名字就點那一塊。',
+  landmark: '點出景點的位置，離得越近分數越高。'
+})[s.challenge] : ({
   county: '圈出縣市的範圍；和正確邊界越吻合，分數越高。',
   town: s.scope === 'county' ? '只考這個縣市裡的鄉鎮市區。' : '全島的鄉鎮市區隨機出題，比縣市更考記憶。',
   village: '挑一個你熟悉的鄉鎮，考裡面的村里。',
@@ -195,9 +216,12 @@ const challengeHelp = s => ({
 })[s.challenge];
 // Describes what expert mode takes away, so the switch says what turning it on means.
 function expertHelp(s) {
+  if (isTap(s) && s.challenge !== 'landmark') return '界線、地形與道路都拿掉，只剩海岸輪廓。';
   return s.challenge !== 'landmark' ? '拿掉地形、河川與道路，只剩海岸輪廓。' : s.scope === 'county' ? '拿掉地形、河川與道路，只剩縣市外框與鄉鎮界。' : '拿掉地形、河川與道路，只剩縣市邊界。';
 }
 function countHelp(s, pool) {
+  if (s.count === SWEEP) return `${data.regions.find(r => r.id === s.county)?.name || '這個縣市'}的 ${pool} 個鄉鎮市區各點一次，比總共花多少時間。`;
+  if (s.count === SURVIVAL && isTap(s)) return `一直出題，${scoreKind(s) === 'pin' ? '差太遠（不到 50 分）' : '點錯'}就算失誤一次；失誤 ${SURVIVAL_LIVES} 次結束，最多 ${SURVIVAL} 題。`;
   if (s.count === SURVIVAL) return `一直出題，${s.challenge === 'landmark' ? '景點沒圈進去' : '分數 50 分以下'}就算失誤一次；失誤 ${SURVIVAL_LIVES} 次結束，最多 ${SURVIVAL} 題。`;
   if (s.challenge === 'county' && s.count === COUNTY_TOUR) return `${COUNTY_TOUR} 縣市各出一次，比總共花多少時間。`;
   return pool < s.count ? `此範圍只有 ${pool} 題，這局就出 ${pool} 題。` : '';
@@ -217,21 +241,28 @@ function settingsFields(s, whichMode, disabled = false) {
   const pools = s.challenge !== 'landmark' ? '' : step('題庫', s.scope === 'county'
     ? chips('pool', '題庫', [['popular', '縣市精選 20'], ['all', `全部 ${questionPool({ ...s, pool: 'all' }, data.regions).length} 題`]])
     : chips('pool', '題庫', ['popular', 'trip', 'night', 'oldstreet', 'rail', 'spring', 'all'].map(value => [value, POOL_NAMES[value]])), `這個題庫共 ${pool} 個景點，每局隨機抽題。`);
-  const counts = [...data.counts[whichMode], ...(whichMode === 'single' && s.challenge === 'county' ? [COUNTY_TOUR] : []), ...(whichMode === 'single' ? [SURVIVAL] : [])];
-  const countTitle = n => n === SURVIVAL ? `生存<span class="hearts" aria-hidden="true">${'♥'.repeat(SURVIVAL_LIVES)}</span>` : s.challenge === 'county' && n === COUNTY_TOUR ? `環島 ${n}` : countLabel(n);
-  return step('圈什麼', chips('challenge', '挑戰類型', [['county', '縣市'], ['town', '鄉鎮市區'], ['village', '家鄉村里'], ['landmark', '知名景點']]), challengeHelp(s))
+  const counts = [...data.counts[whichMode], ...(whichMode === 'single' && s.challenge === 'county' ? [COUNTY_TOUR] : []), ...(whichMode === 'single' && sweepAllowed(s) ? [SWEEP] : []), ...(whichMode === 'single' ? [SURVIVAL] : [])];
+  const countTitle = n => n === SWEEP ? `全部 ${pool} 題` : n === SURVIVAL ? `生存<span class="hearts" aria-hidden="true">${'♥'.repeat(SURVIVAL_LIVES)}</span>` : s.challenge === 'county' && n === COUNTY_TOUR ? `環島 ${n}` : countLabel(n);
+  const tap = isTap(s);
+  return (state ? step('玩法', playChips(s, disabled), playHelp(s)) : '')
+    + step(tap ? '點什麼' : '圈什麼', chips('challenge', '挑戰類型', [['county', '縣市'], ['town', '鄉鎮市區'], ['village', '家鄉村里'], ['landmark', '知名景點']]), challengeHelp(s))
     + scope + pools
     + (whichMode === 'multi' ? step('房間', `<div class="fields">${field('seconds', '每題時間', options(data.times, s.seconds, n => `${n} 秒`))}${field('capacity', '人數上限', options([2, 3, 4, 5, 6, 7, 8], s.capacity, n => `${n} 人`))}</div>`)
-      + step('快手加成', chips('speedBonus', '快手加成', [['false', '關閉'], ['true', '開啟']]), speedBonusRule(s.challenge)) : '')
+      + (tap ? '' : step('快手加成', chips('speedBonus', '快手加成', [['false', '關閉'], ['true', '開啟']]), speedBonusRule(s.challenge))) : '')
     + step('題數', chips('count', '題數', counts.map(n => [n, countTitle(n)])), countHelp(s, pool))
     + `<div class="expert"><input type="hidden" name="difficulty" data-setting value="${s.difficulty}"><button type="button" class="expert-switch" data-action="choose-setting" data-setting-key="difficulty" data-value="${s.difficulty === 'hard' ? 'easy' : 'hard'}" aria-pressed="${s.difficulty === 'hard'}" ${disabled ? 'disabled' : ''}><span class="expert-track" aria-hidden="true"></span><span class="expert-copy"><strong>高手模式</strong><small>${expertHelp(s)}</small></span></button></div>`;
 }
+// Circle or tap: two games on one map. At home the switch sits above everything it changes; in a room it is the first step.
+function playChips(s, disabled = false) {
+  return `<input type="hidden" name="play" data-setting value="${s.play}"><div class="segmented play-switch" role="group" aria-label="玩法">${[['circle', '圈出來'], ['tap', '點一下']].map(([value, title]) => `<button type="button" data-action="choose-setting" data-setting-key="play" data-value="${value}" aria-pressed="${s.play === value}" ${disabled ? 'disabled' : ''}>${title}</button>`).join('')}</div>`;
+}
+const playHelp = s => isTap(s) ? '看到名字，在地圖上點一下就作答，比誰點得準又快。' : '看到名字，憑印象把範圍圈出來。';
 function formSettings(form, base) {
   const result = { ...base };
   for (const el of form.querySelectorAll('[data-setting]')) result[el.name] = ['count', 'seconds', 'capacity'].includes(el.name) ? Number(el.value) : el.name === 'speedBonus' ? el.value === 'true' : el.value;
   return fixSelection(result, state?.mode || mode);
 }
-function tripNote(s) { return `${challengeScope(data, s)}${s.difficulty === 'hard' ? ' · 高手模式' : ''} · ${s.count === SURVIVAL ? `生存 ${SURVIVAL_LIVES} 命` : `${s.count} 題`}`; }
+function tripNote(s) { return `${challengeScope(data, s)}${s.difficulty === 'hard' ? ' · 高手模式' : ''} · ${s.count === SURVIVAL ? `生存 ${SURVIVAL_LIVES} 命` : `${s.count === SWEEP ? available(s).length : s.count} 題`}`; }
 // After a form is rebuilt, put the keyboard back on the same control (see matchControl). When it is gone, for example
 // the Remove button of a player who just left, focus goes to the fallback heading instead of a neighbour's control.
 function restoreFocus(container, active, fallback) {
@@ -252,11 +283,14 @@ function renderHome() {
   const joining = mode === 'multi' && homeEntry === 'join';
   $('#home .home-atlas')?.classList.toggle('is-joining', joining);
   // One-tap trips sit above the form; the form itself already restores the last trip.
-  const presets = mode !== 'single' ? '' : `<section class="presets" aria-labelledby="presets-title"><h2 id="presets-title">一鍵出發</h2><div class="preset-list">${PRESETS.map(t => `<button type="button" class="preset" data-action="quick-start" data-preset="${t.id}"><strong>${esc(t.title)}</strong><small>${esc(t.note)}</small><span class="preset-go" aria-hidden="true">→</span></button>`).join('')}</div></section>`;
+  const tap = isTap(settings), title = mode === 'single' ? tap ? '今天點哪裡？' : '今天圈哪裡？' : joining ? '加入朋友的房間' : '建立房間';
+  // Alone, the switch sits beside the title and help moves down a row, so the panel is no taller than before.
+  const helpLink = '<button type="button" data-action="help" class="text-link">玩法說明</button>', single = mode === 'single';
+  const presets = mode !== 'single' ? '' : `<section class="presets" aria-labelledby="presets-title"><div class="presets-head"><h2 id="presets-title">一鍵出發</h2>${helpLink}</div><div class="preset-list">${(tap ? TAP_PRESETS : PRESETS).map(t => `<button type="button" class="preset" data-action="quick-start" data-preset="${t.id}"><strong>${esc(t.title)}</strong><small>${esc(t.note)}</small><span class="preset-go" aria-hidden="true">→</span></button>`).join('')}</div></section>`;
   const go = mode === 'single' ? settings.count === SURVIVAL ? '出發・生存模式' : `出發・${actualCount} 題` : '開房';
   const room = mode !== 'multi' ? `<input type="hidden" name="nickname" value="${esc(nickname)}">` : `<div class="room-fields"><div class="segmented room-entry" role="group" aria-label="多人入口"><button type="button" data-action="entry-join" aria-pressed="${joining}">加入房間</button><button type="button" data-action="entry-create" aria-pressed="${!joining}">建立房間</button></div><label>暱稱<input name="nickname" maxlength="16" required value="${esc(nickname)}" autocomplete="nickname" placeholder="輸入顯示暱稱"></label>${joining ? `<div class="join-inline"><label for="room-code">房號</label><div class="row"><input id="room-code" name="code" form="join" maxlength="6" required autocomplete="off" value="${esc(joinCode)}" placeholder="6 碼房號"><button type="button" class="go-button" data-action="join-room">加入房間 →</button></div></div>` : ''}</div>`;
-  $('#home-form').innerHTML = `<form id="setup" class="trip-panel${setupOpen ? ' is-open' : ''}"><div class="trip-head"><h1>${mode === 'single' ? '今天圈哪裡？' : joining ? '加入朋友的房間' : '建立房間'}</h1><button type="button" data-action="help" class="text-link">玩法說明</button></div>${room}
-    ${mode === 'single' ? dailyCard() : ''}${presets}<div class="trip-scroll">${joining ? '' : `${presets ? '<p class="trip-divider"><span>或自己排行程</span></p>' : ''}<div class="settings-fields" id="trip-settings">${settingsFields(settings, mode)}</div>`}</div>${joining ? '' : `<div class="trip-foot"><p class="trip-summary"><span>這趟行程</span><strong>${esc(tripNote(settings))}</strong></p><div class="trip-actions"><button type="button" class="trip-edit" data-action="toggle-setup" aria-controls="trip-settings" aria-expanded="${setupOpen}">${setupOpen ? '收起設定' : '改行程'}</button><button class="go-button" type="submit">${go} →</button></div></div>`}</form>
+  $('#home-form').innerHTML = `<form id="setup" class="trip-panel${setupOpen ? ' is-open' : ''}"><div class="trip-head"><h1>${title}</h1>${single ? playChips(settings) : helpLink}</div>${single || joining ? '' : playChips(settings)}${room}
+    ${mode === 'single' && !tap ? dailyCard() : ''}${presets}<div class="trip-scroll">${joining ? '' : `${presets ? '<p class="trip-divider"><span>或自己排行程</span></p>' : ''}<div class="settings-fields" id="trip-settings">${settingsFields(settings, mode)}</div>`}</div>${joining ? '' : `<div class="trip-foot"><p class="trip-summary"><span>這趟行程</span><strong>${esc(tripNote(settings))}</strong></p><div class="trip-actions"><button type="button" class="trip-edit" data-action="toggle-setup" aria-controls="trip-settings" aria-expanded="${setupOpen}">${setupOpen ? '收起設定' : '改行程'}</button><button class="go-button" type="submit">${go} →</button></div></div>`}</form>
     ${mode === 'multi' ? '<form id="join" hidden><button type="submit" hidden tabindex="-1"></button></form>' : ''}`;
   $('[data-action="multi-mode"]').textContent = ['coming', 'unavailable'].includes(environment.multiplayer) ? '多人（準備中）' : '多人';
   if (mode === 'multi' && environment.multiplayer !== 'local') {
@@ -306,7 +340,17 @@ async function fetchView(bounds, detail, progress = () => {}, mpp = 1 / map.view
   finally { if (request === vectorRequest) vectorView = null; }
 }
 async function prepareClues(s, current, progress = () => {}) {
-  if (s.challenge === 'landmark') {
+  if (isTap(s)) {
+    progress('行政邊界');
+    try {
+      const { scopeOutline, internalBoundaries, tapRegions } = await localAssets.tapBoundaries(s, new Map(data.regions.map(r => [r.id, r.bounds])));
+      if (!current()) return;
+      // Expert region games hide every line, so the map does not outline the region under the pin either.
+      const lines = s.difficulty === 'easy' || s.challenge === 'landmark';
+      Object.assign(map, { scopeOutline: lines ? scopeOutline : null, internalBoundaries: lines ? internalBoundaries : null, tapRegions, tapOutlined: lines });
+      progress('行政邊界', true); map.render();
+    } catch (error) { error.clueStage = '行政邊界'; throw error; }
+  } else if (s.challenge === 'landmark') {
     progress('行政邊界');
     try {
       const boundaries = await localAssets.landmarkBoundaries(s);
@@ -428,10 +472,10 @@ function waitingStatus() {
   return received < players.length ? '等待其他玩家…' : '即將揭曉…';
 }
 function ranking(rows, title, cumulative = false) {
-  return `<div class="table-wrap"><table class="${cumulative ? 'cumulative-ranking' : ''}" aria-label="${esc(title)}"><thead><tr><th>名次／玩家</th><th>${cumulative ? '總積分' : '積分'}</th>${cumulative ? '' : `<th>${state.settings.challenge === 'landmark' ? '得分' : '吻合度 %'}</th>`}</tr></thead><tbody>${rows.map(p => {
+  return `<div class="table-wrap"><table class="${cumulative ? 'cumulative-ranking' : ''}" aria-label="${esc(title)}"><thead><tr><th>名次／玩家</th><th>${cumulative ? '總積分' : '積分'}</th>${cumulative ? '' : `<th>${inPoints(scoreKind(state.settings)) ? '得分' : '吻合度 %'}</th>${isTap(state.settings) ? '<th>用時</th>' : ''}`}</tr></thead><tbody>${rows.map(p => {
     const live = state.players?.find(x => x.id === p.id);
     const seenBadge = !cumulative && live && !live.spectator && !live.left && live.seen ? '<span class="seen-badge" title="已按我看完了">✓</span>' : '';
-    return `<tr class="${p.id === state.you ? 'is-you' : ''} ${focus === p.id ? 'is-focused' : ''}" data-action="compare" data-player="${p.id}"><td><div class="rank-identity"><span class="rank-num">${p.rank == null ? '—' : p.rank + '.'}</span><button type="button" class="rank-player player-name" data-action="compare" data-player="${p.id}" aria-pressed="${focus === p.id}" title="${esc(p.name)}${p.id === state.you ? '（你）' : ''}${p.left ? '（已離開）' : ''}" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i><span class="rank-label">${playerIdentity(p)}${p.left ? '（已離開）' : ''}</span></button>${seenBadge}</div></td><td>${p.points}</td>${cumulative ? '' : `<td>${Number.isFinite(p.score) ? p.score.toFixed(2) : '—'}</td>`}</tr>`;
+    return `<tr class="${p.id === state.you ? 'is-you' : ''} ${focus === p.id ? 'is-focused' : ''}" data-action="compare" data-player="${p.id}"><td><div class="rank-identity"><span class="rank-num">${p.rank == null ? '—' : p.rank + '.'}</span><button type="button" class="rank-player player-name" data-action="compare" data-player="${p.id}" aria-pressed="${focus === p.id}" title="${esc(p.name)}${p.id === state.you ? '（你）' : ''}${p.left ? '（已離開）' : ''}" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i><span class="rank-label">${playerIdentity(p)}${p.left ? '（已離開）' : ''}</span></button>${seenBadge}</div></td><td>${p.points}</td>${cumulative ? '' : `<td>${Number.isFinite(p.score) ? scoreNumber(p.score, scoreKind(state.settings)) : '—'}</td>${isTap(state.settings) ? `<td>${Number.isFinite(p.time) ? p.time.toFixed(1) : '—'}</td>` : ''}`}</tr>`;
   }).join('')}</tbody></table></div>`;
 }
 function send(value) {
@@ -549,7 +593,7 @@ function renderState() {
   show('play'); const q = state.question, me = state.players.find(p => p.id === state.you);
   const comparisonButtons = '#compare button, #ranking-tabs button, #round-rankings button';
   const activeComparison = [...document.querySelectorAll(comparisonButtons)].indexOf(document.activeElement);
-  const single = state.mode === 'single', landmark = state.settings.challenge === 'landmark', scored = state.phase === 'reveal-scores', newQuestion = lastQuestion !== q.id;
+  const single = state.mode === 'single', tap = isTap(state.settings), kind = scoreKind(state.settings), landmark = state.settings.challenge === 'landmark', scored = state.phase === 'reveal-scores', newQuestion = lastQuestion !== q.id;
   if (newQuestion) { playersExpanded = false; rankingView = 'round'; }
   const answering = ['countdown', 'answering'].includes(state.phase);
   const panelVisible = single ? scored : !answering || playersExpanded;
@@ -559,17 +603,20 @@ function renderState() {
   $('#play').classList.toggle('has-panel', panelVisible);
   $('#play').classList.toggle('is-answering', answering);
   $('#play').classList.toggle('is-reveal', scored);
-  $('#play').classList.toggle('is-landmark', landmark);
+  $('#play').classList.toggle('is-landmark', landmark || tap);
+  $('#play').classList.toggle('is-tap', tap);
   $('#play').classList.toggle('is-single', single);
   $('#players-toggle').hidden = single || !answering;
   $('#players-toggle').setAttribute('aria-expanded', String(playersExpanded));
   $('#players-toggle').textContent = `玩家 (${state.players.filter(p => !p.spectator && !p.left).length})`;
   // Before the map fits a new question: the switch is part of the bottom controls the fit leaves room for.
-  syncTouchInput(); $('#input-switch').hidden = !answering || !coarsePointer();
+  syncTouchInput(); $('#input-switch').hidden = !answering || tap || !coarsePointer();
   map.resize();
   map.cluesVisible = state.settings.difficulty === 'easy';
   map.countiesVisible = false;
-  if (!landmark) map.scopeOutline = map.internalBoundaries = null;
+  if (!landmark && !tap) map.scopeOutline = map.internalBoundaries = null;
+  if (!tap) map.tapRegions = null;
+  map.tapDone = tap && q.done ? new Map(q.done) : null;
   map.strokeColor = single ? null : me?.color || null;
   if (newQuestion) {
     clearTimeout(draftTimer); lastQuestion = q.id; revision = q.revision; finalFlush = false; focus = null;
@@ -586,9 +633,10 @@ function renderState() {
   const reveal = state.phase.startsWith('reveal');
   if (reveal) map.mode = 'move';
   $('.target-kicker').hidden = !answering;
-  $('.target-kicker').textContent = landmark ? landmarkKicker() : '圈出行政區範圍';
-  $('.tools').hidden = !answering;
-  if (newQuestion && answering) { if (tutorialPending && single && q.number === 1) openTutorial(true); else touchHint(); }
+  $('.target-kicker').textContent = tap ? tapKicker() : landmark ? landmarkKicker() : '圈出行政區範圍';
+  $('.tools').hidden = !answering || tap;
+  $('.play-tip').textContent = tap ? '點一下地圖放圖針，再點一次就會移過去。拖曳移動地圖、滾輪縮放。選好了按「就是這裡」，就會蓋上郵戳、揭曉答案。' : PLAY_TIP;
+  if (newQuestion && answering) { if ((tap ? tapTutorialPending : tutorialPending) && single && q.number === 1) openTutorial(true); else touchHint(); }
   $('#timer-pill').hidden = !answering && (single || (state.free && !(scored && q.nextAt)));
   for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === map.mode);
   if (scored && (newQuestion || lastPhase !== state.phase)) focus = single ? state.you : null;
@@ -603,16 +651,23 @@ function renderState() {
   const detail = focus ? preloadedDetail : null;
   const comparisonReady = single ? Boolean(review) : (assets.values.has('drawings:') && (state.phase === 'reveal-drawings' || assets.values.has(landmark ? 'targetPoint:' : 'target:')) &&
     (!scored || (assets.values.has('neutral:') && (!focus || !hasComparison || Boolean(detail)))));
-  map.reveal = reveal ? { players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint,
+  // Tap games: the gap line belongs to the player in focus, or to you when everyone is shown.
+  const tapDetail = !tap ? null : single ? review?.results[state.you]?.tap : (detail || preloadedDetail)?.tap, tapPoint = tap ? drawings.find(p => p.id === (single ? state.you : preloadPlayer))?.points?.[0] : null;
+  map.reveal = reveal && tap ? { tap: true, players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint, landmark: null, focus,
+    lines: tapPoint && tapDetail?.nearestPoint && tapDetail.distanceM > 0 ? [[tapPoint, tapDetail.nearestPoint]] : [] }
+    : reveal ? { players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint,
     landmark: single ? review?.results[state.you]?.landmark : detail?.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : null),
     results: single ? landmark && review ? { [state.you]: { ...review.results[state.you], answer: review.answer } } : review?.results : detail ? { [focus]: detail } : null,
     neutral: single ? review?.neutral || [] : detail?.neutral || assets.values.get('neutral:') || [], focus } : null;
-  const fitLabel = landmark && scored ? '查看目標與圈選' : '回到完整地圖';
+  // Once per question, when everything to compare has arrived: bring the answer and the marks into view together.
+  if (scored && comparisonReady && glided !== q.id) { glided = q.id; revealView(true); }
+  const fitLabel = (landmark || tap) && scored ? tap ? '查看答案與圖針' : '查看目標與圈選' : '回到完整地圖';
   $('[data-action="home-map"]').setAttribute('aria-label', fitLabel); $('[data-action="home-map"]').title = fitLabel;
   map.editable = state.phase === 'answering' && me.loaded && (!(single || state.free) || roomLoadReady) && !q.locked && !me.spectator && !me.left && !state.readonly && (state.local || socket?.readyState === 1) && (q.deadline === null || now() < q.deadline);
   if (!map.cluesVisible) $('#clue-status').textContent = '';
   else if (single && !roomLoadReady) $('#clue-status').innerHTML = roomLoadError ? `${esc(roomLoadError)} <button data-action="retry-load">重試</button>` : '';
-  $('#map-context').textContent = q.neutralNames?.length ? `${q.neutralNames.join('、')}不計分` : '';
+  // Circle games name the enclosed city that does not count; in a tap game that would give the answer away.
+  $('#map-context').textContent = !tap && q.neutralNames?.length ? `${q.neutralNames.join('、')}不計分` : '';
   const collapsed = $('#play').classList.contains('result-collapsed');
   if ($('#multi-toggle-result')) {
     $('#multi-toggle-result').hidden = single || !reveal;
@@ -635,13 +690,14 @@ function renderState() {
   for (const el of document.querySelectorAll('[data-text-color]')) el.style.color = tone(el.dataset.textColor);
   const focusedLandmark = detail?.landmark || preloadedDetail?.landmark;
   const focusedResult = q.results?.[preloadPlayer];
-  $('#landmark-detail').hidden = single || !scored || !landmark || !focusedResult || (hasComparison && !focusedLandmark && !q.voided);
-  $('#landmark-detail').textContent = focusedResult ? `${focus && focus !== state.you ? `${state.players.find(p => p.id === focus)?.name || ''}：` : ''}${landmarkFeedback({ ...focusedResult, voided: q.voided, landmark: focusedLandmark })}` : '';
+  const focusedTap = detail?.tap || preloadedDetail?.tap;
+  $('#landmark-detail').hidden = single || !scored || !(landmark || tap) || !focusedResult || (hasComparison && !(tap ? focusedTap : focusedLandmark) && !q.voided);
+  $('#landmark-detail').textContent = focusedResult ? `${focus && focus !== state.you ? `${state.players.find(p => p.id === focus)?.name || ''}：` : ''}${tap ? tapFeedback({ ...focusedResult, voided: q.voided, tap: focusedTap }, kind, tappedName(tapPoint), !focus || focus === state.you ? '你' : '') : landmarkFeedback({ ...focusedResult, voided: q.voided, landmark: focusedLandmark })}` : '';
   $('#submit').hidden = !['countdown', 'answering'].includes(state.phase); syncStrokeButtons();
-  $('#submit').textContent = !single && state.phase === 'answering' && q.checking ? '計分中…' : !single && state.phase === 'answering' && q.locked ? '✓ 已寄出' : '寄出 →';
+  $('#submit').textContent = !single && state.phase === 'answering' && q.checking ? '計分中…' : !single && state.phase === 'answering' && q.locked ? '✓ 已寄出' : tap ? '就是這裡 →' : '寄出 →';
   $('#clear').disabled = !map.editable && !(state.local && state.phase === 'error');
   $('#clear').hidden = !(state.local && state.phase === 'error');
-  $('#undo').hidden = state.phase !== 'answering';
+  $('#undo').hidden = tap || state.phase !== 'answering';
   $('#reveal-status').innerHTML = reveal ? (single ? reviewFailed.has(q.id) : assets.failed.size) ? '<span>答案載入失敗，成績已保留。</span> <button data-action="retry-reveal">重試</button>' : !comparisonReady ? '載入答案中…' : '' : '';
   $('#reveal-status').dataset.ready = String(reveal && comparisonReady);
   $('#seen').hidden = state.free || state.mode === 'single' || state.phase !== 'reveal-scores' || me.spectator; $('#seen').disabled = me.seen || !comparisonReady;
@@ -659,14 +715,16 @@ function renderState() {
   $('#force').classList.toggle('primary', scored && state.free);
   if (single && scored) {
     const result = q.results[state.you];
-    if (landmark) {
+    if (tap) {
+      $('#single-result').innerHTML = `<div class="score-big"><span class="count" data-kind="${kind}" data-value="${result.score}">${scoreNumber(countedScore(q.id, result.score), kind)}</span><small>分</small></div><p class="landmark-verdict">${esc(tapFeedback(result, kind, tappedName(review?.points?.[0])))}</p><p class="score-message">${seconds(result.elapsed)}</p>${survivalNote(result)}${state.settings.challenge !== 'county' ? revealPlace(q) : ''}`;
+    } else if (landmark) {
       $('#single-result').innerHTML = `<div class="score-big"><span class="count" data-value="${result.score}">${countedScore(q.id, result.score).toFixed(2)}</span><small>分</small></div><p class="landmark-verdict">${esc(landmarkFeedback(result))}</p><p class="score-message">${seconds(result.elapsed)}</p>${survivalNote(result)}${revealPlace(q)}`;
     } else $('#single-result').innerHTML = `<div class="result-head single-result-head"><button type="button" class="quiet" data-action="toggle-result" aria-controls="single-result-details" aria-expanded="${!collapsed}">${collapsed ? '展開' : '收合'}</button></div><div class="score-big"><span class="count" data-value="${result.score}">${countedScore(q.id, result.score).toFixed(2)}</span><small>% 吻合度</small></div><p class="score-message">${result.status === 'skipped' ? '已跳過 · ' : missText(q.id, result, review)}${seconds(result.elapsed)}</p>${survivalNote(result)}<div id="single-result-details" class="result-details"><div class="breakdown" aria-label="占聯集面積的比例">${[['hit', '圈對'], ['extra', '多圈'], ['miss', '漏圈']].map(([key, label]) => `<div class="breakdown-row"><span>${label}</span><meter min="0" max="100" value="${result.breakdown[key]}" aria-label="${label}占聯集面積"></meter><strong>${result.breakdown[key].toFixed(2)}%</strong></div>`).join('')}</div></div>`;
   }
   // One stamp per round for the player: verdict, score, and for multiplayer the points earned.
   const mine = q.results?.[state.you], stampEl = $('#stamp'), showStamp = Boolean(scored && mine && !me.spectator);
   if (showStamp) {
-    const verdict = stampVerdict({ ...mine, voided: q.voided, landmark: mine.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : undefined) }, state.settings.challenge);
+    const verdict = stampVerdict({ ...mine, voided: q.voided, landmark: mine.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : undefined) }, kind);
     if (single) { if (trail.code !== state.code) trail = { code: state.code, marks: new Map(), html: '' }; trail.marks.set(q.number, { tier: verdict.tier, score: mine.score }); }
     const earned = single ? null : state.roundStandings?.find(p => p.id === state.you)?.points;
     const line = Number.isFinite(earned) ? `+${earned} 點` : questionName(q);
@@ -688,6 +746,20 @@ function renderState() {
   $('#map-overlay').textContent = state.phase === 'countdown' ? String(Math.max(0, Math.ceil((q.start - now()) / 1000))) : state.phase === 'error' ? state.error : state.phase === 'scoring' ? (state.free ? waitingStatus() : '計分中…') : '';
   if (activeComparison >= 0) document.querySelectorAll(comparisonButtons)[activeComparison]?.focus({ preventScroll: true });
   lastPhase = state.phase; map.render(); updateClock();
+  if (tap && single && scored) autoNext(q);
+}
+// Sweeps and tours move on by themselves after a right answer, so a run keeps its rhythm; a wrong one waits to be studied.
+function autoNext(q) {
+  if (![SWEEP, COUNTY_TOUR].includes(state.settings.count) || !q.results?.[state.you]?.tap?.hit || autoNextFor === q.id) return;
+  autoNextFor = q.id;
+  setTimeout(() => { if (state?.local && state.phase === 'reveal-scores' && state.question?.id === q.id && !document.querySelector('dialog[open]')) send({ type: 'next', questionId: q.id }); }, 1100);
+}
+// The map view of a reveal: the answer with every mark shown (or the one in focus).
+function revealView(smooth = false) {
+  const r = map.reveal, points = (r?.players || []).filter(p => !r.focus || r.focus === p.id).flatMap(p => p.points || []);
+  if (!r || (!points.length && !r.target?.length && !r.targetPoint)) return;
+  const bounds = revealBounds(r.target, points, r.targetPoint, state.question.extent);
+  if (smooth) map.glide(bounds); else map.fit(bounds);
 }
 function updateClock() {
   if (socket instanceof MultiplayerHTTP) socket.tick();
@@ -735,7 +807,7 @@ function missText(id, result, review) {
 // Survival: say whether this round cost a life. Scores show two decimals, so the region threshold is spelled out.
 function survivalNote(result) {
   if (state.settings.count !== SURVIVAL) return '';
-  const lost = isMiss(result, state.settings.challenge), rule = state.settings.challenge === 'landmark' ? '圈中景點才保命' : '吻合度要超過 50% 才保命';
+  const lost = isMiss(result, state.settings.challenge), rule = isTap(state.settings) ? scoreKind(state.settings) === 'pin' ? '50 分以上才保命' : '點對才保命' : state.settings.challenge === 'landmark' ? '圈中景點才保命' : '吻合度要超過 50% 才保命';
   return `<p class="survival-note${lost ? ' is-lost' : ''}">${lost ? `♡ 扣 1 命・剩 ${state.lives} 命（${rule}）` : '♥ 保住生命'}</p>`;
 }
 // Where the landmark is, so a miss still teaches something; the official name only when it differs from the short one.
@@ -752,12 +824,12 @@ const strokeAreas = new StrokeAreas(async points => {
   return engine.area(points, data.playBounds);
 });
 function refreshEstimate(points) {
-  if (map?.points === points && state?.settings?.challenge === 'landmark' && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
+  if (map?.points === points && state?.settings?.challenge === 'landmark' && !isTap(state.settings) && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
 }
 // What the current circle would score if it contains the landmark.
 function landmarkEstimate(points = map?.points || []) {
   const s = state?.settings;
-  if (s?.challenge !== 'landmark' || points.length < 3) return null;
+  if (s?.challenge !== 'landmark' || isTap(s) || points.length < 3) return null;
   const drawing = map?.gesture?.drawing || map?.keyboardDrawing;
   const shown = shownArea(drawing ? null : strokeAreas.get(points, refreshEstimate), area([[points]]));
   if (!shown?.areaM2) return shown;
@@ -781,32 +853,47 @@ function syncStrokeButtons() {
 }
 // Phones keep the player's choice; mice and trackpads always drag.
 function syncTouchInput() {
-  map.input = coarsePointer() ? touchInput : 'free';
+  map.input = isTap(state?.settings) ? 'pin' : coarsePointer() ? touchInput : 'free';
   for (const el of document.querySelectorAll('#input-switch button')) el.setAttribute('aria-pressed', String(el.dataset.action === `input-${touchInput}`));
 }
 // Three cards: draw, zoom, send. Opened by itself before a first game's first question, whose clock restarts when it closes
 // (the map is covered until then); the help dialog can open it again at any time.
 function openTutorial(auto = false) {
-  coachStep = 0; coachAuto = auto; tutorialPending = false; markTutorialSeen();
+  const tap = isTap(state?.settings || settings);
+  coachStep = 0; coachAuto = auto; markTutorialSeen(localStore(), tap ? TAP_TUTORIAL_KEY : TUTORIAL_KEY); if (tap) tapTutorialPending = false; else tutorialPending = false;
   renderCoach(); $('#coach-dialog').showModal(); $('#coach-dialog [data-action="coach-next"]').focus();
 }
 function renderCoach() {
-  const s = state?.settings || settings, steps = tutorialSteps({ touch: coarsePointer(), landmark: s.challenge === 'landmark', single: (state?.mode || mode) === 'single', clues: s.difficulty !== 'hard', ink: INK, motion: !reducedMotion() });
+  const s = state?.settings || settings, steps = tutorialSteps({ touch: coarsePointer(), landmark: s.challenge === 'landmark', single: (state?.mode || mode) === 'single', clues: s.difficulty !== 'hard', tap: isTap(s), near: scoreKind(s) === 'pin', ink: INK, motion: !reducedMotion() });
   const step = steps[coachStep], last = coachStep === steps.length - 1;
-  $('#coach-dialog').innerHTML = `<div class="coach-art">${step.art}</div><p class="coach-count" aria-label="第 ${coachStep + 1} 步，共 ${steps.length} 步">${steps.map((_, i) => `<i class="${i === coachStep ? 'is-now' : ''}"></i>`).join('')}</p><h2 id="coach-title">${step.title}</h2>${step.body.map(text => `<p>${text}</p>`).join('')}<div class="coach-actions">${last ? '' : '<button type="button" class="quiet" data-action="coach-close">略過教學</button>'}<button type="button" class="primary" data-action="coach-next">${!last ? '下一步 →' : document.body.dataset.screen === 'play' ? '開始圈 →' : '知道了'}</button></div>`;
+  $('#coach-dialog').innerHTML = `<div class="coach-art">${step.art}</div><p class="coach-count" aria-label="第 ${coachStep + 1} 步，共 ${steps.length} 步">${steps.map((_, i) => `<i class="${i === coachStep ? 'is-now' : ''}"></i>`).join('')}</p><h2 id="coach-title">${step.title}</h2>${step.body.map(text => `<p>${text}</p>`).join('')}<div class="coach-actions">${last ? '' : '<button type="button" class="quiet" data-action="coach-close">略過教學</button>'}<button type="button" class="primary" data-action="coach-next">${!last ? '下一步 →' : document.body.dataset.screen === 'play' ? isTap(s) ? '開始點 →' : '開始圈 →' : '知道了'}</button></div>`;
 }
 // Shown once on a touch screen; the second version also names double tap and point strokes.
 function touchHint() {
+  if (isTap(state.settings)) {
+    try { if (localStorage.getItem('circle-tap-hint')) return; localStorage.setItem('circle-tap-hint', '1'); } catch { return; }
+    message(`點一下地圖放圖針，再點一次就會移過去，選好了按「就是這裡」。${coarsePointer() ? '單指拖曳移動，雙指或點兩下放大。' : ''}`, 'info', 6000); return;
+  }
   if (!coarsePointer()) return;
   try { if (localStorage.getItem('circle-touch-hint') === '2') return; localStorage.setItem('circle-touch-hint', '2'); } catch { return; }
   message('單指圈選，雙指移動縮放，點兩下放大。圈不準時可以切到「點點」，一下一下點出邊界。', 'info', 7000);
+}
+// Tap games say what a tap does until there is a pin, then what to do with it.
+function tapKicker(points = map?.points || []) {
+  const what = { county: '點出這個縣市', town: '點出這個鄉鎮市區', village: '點出這個村里', landmark: '點出景點位置' }[state.settings.challenge];
+  return points.length === 1 ? '選好了就按「就是這裡」' : what;
+}
+// The region a pin landed in, when the map knows the shapes in play.
+function tappedName(point) {
+  const region = point && regionAt(point, map.tapRegions);
+  return region ? data.regions.find(r => r.id === region.id)?.label || data.regions.find(r => r.id === region.id)?.name || '' : '';
 }
 function landmarkKicker(points) {
   const e = landmarkEstimate(points);
   return e?.size ? `圈內 ${e.size} · 命中約 ${e.score} 分` : '圈出景點位置';
 }
 function renderEstimate(points) {
-  const el = $('#estimate'), shown = state?.settings?.challenge === 'landmark' && state.phase === 'answering';
+  const el = $('#estimate'), shown = state?.settings?.challenge === 'landmark' && !isTap(state.settings) && state.phase === 'answering';
   el.hidden = !shown; if (!shown) return;
   const e = landmarkEstimate(points);
   $('#estimate-score').textContent = e?.size ? e.score : '—';
@@ -876,13 +963,14 @@ function dailyCard() {
   return `<section class="daily-card${done ? ' is-done' : ''}" aria-labelledby="daily-title"><h2 id="daily-title">今日五題 <small>No.${dailyNumber(today)}</small></h2><p class="daily-meta">${esc(dailyDateLabel(today))} · ${esc(dailyTheme(dailySettings(today)))} · 全台同題</p>${result}${streak && !done ? `<p class="daily-streak">${esc(streak)}</p>` : ''}${done ? '<button type="button" class="daily-go" data-action="daily-copy">複製成績</button>' : '<button type="button" class="daily-go" data-action="daily-start">開始 →</button>'}<div id="daily-fallback" class="daily-fallback"></div></section>`;
 }
 function comparisonScope() {
+  if (isTap(state.settings)) return { tap: true, scopeOutline: state.settings.scope === 'county' ? map.scopeOutline : null, extent: extentForSettings(state.settings, data.regions, data.bounds) };
   return state.settings.challenge === 'landmark' ? { scopeOutline: map.scopeOutline, extent: extentForSettings(state.settings, data.regions, data.bounds) } : {};
 }
 function renderResults() {
   if (state.mode === 'multi') resetAssets();
   const finished = `${state.code}:${state.history.map(q => q.id).join(',')}`;
   if (finishCue !== finished) { finishCue = finished; sound.play('finish'); }
-  show('results'); const mine = state.standings.find(p => p.id === state.you), landmark = state.settings.challenge === 'landmark';
+  show('results'); const mine = state.standings.find(p => p.id === state.you), landmark = state.settings.challenge === 'landmark', tap = isTap(state.settings), kind = scoreKind(state.settings), points = inPoints(kind);
   if (state.mode === 'single') {
     const key = state.history.map(q => q.id).join(',');
     if (resultKey !== key) {
@@ -891,7 +979,7 @@ function renderResults() {
       const survived = survival ? state.history.filter(q => !isMiss(q.results[state.you], state.settings.challenge)).length : 0;
       if (survival) rememberQuestions(state.settings.challenge, state.history.map(q => q.regionId));
       const daily = state.daily ? dailyResult(mine) : null;
-    $('#results').innerHTML = `<div class="report-hero"><div class="score-card">${survival ? `<h2 class="hit-rate">♥ 生存 ${survived} 題</h2>` : landmark ? `<h2 class="hit-rate">${esc(landmarkSummary(state.history, state.you))}</h2>` : ''}<div class="score-card-label">本局平均${landmark ? '得分' : '吻合度'}</div><div class="score-card-value">${mine.score.toFixed(2)}<small>${landmark ? '分' : '%'}</small></div><p>總作答 ${totalTime(mine.time)}${skips ? ` · ${skips} 題跳過` : ''}</p></div><div class="report-copy"><h1>${daily ? esc(daily.title) : '旅程結算'}</h1><p class="settings-summary">${esc(settingsSummary(state.settings, state.history.length))}</p>${daily?.note ? `<p class="daily-note">${esc(daily.note)}</p>` : ''}<p class="stamp-row" aria-hidden="true">${stampGrid(state.history.map(q => q.results[state.you]), state.settings.challenge)}</p><div class="summary-actions">${daily ? '<button type="button" class="primary" data-action="copy-result">複製成績</button>' : '<button type="button" class="primary" data-action="replay">再玩一局</button><button type="button" data-action="copy-result">複製成績</button>'}<button type="button" data-action="share">下載明信片</button><button type="button" data-action="leave">回首頁</button></div><div id="share-fallback"></div></div>${postcardSide()}</div><div class="summary-content"><div class="section-heading"><h2>沿途郵戳</h2><p>點地圖可以放大對照</p></div><div class="summary-list">${state.history.map((q, i) => { const r = q.results[state.you]; return `<article class="summary-item">${miniStamp(r, q.id, state.settings.challenge)}<canvas width="440" height="320" data-comparison="${i}" data-action="zoom-review" data-index="${i}" aria-label="${esc(questionName(q))}的圈選與答案（點選放大）"></canvas><div class="summary-item-copy"><small>Q${String(i + 1).padStart(2, '0')}</small><h3>${esc(questionName(q))}</h3><strong>${score(r.score)}</strong><p>${!landmark && r.status === 'skipped' ? '已跳過 · ' : ''}用時 ${seconds(r.elapsed)}</p>${landmark ? `<p>${esc(r.status === 'skipped' ? '已跳過' : landmarkDetails(r.landmark))}</p>` : ''}<button type="button" class="text-link zoom-review-btn" data-action="zoom-review" data-index="${i}">放大</button></div></article>`; }).join('')}</div></div>`;
+    $('#results').innerHTML = `<div class="report-hero"><div class="score-card">${survival ? `<h2 class="hit-rate">♥ 生存 ${survived} 題</h2>` : landmark || tap ? `<h2 class="hit-rate">${esc(tap ? tapSummary(state.history, state.you, kind) : landmarkSummary(state.history, state.you))}</h2>` : ''}<div class="score-card-label">本局平均${points ? '得分' : '吻合度'}</div><div class="score-card-value">${scoreNumber(mine.score, kind)}<small>${points ? '分' : '%'}</small></div><p>總作答 ${totalTime(mine.time)}${skips ? ` · ${skips} 題跳過` : ''}</p></div><div class="report-copy"><h1>${daily ? esc(daily.title) : '旅程結算'}</h1><p class="settings-summary">${esc(settingsSummary(state.settings, state.history.length))}</p>${daily?.note ? `<p class="daily-note">${esc(daily.note)}</p>` : ''}<p class="stamp-row" aria-hidden="true">${stampGrid(state.history.map(q => q.results[state.you]), kind)}</p><div class="summary-actions">${daily ? '<button type="button" class="primary" data-action="copy-result">複製成績</button>' : '<button type="button" class="primary" data-action="replay">再玩一局</button><button type="button" data-action="copy-result">複製成績</button>'}<button type="button" data-action="share">下載明信片</button><button type="button" data-action="leave">回首頁</button></div><div id="share-fallback"></div></div>${postcardSide()}</div><div class="summary-content"><div class="section-heading"><h2>沿途郵戳</h2><p>點地圖可以放大對照</p></div><div class="summary-list">${state.history.map((q, i) => { const r = q.results[state.you]; return `<article class="summary-item">${miniStamp(r, q.id, kind)}<canvas width="440" height="320" data-comparison="${i}" data-action="zoom-review" data-index="${i}" aria-label="${esc(questionName(q))}的圈選與答案（點選放大）"></canvas><div class="summary-item-copy"><small>Q${String(i + 1).padStart(2, '0')}</small><h3>${esc(questionName(q))}</h3><strong>${score(r.score)}</strong><p>${!landmark && !tap && r.status === 'skipped' ? '已跳過 · ' : ''}用時 ${seconds(r.elapsed)}</p>${tap ? `<p>${esc(tapFeedback(r, kind))}</p>` : landmark ? `<p>${esc(r.status === 'skipped' ? '已跳過' : landmarkDetails(r.landmark))}</p>` : ''}<button type="button" class="text-link zoom-review-btn" data-action="zoom-review" data-index="${i}">放大</button></div></article>`; }).join('')}</div></div>`;
       $('#results').insertAdjacentHTML('beforeend', '<p id="history-status" role="status"></p>');
       for (const el of $('#results').querySelectorAll('[data-tilt]')) el.style.setProperty('--tilt', `${el.dataset.tilt}deg`);
     }
@@ -901,9 +989,9 @@ function renderResults() {
     $('#history-status').innerHTML = reviewFailed.size ? '部分圖片載入失敗。 <button data-action="retry-reveal">重試</button>' : complete ? '' : '載入逐題對照圖…';
     return;
   }
-  $('#results').innerHTML = `<div class="report-hero"><div class="score-card"><div class="score-card-label">${mine?.rank == null ? '本局無有效成績' : `本局第 ${mine.rank} 名 · 你的積分`}</div><div class="score-card-value">${mine?.rank == null ? '—' : `${mine.points}<small> 點</small>`}</div><p>${mine ? `平均${landmark ? '得分' : '吻合度'} ${score(mine.score)} · 總作答 ${totalTime(mine.time)}` : `共 ${state.standings.length} 位參賽者完成本局`}</p></div><div class="report-copy"><h1>多人結算</h1><p class="settings-summary">${esc(settingsSummary(state.settings, state.history.length))}</p><div class="summary-actions"><button type="button" class="primary" data-action="replay">返回大廳</button><button type="button" data-action="copy-result">複製成績</button><button type="button" data-action="share">下載成績圖</button><button type="button" data-action="leave">離開房間</button></div><div id="share-fallback"></div></div>${postcardSide()}</div>
-    <div class="summary-content"><div class="section-heading"><h2>整局排名</h2></div><div class="table-wrap results-ranking"><table><thead><tr><th>名次／玩家</th><th>積分</th><th>平均</th><th>總時間</th>${state.history.map((q, i) => `<th class="desktop-rounds">${i + 1}. ${esc(questionName(q))}</th>`).join('')}</tr></thead><tbody>${state.standings.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}"><td><strong class="rank-num">${p.rank == null ? '—' : '#' + p.rank}</strong><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}</span>${p.left ? '（已離開）' : ''}</td><td><strong>${p.points} 點</strong></td><td>${score(p.score)}</td><td>${totalTime(p.time)}</td>${p.perQuestion.map(q => `<td class="desktop-rounds">${esc(roundScoreText(q, state.settings.challenge))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <details class="mobile-rounds"><summary>逐題成績（${state.history.length} 題）</summary>${state.history.map((q, i) => `<section><h3>${i + 1}. ${esc(questionName(q))}</h3><table aria-label="${esc(questionName(q))}逐題成績"><thead><tr><th>玩家</th><th>成績</th></tr></thead><tbody>${state.standings.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}"><td>${playerIdentity(p)}</td><td>${esc(roundScoreText(p.perQuestion[i], state.settings.challenge))}</td></tr>`).join('')}</tbody></table></section>`).join('')}</details></div>`;
+  $('#results').innerHTML = `<div class="report-hero"><div class="score-card"><div class="score-card-label">${mine?.rank == null ? '本局無有效成績' : `本局第 ${mine.rank} 名 · 你的積分`}</div><div class="score-card-value">${mine?.rank == null ? '—' : `${mine.points}<small> 點</small>`}</div><p>${mine ? `平均${points ? '得分' : '吻合度'} ${score(mine.score)} · 總作答 ${totalTime(mine.time)}` : `共 ${state.standings.length} 位參賽者完成本局`}</p></div><div class="report-copy"><h1>多人結算</h1><p class="settings-summary">${esc(settingsSummary(state.settings, state.history.length))}</p><div class="summary-actions"><button type="button" class="primary" data-action="replay">返回大廳</button><button type="button" data-action="copy-result">複製成績</button><button type="button" data-action="share">下載成績圖</button><button type="button" data-action="leave">離開房間</button></div><div id="share-fallback"></div></div>${postcardSide()}</div>
+    <div class="summary-content"><div class="section-heading"><h2>整局排名</h2></div><div class="table-wrap results-ranking"><table><thead><tr><th>名次／玩家</th><th>積分</th><th>平均</th><th>總時間</th>${state.history.map((q, i) => `<th class="desktop-rounds">${i + 1}. ${esc(questionName(q))}</th>`).join('')}</tr></thead><tbody>${state.standings.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}"><td><strong class="rank-num">${p.rank == null ? '—' : '#' + p.rank}</strong><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}</span>${p.left ? '（已離開）' : ''}</td><td><strong>${p.points} 點</strong></td><td>${score(p.score)}</td><td>${totalTime(p.time)}</td>${p.perQuestion.map(q => `<td class="desktop-rounds">${esc(roundScoreText(q, kind))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <details class="mobile-rounds"><summary>逐題成績（${state.history.length} 題）</summary>${state.history.map((q, i) => `<section><h3>${i + 1}. ${esc(questionName(q))}</h3><table aria-label="${esc(questionName(q))}逐題成績"><thead><tr><th>玩家</th><th>成績</th></tr></thead><tbody>${state.standings.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}"><td>${playerIdentity(p)}</td><td>${esc(roundScoreText(p.perQuestion[i], kind))}</td></tr>`).join('')}</tbody></table></section>`).join('')}</details></div>`;
   for (const el of $('#results').querySelectorAll('[data-color]')) el.style.backgroundColor = tone(el.dataset.color);
   for (const el of $('#results').querySelectorAll('[data-text-color]')) el.style.color = tone(el.dataset.textColor);
 }
@@ -927,10 +1015,11 @@ function openReviewModal(index) {
   if (!review) { message('圖片載入中…', 'info'); return; }
   const r = q.results[state.you];
   $('#review-dialog-title').textContent = `Q${String(index + 1).padStart(2, '0')} · ${questionName(q)}`;
-  $('#review-dialog-meta').textContent = `${state.settings.challenge === 'landmark' ? '得分' : '吻合度'} ${score(r.score)}${r.status === 'skipped' ? '（已跳過）' : ''} · 用時 ${seconds(r.elapsed)}`;
+  $('#review-dialog-meta').textContent = `${inPoints(scoreKind(state.settings)) ? '得分' : '吻合度'} ${score(r.score)}${r.status === 'skipped' ? '（已跳過）' : ''} · 用時 ${seconds(r.elapsed)}`;
   const canvas = $('#review-dialog-canvas');
   comparison(canvas.getContext('2d'), data, review, state.you, 0, 0, canvas.width, canvas.height, comparisonScope(), INK);
-  $('#review-dialog .pool-note').textContent = review.targetPoint && r.status !== 'skipped' ? landmarkDetails(r.landmark) : ''; $('#review-dialog .pool-note').hidden = !review.targetPoint || r.status === 'skipped';
+  const tap = isTap(state.settings), noted = (tap || review.targetPoint) && r.status !== 'skipped';
+  $('#review-dialog .pool-note').textContent = !noted ? '' : tap ? tapFeedback(r, scoreKind(state.settings)) : landmarkDetails(r.landmark); $('#review-dialog .pool-note').hidden = !noted;
   $('#review-dialog').showModal();
 }
 function downloadScore() {
@@ -1009,20 +1098,22 @@ document.addEventListener('click', async e => {
     if (action === 'help') {
       const multi = (state?.mode || mode) === 'multi';
       $('#help-single').hidden = multi; $('#help-multi').hidden = !multi;
-      const landmark = (state?.settings || settings).challenge === 'landmark', unit = landmark ? '分' : '%';
-      $('#help-administrative').hidden = landmark; $('#help-landmark').hidden = !landmark;
-      $('#help-clues').textContent = landmark ? '景點題有地形、河川與道路可以對照，全島顯示縣市界，指定縣市顯示外框與鄉鎮界；高手模式只留這些邊界。都不顯示地名。' : '行政區題有地形、河川與道路可以對照，不顯示地名與行政界線；高手模式只留海岸，計分相同。';
+      const chosen = state?.settings || settings, tap = isTap(chosen), landmark = chosen.challenge === 'landmark', unit = inPoints(scoreKind(chosen)) ? '分' : '%';
+      $('#help-circle').hidden = tap; $('#help-tap').hidden = !tap;
+      $('#help-administrative').hidden = landmark || tap; $('#help-landmark').hidden = !landmark || tap;
+      $('#help-clues').textContent = tap ? '地圖有地形、河川與道路可以對照，並畫出可以選的界線（全島鄉鎮題只畫縣市界）；都不顯示地名。高手模式拿掉地形，行政區題連界線也不畫。' : landmark ? '景點題有地形、河川與道路可以對照，全島顯示縣市界，指定縣市顯示外框與鄉鎮界；高手模式只留這些邊界。都不顯示地名。' : '行政區題有地形、河川與道路可以對照，不顯示地名與行政界線；高手模式只留海岸，計分相同。';
       const night = INK.theme === 'night';
-      $('#help-legend').textContent = landmark ? `實線是玩家圈選，${night ? '金色' : '紅色'}圖針是景點，虛線表示最近距離。` : night ? '實線是玩家圈選，金色虛線是正確邊界；金色圈對、青色多圈、珊瑚色漏圈、深色區塊不計分。' : '實線是玩家圈選，朱色虛線是正確邊界；金色圈對、綠色多圈、朱色漏圈、灰色不計分。';
-      $('#multi-scoring-rule').textContent = multiplayerRulesText(state?.rulesVersion, landmark ? 'landmark' : 'county', (state?.settings || settings).speedBonus === true);
-      $('#multi-scoring-details').textContent = `每題以兩位小數的成績排名，並列採 1、1、3。名次分依開局人數由 8 至 1 點分配，且不超過成績每滿 10${unit} 的點數；再加神準獎勵：75${unit} 起加 1 點，90${unit} 起改加 2 點。未作答或無效筆畫為 0 點，離場不改變本局人數；${(state?.settings || settings).speedBonus === true ? '送出時間只用來決定快手加成。' : '時間只供檢視。'}`;
+      $('#help-legend').textContent = tap ? `圖針是玩家點的位置，${landmark ? `${night ? '金色' : '紅色'}圖針是景點` : '金色區塊是正解'}，虛線是差多遠。` : landmark ? `實線是玩家圈選，${night ? '金色' : '紅色'}圖針是景點，虛線表示最近距離。` : night ? '實線是玩家圈選，金色虛線是正確邊界；金色圈對、青色多圈、珊瑚色漏圈、深色區塊不計分。' : '實線是玩家圈選，朱色虛線是正確邊界；金色圈對、綠色多圈、朱色漏圈、灰色不計分。';
+      $('#multi-scoring-rule').textContent = multiplayerRulesText(state?.rulesVersion, tap ? scoreKind(chosen) : landmark ? 'landmark' : 'county', chosen.speedBonus === true);
+      $('#multi-scoring-details').textContent = tap ? '名次分依開局人數由 8 至 1 點分配，不超過得分每滿 10 分的點數，但得分每滿 25 分至少有 1 點；再加神準獎勵：75 分起加 1 點，90 分起改加 2 點。所以點對的人就算最慢也有 6 點。未作答為 0 點，離場不改變本局人數。' : `每題以兩位小數的成績排名，並列採 1、1、3。名次分依開局人數由 8 至 1 點分配，且不超過成績每滿 10${unit} 的點數；再加神準獎勵：75${unit} 起加 1 點，90${unit} 起改加 2 點。未作答或無效筆畫為 0 點，離場不改變本局人數；${(state?.settings || settings).speedBonus === true ? '送出時間只用來決定快手加成。' : '時間只供檢視。'}`;
       $('#multi-scoring-details').hidden = state?.rulesVersion === 'circle-taiwan-0.5';
       $('#help-dialog').showModal();
     }
     else if (action === 'retry-local-load') await bootstrapRetry?.();
     else if (action === 'quick-start') {
-      const preset = PRESETS.find(p => p.id === button.dataset.preset)?.settings;
-      if (!preset) return;
+      const picked = [...PRESETS, ...TAP_PRESETS].find(p => p.id === button.dataset.preset)?.settings;
+      if (!picked) return;
+      const preset = picked.county === 'random' ? { ...picked, county: randomCounty(settings.county) } : picked;
       nickname = $('#setup')?.elements.nickname?.value.trim() || nickname;
       settings = fixSelection({ ...defaultSettings, ...preset }, 'single'); rememberSettings(settings);
       for (const preset of document.querySelectorAll('.preset')) preset.disabled = true;
@@ -1062,7 +1153,7 @@ document.addEventListener('click', async e => {
       const form = button.closest('form'), key = button.dataset.settingKey, whichMode = state?.mode || mode;
       const next = { ...formSettings(form, form.id === 'setup' ? settings : state.settings), [key]: key === 'count' ? Number(button.dataset.value) : button.dataset.value };
       // A new challenge type starts from its own suggested time; the host can still change it afterwards.
-      if (key === 'challenge' && whichMode === 'multi' && CHALLENGE_SECONDS[next.challenge]) next.seconds = CHALLENGE_SECONDS[next.challenge];
+      if (['challenge', 'play'].includes(key) && whichMode === 'multi') next.seconds = (isTap(next) ? TAP_SECONDS : CHALLENGE_SECONDS)[next.challenge] || next.seconds;
       const s = fixSelection(next, whichMode);
       if (form.id === 'setup') { nickname = form.elements.nickname.value; settings = s; renderHome(); }
       else send({ type: 'settings', settings: s });
@@ -1089,12 +1180,7 @@ document.addEventListener('click', async e => {
     else if (action === 'zoom-in') map.zoom(1.4);
     else if (action === 'zoom-out') map.zoom(1 / 1.4);
     else if (action === 'home-map') {
-      const r = map.reveal;
-      if (r?.targetPoint) {
-        const points = r.players.filter(p => !r.focus || r.focus === p.id).flatMap(p => p.points);
-        map.fit(points.length ? comparisonBounds([], points, r.targetPoint) : state.question.extent);
-      }
-      else map.fit(state.question.extent);
+      if (map.reveal?.targetPoint || map.reveal?.tap) revealView(); else map.fit(state.question.extent);
     }
     else if (action === 'compare') { const target = button.dataset.player || null; focus = target && focus === target ? null : target; renderState(); }
     else if (action === 'kick') {
@@ -1133,7 +1219,7 @@ async function runLocal(plan = null) {
   const current = () => generation === bootstrapGeneration && bootstrappingLocal;
   // The outline traces itself as the scoring engine and each map layer finish loading.
   const planned = plan?.settings || settings;
-  const finished = new Set(), stages = 1 + (planned.challenge === 'landmark' ? 1 : 0) + (planned.difficulty === 'easy' ? 2 : 0);
+  const finished = new Set(), stages = 1 + (planned.challenge === 'landmark' || isTap(planned) ? 1 : 0) + (planned.difficulty === 'easy' ? 2 : 0);
   const progress = (name, done) => {
     if (!current()) return;
     if (done) finished.add(name);
@@ -1149,7 +1235,7 @@ async function runLocal(plan = null) {
     // Survival games remember only the questions actually played, when the game ends.
     if (s.count !== SURVIVAL) rememberQuestions(s.challenge, selected.questions);
     const engine = bootstrapEngine = new SoloEngine(staticManifest, data, selected.questions,
-      s.challenge === 'landmark' ? landmarkRulesForSettings(s, data.regions.find(r => r.id === s.county)?.areaM2) : undefined);
+      s.challenge === 'landmark' ? landmarkRulesForSettings(s, data.regions.find(r => r.id === s.county)?.areaM2) : undefined, tapRulesForSettings(s, data.regions, data.bounds));
     await Promise.all([
       engine.ready().then(() => progress('計分引擎', true)),
       prepareClues(s, current, progress).catch(error => { clueFailure = ['地形', '道路與河川'].includes(error.clueStage); throw error; })
@@ -1171,7 +1257,7 @@ async function runLocal(plan = null) {
 // up. It runs before the dialog closes: the dialog's own close event arrives a task later, after a quick next key press.
 function closeTutorial() {
   const dialog = $('#coach-dialog'); if (!dialog.open) return;
-  try { localStorage.setItem('circle-touch-hint', '2'); } catch {}
+  try { if (isTap(state?.settings || settings)) localStorage.setItem('circle-tap-hint', '1'); else localStorage.setItem('circle-touch-hint', '2'); } catch {}
   if (coachAuto && state?.local) solo?.restartClock();
   coachAuto = false; dialog.close();
 }
@@ -1209,12 +1295,12 @@ async function copyText(text, button, fallback) {
 }
 async function copyResult(button) {
   if (state.daily && dailyRun) { await copyText(dailyShareText(dailyRun, dailyStatus(dailyDays(), dailyRun.date).streak, externalUrl(`${location.origin}/`)), button, $('#share-fallback')); return; }
-  const single = state.mode === 'single', landmark = state.settings.challenge === 'landmark', challenge = state.settings.challenge;
+  const single = state.mode === 'single', landmark = state.settings.challenge === 'landmark', tap = isTap(state.settings), challenge = scoreKind(state.settings);
   const me = state.standings.find(p => p.id === state.you);
   const results = single ? state.history.map(q => q.results[state.you]) : me?.perQuestion || [];
-  const average = me ? `${landmark ? '平均得分' : '平均吻合度'} ${scoreText(me.score, challenge)}` : '';
-  const survived = single && state.settings.count === SURVIVAL ? `生存 ${state.history.filter(q => !isMiss(q.results[state.you], challenge)).length} 題 · ` : '';
-  const summary = single ? `${survived}${average}${landmark ? ` · ${landmarkSummary(state.history, state.you).replace(/^🎯\s*/, '')}` : ''}`
+  const average = me ? `${inPoints(challenge) ? '平均得分' : '平均吻合度'} ${scoreText(me.score, challenge)}` : '';
+  const survived = single && state.settings.count === SURVIVAL ? `生存 ${state.history.filter(q => !isMiss(q.results[state.you], state.settings.challenge)).length} 題 · ` : '';
+  const summary = single ? `${survived}${average}${landmark || tap ? ` · ${(tap ? tapSummary(state.history, state.you, challenge) : landmarkSummary(state.history, state.you)).replace(/^🎯\s*/, '')}` : ''}`
     : `${me?.rank == null ? '本局無有效名次' : `第 ${me.rank} 名／${state.standings.length} 人 · ${me.points} 點`}${average ? ` · ${average}` : ''}`;
   const text = shareText({ heading: `圈出台灣｜${challengeScope(data, state.settings)}${state.settings.difficulty === 'hard' ? '・高手模式' : ''}`, results, challenge, summary, url: externalUrl(`${location.origin}/`) });
   await copyText(text, button, $('#share-fallback'));
@@ -1230,7 +1316,8 @@ try {
   } catch { environment = { multiplayer: 'unavailable', url: null }; }
   map = new GameMap($('#map'), data, { onMessage: message, onFeedback: haptic, insets: mapInsets, onViewChange() { queueViewportClues(); updateScaleBar(); }, onChange(points, immediate) {
     syncStrokeButtons();
-    if (state?.settings?.challenge === 'landmark' && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
+    if (isTap(state?.settings)) { if (state.phase === 'answering') { $('.target-kicker').textContent = tapKicker(points); if (points.length && $('#error').classList.contains('is-info')) clearMessage(); } }
+    else if (state?.settings?.challenge === 'landmark' && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
 
     if (state?.free) { socket.draft(points); return; }
     if (immediate) flushDraft(false, true); else if (!draftTimer) draftTimer = setTimeout(() => flushDraft(), 160);

@@ -100,7 +100,7 @@ test('單人狀態帶出今日五題的日期與期數，首頁、結算與說�
   const [app, html, css, share] = await Promise.all(['../public/app.js', '../public/index.html', '../public/style.css', '../public/share.js'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
   assert.match(app, /data-action="daily-start">開始 →<\/button>/);
   assert.match(app, /data-action="daily-copy">複製成績<\/button>/);
-  assert.match(app, /\$\{mode === 'single' \? dailyCard\(\) : ''\}\$\{presets\}/, 'the card sits above the one-tap trips');
+  assert.match(app, /\$\{mode === 'single' && !tap \? dailyCard\(\) : ''\}\$\{presets\}/, 'the card sits above the one-tap trips');
   assert.match(app, /await runLocal\(dailyPlan\(defaultData\)\)/);
   assert.match(app, /if \(plan\) record\.daily = \{ date: plan\.date, number: plan\.number \};/);
   assert.match(app, /if \(state\) \{ if \(!state\.daily\) settings = \{ \.\.\.state\.settings \};/, 'a daily game leaves the itinerary in the form alone');

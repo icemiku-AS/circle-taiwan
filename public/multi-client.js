@@ -2,7 +2,7 @@ import { SoloEngine } from './solo-engine.js';
 import { selectQuestions } from './solo-game.js';
 import { recentQuestions, rememberQuestions } from './recent.js';
 import { extentForSettings, displayName } from '../shared/rules.js';
-import { landmarkRulesForSettings } from '../shared/scoring.js';
+import { landmarkRulesForSettings, tapRulesForSettings } from '../shared/scoring.js';
 
 const newId=()=>crypto.randomUUID();
 export class MultiplayerHTTP {
@@ -99,7 +99,7 @@ export class MultiplayerHTTP {
     if(JSON.stringify(d.versions)!==JSON.stringify(this.versions))throw new Error('遊戲已更新，請重新整理後再開房或加入新房。');
     if(this.engineKey!==key){
       const rules=landmarkRulesForSettings(d.settings,this.data.regions.find(r=>r.id===d.settings.county)?.areaM2);
-      this.engine?.close();this.engineKey=key;this.engine=this.engineFactory(this.manifest,this.data,d.questions,rules);
+      this.engine?.close();this.engineKey=key;this.engine=this.engineFactory(this.manifest,this.data,d.questions,rules,tapRulesForSettings(d.settings,this.data.regions,this.data.bounds));
     }
     await this.engine.ready();return this.engine;
   }

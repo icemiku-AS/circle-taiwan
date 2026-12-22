@@ -1,6 +1,6 @@
 export class SoloEngine {
-  constructor(manifest, data, ids, landmarkRules) {
-    this.init = { manifest, land: data.land, ids, ...(landmarkRules ? { landmarkRules: { ...landmarkRules } } : {}) };
+  constructor(manifest, data, ids, landmarkRules, tapRules) {
+    this.init = { manifest, land: data.land, ids, ...(landmarkRules ? { landmarkRules: { ...landmarkRules } } : {}), ...(tapRules ? { tapRules: { ...tapRules } } : {}) };
     this.pending = new Map(); this.sequence = 0;
   }
   request(action, payload) {

@@ -1,5 +1,6 @@
 import { drawClueTiles, intersects } from './clue-tiles.js';
 import { INK, tone, themedTerrain, themedTile, onTerrainReady } from './theme.js';
+import { regionAt } from '../shared/scoring.js';
 
 // Touch gestures, in CSS pixels and milliseconds: a tap barely moves, a double tap lands twice in one spot,
 // and a point stroke closes when the finger comes back to its first point.
@@ -37,12 +38,22 @@ export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = 
   c.restore();
 }
 
+// A player's pin: the same teardrop as the answer, smaller, in the player's colour. Its tip marks the exact spot.
+export function drawPlayerPin(c, point, scale, color, rim, size = .86) {
+  c.save(); c.translate(...point); c.scale(size / scale, size / scale);
+  c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-4, 6, -11, 12, -11, 20); c.arc(0, 20, 11, Math.PI, 0, true); c.bezierCurveTo(11, 12, 4, 6, 0, 0); c.closePath();
+  c.fillStyle = color; c.strokeStyle = rim; c.lineWidth = 3; c.stroke(); c.fill();
+  c.beginPath(); c.arc(0, 20, 3.5, 0, Math.PI * 2); c.fillStyle = rim; c.fill(); c.restore();
+}
+
 export class GameMap {
   constructor(canvas, data, { onChange, onMessage, onViewChange, onFeedback, insets }) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.data = data;
     this.onChange = onChange; this.onMessage = onMessage; this.points = []; this.reveal = null;
-    // input: 'free' draws with a dragged finger, 'tap' places one point per tap. insets() names the edges that controls cover.
-    this.onFeedback = onFeedback; this.insets = insets; this.input = 'free'; this.press = this.lastTap = null;
+    // input: 'free' draws with a dragged finger, 'tap' places one point per tap, 'pin' answers with a single pin (tap games).
+    // tapRegions are the shapes a tap game chooses between, tapDone the ones already answered (id → right or wrong).
+    // insets() names the edges that controls cover.
+    this.onFeedback = onFeedback; this.insets = insets; this.input = 'free'; this.press = this.lastTap = null; this.tapRegions = null; this.tapDone = null; this.tapOutlined = false;
     onTerrainReady(() => { this.baseKey = this.baseContentKey = null; this.render(); });
     this.onViewChange = onViewChange; this.background = document.createElement('canvas'); this.cluesVisible = false; this.clues = null;
     this.scopeOutline = this.internalBoundaries = null;
@@ -83,21 +94,39 @@ export class GameMap {
     if (this.suspended) return;
     this.suspended = true; clearTimeout(this.settleTimer); this.interacting = false;
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
-    this.frame = undefined; this.resetGestures(); this.reveal = null;
+    this.frame = undefined; this.glideTo = null; this.resetGestures(); this.reveal = null;
     this.canvas.width = this.canvas.height = this.background.width = this.background.height = 0;
     this.baseKey = this.baseContentKey = this.vectorPaths = null;
     this.revealPaths?.clear();
   }
   // The extent fills the part of the canvas no control covers, so on phones the bottom buttons do not hide the south of the island.
   fit(extent = this.extent) {
-    this.extent = extent;
+    this.extent = extent; this.glideTo = null;
     if (!this.width) return;
+    this.view = this.viewFor(extent);
+    this.cursor = [(extent[0] + extent[2]) / 2, (extent[1] + extent[3]) / 2]; this.render();
+  }
+  viewFor(extent) {
     const [top, right, bottom, left] = this.coveredEdges();
     const width = this.width - left - right, height = this.height - top - bottom;
     const scale = Math.min(width / (extent[2] - extent[0]), height / (extent[3] - extent[1])) * .88;
     const x = (extent[0] + extent[2]) / 2, y = (extent[1] + extent[3]) / 2;
-    this.view = { x: x - (left + width / 2 - this.width / 2) / scale, y: y + (top + height / 2 - this.height / 2) / scale, scale };
-    this.cursor = [x, y]; this.render();
+    return { x: x - (left + width / 2 - this.width / 2) / scale, y: y + (top + height / 2 - this.height / 2) / scale, scale };
+  }
+  // Moves smoothly to an extent: the reveal brings the answer and the player's own mark into view together. Any touch,
+  // wheel or key takes the map back at once, and reduced motion jumps straight there.
+  glide(extent, ms = 520) {
+    if (!this.width || !this.view) return;
+    const reduced = !globalThis.matchMedia || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { this.view = this.viewFor(extent); this.clamp(); this.render(); return; }
+    this.glideTo = { from: { ...this.view }, to: this.viewFor(extent), start: now(), ms }; this.render();
+  }
+  stepGlide() {
+    const g = this.glideTo; if (!g) return;
+    const t = Math.min(1, (now() - g.start) / g.ms), k = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+    this.view = { x: g.from.x + (g.to.x - g.from.x) * k, y: g.from.y + (g.to.y - g.from.y) * k, scale: g.from.scale * (g.to.scale / g.from.scale) ** k };
+    if (t < 1) this.interacting = true; else { this.glideTo = null; this.interacting = false; }
+    this.clamp(); this.render();
   }
   // Each covered edge is capped at a third of the canvas, so a large panel never squeezes the map to nothing.
   coveredEdges() {
@@ -118,12 +147,12 @@ export class GameMap {
     this.view.x = Math.max(b[0], Math.min(b[2], this.view.x)); this.view.y = Math.max(b[1], Math.min(b[3], this.view.y));
   }
   interact() {
-    this.interacting = true; clearTimeout(this.settleTimer);
+    this.glideTo = null; this.interacting = true; clearTimeout(this.settleTimer);
     this.settleTimer = setTimeout(() => { this.interacting = false; this.render(); }, 150);
   }
   safePoint(point) { const b = this.data.playBounds; return [Math.max(b[0], Math.min(b[2], point[0])), Math.max(b[1], Math.min(b[3], point[1]))]; }
   down(e) {
-    e.preventDefault(); this.canvas.focus({ preventScroll: true }); this.canvas.setPointerCapture(e.pointerId);
+    this.glideTo = null; this.cursorUsed = false; e.preventDefault(); this.canvas.focus({ preventScroll: true }); this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, this.local(e));
     if (this.pointers.size === 2) {
       // A second finger always means pan and zoom; the stroke the first finger began is withdrawn, and nothing counts as a tap.
@@ -135,8 +164,8 @@ export class GameMap {
     const point = this.local(e);
     this.press = { id: e.pointerId, start: point, at: now(), moved: 0, type: e.pointerType };
     if (this.mode === 'move' || e.button === 2 || e.button === 1) this.gesture = { pan: point };
-    // Point strokes wait: a finger that stays put places a point when it lifts, one that travels pans the map instead.
-    else if (this.editable && this.input === 'tap') this.gesture = { tap: point };
+    // Points and pins wait: a press that stays put lands when it lifts, one that travels pans the map instead.
+    else if (this.editable && (this.input === 'tap' || this.input === 'pin')) this.gesture = { tap: point };
     else if (this.editable) {
       const undoBefore = this.beforeStroke;
       this.beforeStroke = { points: this.points.slice(), keyboardDrawing: this.keyboardDrawing };
@@ -187,7 +216,7 @@ export class GameMap {
       if (last.undo) { Object.assign(this, last.undo); this.onChange(this.points, true); }
       this.zoom(2, point); return;
     }
-    const undo = this.editable && this.mode === 'draw' && this.input === 'tap' ? this.placePoint(point) : null;
+    const place = this.editable && this.mode === 'draw' ? { tap: this.placePoint, pin: this.placePin }[this.input] : null, undo = place ? place.call(this, point) : null;
     this.lastTap = { at, point, undo };
   }
   // One tap, one corner. Tapping the first corner again closes the stroke once it has three.
@@ -202,6 +231,18 @@ export class GameMap {
     this.points.push(this.safePoint(this.world(point))); this.onChange(this.points); this.onFeedback?.('vertex');
     return undo;
   }
+  // Tap games: one pin is the whole answer, and a new tap simply moves it.
+  placePin(point) {
+    const undo = { points: this.points.slice(), keyboardDrawing: false, beforeStroke: undefined };
+    this.dropPin(this.world(point)); return undo;
+  }
+  dropPin(place) { this.points = [this.safePoint(place)]; this.keyboardDrawing = false; this.beforeStroke = undefined; this.onChange(this.points, true); this.onFeedback?.('vertex'); }
+  // Looked up once per pin: panning and zooming repaint many times without moving it.
+  regionUnderPin() {
+    const [pin] = this.points;
+    if (!this.underPin || this.underPin.pin !== pin || this.underPin.regions !== this.tapRegions) this.underPin = { pin, regions: this.tapRegions, region: pin ? regionAt(pin, this.tapRegions) : null };
+    return this.underPin.region;
+  }
   closeStroke() {
     if (!this.keyboardDrawing || this.points.length < 3) return false;
     this.keyboardDrawing = false; this.onChange(this.points, true); this.onFeedback?.('close'); this.render(); return true;
@@ -215,8 +256,8 @@ export class GameMap {
     this.beforeStroke = this.gesture?.undoBefore; this.gesture = null; this.onChange(this.points, true); this.render();
   }
   // What the dock offers right now. The app reads both after every change, in every mode.
-  canSubmit() { return this.editable && this.points.length >= 3 && !this.gesture?.drawing && !this.keyboardDrawing; }
-  canUndo() { return this.editable && !this.gesture?.drawing && (Boolean(this.beforeStroke) || (this.keyboardDrawing && this.points.length > 0)); }
+  canSubmit() { return this.editable && this.input === 'pin' ? this.points.length === 1 : this.editable && this.points.length >= 3 && !this.gesture?.drawing && !this.keyboardDrawing; }
+  canUndo() { return this.input !== 'pin' && this.editable && !this.gesture?.drawing && (Boolean(this.beforeStroke) || (this.keyboardDrawing && this.points.length > 0)); }
   // While a stroke is still being placed point by point, Undo takes back its last point; otherwise the whole stroke.
   undo() {
     if (!this.canUndo()) return;
@@ -233,11 +274,13 @@ export class GameMap {
     const arrows = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] };
     if (this.editable && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.undo(); }
     else if (arrows[e.key]) {
-      e.preventDefault(); const d = arrows[e.key];
+      e.preventDefault(); const d = arrows[e.key]; this.glideTo = null; this.cursorUsed = true;
       if (this.mode === 'move' || e.shiftKey || !this.editable) { this.interact(); this.view.x += d[0] / this.view.scale; this.view.y += d[1] / this.view.scale; this.clamp(); }
       else this.cursor = this.safePoint([this.cursor[0] + d[0] / this.view.scale, this.cursor[1] + d[1] / this.view.scale]);
     } else if (this.editable && this.mode === 'draw' && e.code === 'Space') {
-      e.preventDefault(); if (!this.keyboardDrawing) { this.beforeStroke = { points: this.points.slice(), keyboardDrawing: false }; this.points = []; this.keyboardDrawing = true; }
+      e.preventDefault();
+      if (this.input === 'pin') { this.dropPin(this.cursor.slice()); this.render(); return; }
+      if (!this.keyboardDrawing) { this.beforeStroke = { points: this.points.slice(), keyboardDrawing: false }; this.points = []; this.keyboardDrawing = true; }
       if (this.points.length < this.data.maxPoints) { this.points.push(this.cursor.slice()); this.onChange(this.points); }
     } else if (this.editable && e.key === 'Enter' && this.keyboardDrawing) { e.preventDefault(); this.keyboardDrawing = false; this.onChange(this.points, true); }
     else return;
@@ -358,6 +401,7 @@ export class GameMap {
     this.frame = requestAnimationFrame(() => { this.frame = undefined; this.paint(); });
   }
   paint() {
+    this.stepGlide();
     const c = this.ctx, v = this.view, d = this.dpr, px = 1 / v.scale;
     this.paintBase();
     this.onViewChange?.();
@@ -373,7 +417,9 @@ export class GameMap {
     c.lineJoin = 'round'; c.lineCap = 'round';
     const r = this.reveal;
     // Keep only the displayed comparison; original coordinates remain available for sharing.
-    const geometries = r ? [r.neutral, r.target, ...Object.values(r.results || {}).flatMap(v => [v.hit, v.extra, v.miss, v.answer])].filter(Boolean) : [];
+    const answered = !r && this.input === 'pin' && this.tapRegions ? this.tapRegions.filter(region => this.tapDone?.has(region.id)) : [];
+    const under = !r && this.input === 'pin' && this.tapOutlined ? this.regionUnderPin() : null;
+    const geometries = [...answered.map(region => region.geometry), under?.geometry].filter(Boolean).concat(r ? [r.neutral, r.target, ...Object.values(r.results || {}).flatMap(v => [v.hit, v.extra, v.miss, v.answer])].filter(Boolean) : []);
     this.revealPaths ||= new Map();
     for (const geometry of this.revealPaths.keys()) if (!geometries.includes(geometry)) this.revealPaths.delete(geometry);
     const retainedPath = geometry => {
@@ -387,7 +433,11 @@ export class GameMap {
       }
       return this.revealPaths.get(geometry);
     };
-    if (r) {
+    // Sweeps and tours keep the regions already answered coloured in, so progress shows on the map itself;
+    // a reveal shows its own answer alone.
+    for (const region of answered) { c.fillStyle = this.tapDone.get(region.id) ? INK.hit : INK.miss; c.fill(retainedPath(region.geometry), 'nonzero'); }
+    if (r?.tap) this.paintTapReveal(r, retainedPath);
+    else if (r) {
       if (r.neutral?.length) { c.fillStyle = INK.neutral; c.fill(retainedPath(r.neutral), 'nonzero'); }
       const focused = r.results?.[r.focus];
       if (focused?.landmark) { c.fillStyle = `${tone(r.players.find(p => p.id === r.focus)?.color) || INK.stroke}35`; c.fill(retainedPath(focused.answer), 'nonzero'); }
@@ -398,47 +448,12 @@ export class GameMap {
         if (!focused && r.players.length > 1) { c.strokeStyle = INK.targetUnder; c.lineWidth = 4.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); }
         c.strokeStyle = INK.target; c.lineWidth = 2.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); c.setLineDash([]);
       }
-      if (!r.focus && r.players.length > 1 && c.fillText) {
-        c.save(); c.setTransform(d, 0, 0, d, 0, 0);
-        c.font = '700 11px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-        c.textBaseline = 'middle';
-        const placed = [];
-        for (const p of r.players) {
-          if (!p.points?.length || !p.name) continue;
-          let top = p.points[0];
-          for (const pt of p.points) if (pt[1] > top[1]) top = pt;
-          let sx = this.width / 2 + (top[0] - v.x) * v.scale;
-          let sy = this.height / 2 - (top[1] - v.y) * v.scale - 14;
-          const text = [...p.name].slice(0, 10).join('');
-          const tw = (c.measureText ? c.measureText(text).width : text.length * 11) + 18;
-          const th = 20;
-          sx = Math.max(tw / 2 + 6, Math.min(this.width - tw / 2 - 6, sx));
-          sy = Math.max(th / 2 + 6, Math.min(this.height - th / 2 - 6, sy));
-          const initialY = sy;
-          for (let tries = 1; tries <= r.players.length * 2 && placed.some(b => Math.abs(sx - b.x) < (tw + b.w) / 2 + 4 && Math.abs(sy - b.y) < th + 3); tries++) {
-            const offset = Math.ceil(tries / 2) * (tries % 2 ? 1 : -1) * (th + 4);
-            sy = Math.max(th / 2 + 6, Math.min(this.height - th / 2 - 6, initialY + offset));
-          }
-          placed.push({ x: sx, y: sy, w: tw });
-          const x0 = sx - tw / 2, y0 = sy - th / 2;
-          c.fillStyle = INK.label;
-          c.strokeStyle = tone(p.color) || INK.ink;
-          c.lineWidth = 1.5;
-          c.beginPath();
-          if (c.roundRect) c.roundRect(x0, y0, tw, th, 10);
-          else c.rect(x0, y0, tw, th);
-          c.fill(); c.stroke();
-          c.fillStyle = tone(p.color) || INK.ink;
-          c.beginPath(); c.arc(x0 + 8, sy, 3.2, 0, Math.PI * 2); c.fill();
-          c.fillText(text, x0 + 14, sy + 0.5);
-        }
-        c.restore();
-      }
-      if (r.targetPoint && r.targetPoint !== this.pinPoint) { this.pinPoint = r.targetPoint; this.pinStart = globalThis.performance?.now() ?? 0; }
-      const motion = Boolean(globalThis.matchMedia) && !globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const progress = motion && r.targetPoint ? Math.min(1, (performance.now() - this.pinStart) / 700) : 1;
-      drawLandmarkTarget(c, r.targetPoint, r.landmark, v.scale, progress);
-      if (progress < 1) this.render();
+      this.paintNames(r); this.paintTarget(r);
+    } else if (this.input === 'pin') {
+      this.pinPoint = null;
+      const color = tone(this.strokeColor) || INK.stroke;
+      if (under) { c.fillStyle = `${color}45`; c.fill(retainedPath(under.geometry), 'nonzero'); c.strokeStyle = color; c.lineWidth = 2.4 * px; c.stroke(retainedPath(under.geometry)); }
+      if (this.points.length === 1) drawPlayerPin(c, this.points[0], v.scale, color, INK.halo);
     } else {
       this.pinPoint = null;
       const color = tone(this.strokeColor) || INK.stroke;
@@ -450,8 +465,71 @@ export class GameMap {
         if (this.points.length >= 3) { const [x, y] = this.points[0]; c.beginPath(); c.arc(x, y, CLOSE_SLOP * .6 * px, 0, Math.PI * 2); c.strokeStyle = color; c.lineWidth = 2 * px; c.stroke(); }
       }
     }
-    if (document.activeElement === this.canvas && this.mode === 'draw' && this.editable) {
+    // The keyboard crosshair; in tap games it waits for an arrow key, so it is not mistaken for the pin.
+    if (document.activeElement === this.canvas && this.mode === 'draw' && this.editable && (this.input !== 'pin' || this.cursorUsed)) {
       const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = INK.accent; c.lineWidth = 1.5 * px; c.stroke();
     }
+  }
+  // Player names beside their marks when everyone is shown; chips that would collide step up or down. rise clears the mark.
+  paintNames(r, rise = 14) {
+    const c = this.ctx, v = this.view, d = this.dpr;
+    if (r.focus || r.players.length < 2 || !c.fillText) return;
+    c.save(); c.setTransform(d, 0, 0, d, 0, 0);
+    c.font = '700 11px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    c.textBaseline = 'middle';
+    const placed = [];
+    for (const p of r.players) {
+      if (!p.points?.length || !p.name) continue;
+      let top = p.points[0];
+      for (const pt of p.points) if (pt[1] > top[1]) top = pt;
+      let sx = this.width / 2 + (top[0] - v.x) * v.scale;
+      let sy = this.height / 2 - (top[1] - v.y) * v.scale - rise;
+      const text = [...p.name].slice(0, 10).join('');
+      const tw = (c.measureText ? c.measureText(text).width : text.length * 11) + 18;
+      const th = 20;
+      sx = Math.max(tw / 2 + 6, Math.min(this.width - tw / 2 - 6, sx));
+      sy = Math.max(th / 2 + 6, Math.min(this.height - th / 2 - 6, sy));
+      const initialY = sy;
+      for (let tries = 1; tries <= r.players.length * 2 && placed.some(b => Math.abs(sx - b.x) < (tw + b.w) / 2 + 4 && Math.abs(sy - b.y) < th + 3); tries++) {
+        const offset = Math.ceil(tries / 2) * (tries % 2 ? 1 : -1) * (th + 4);
+        sy = Math.max(th / 2 + 6, Math.min(this.height - th / 2 - 6, initialY + offset));
+      }
+      placed.push({ x: sx, y: sy, w: tw });
+      const x0 = sx - tw / 2, y0 = sy - th / 2;
+      c.fillStyle = INK.label;
+      c.strokeStyle = tone(p.color) || INK.ink;
+      c.lineWidth = 1.5;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(x0, y0, tw, th, 10);
+      else c.rect(x0, y0, tw, th);
+      c.fill(); c.stroke();
+      c.fillStyle = tone(p.color) || INK.ink;
+      c.beginPath(); c.arc(x0 + 8, sy, 3.2, 0, Math.PI * 2); c.fill();
+      c.fillText(text, x0 + 14, sy + 0.5);
+    }
+    c.restore();
+  }
+  paintTarget(r) {
+    const c = this.ctx, v = this.view;
+    if (r.targetPoint && r.targetPoint !== this.pinPoint) { this.pinPoint = r.targetPoint; this.pinStart = globalThis.performance?.now() ?? 0; }
+    const motion = Boolean(globalThis.matchMedia) && !globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const progress = motion && r.targetPoint ? Math.min(1, (performance.now() - this.pinStart) / 700) : 1;
+    drawLandmarkTarget(c, r.targetPoint, r.landmark, v.scale, progress);
+    if (progress < 1) this.render();
+  }
+  // Tap games reveal the right region (or landmark), every pin, and a dashed gap from a wrong pin to the answer.
+  paintTapReveal(r, path) {
+    const c = this.ctx, v = this.view, px = 1 / v.scale;
+    if (r.target?.length) {
+      c.fillStyle = INK.hit; c.fill(path(r.target), 'nonzero');
+      c.strokeStyle = INK.targetUnder; c.lineWidth = 4.6 * px; c.stroke(path(r.target)); c.strokeStyle = INK.target; c.lineWidth = 2.6 * px; c.stroke(path(r.target));
+    }
+    for (const [from, to] of r.lines || []) {
+      c.beginPath(); c.moveTo(...from); c.lineTo(...to); c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.stroke();
+      c.strokeStyle = INK.gap; c.lineWidth = 2 * px; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
+    }
+    this.paintTarget(r);
+    for (const p of r.players) if ((!r.focus || r.focus === p.id) && p.points?.length === 1) drawPlayerPin(c, p.points[0], v.scale, tone(p.color) || INK.stroke, INK.halo);
+    this.paintNames(r, 44);
   }
 }

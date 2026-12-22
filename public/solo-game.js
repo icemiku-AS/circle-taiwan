@@ -1,4 +1,4 @@
-import { validateSettings, questionPool, extentForSettings, standings, displayName, SURVIVAL, SURVIVAL_LIVES, isMiss } from '../shared/rules.js';
+import { validateSettings, questionPool, extentForSettings, standings, displayName, SURVIVAL, SURVIVAL_LIVES, isMiss, isTap } from '../shared/rules.js';
 import { validatePoints } from '../shared/scoring.js';
 
 let sequence = 0;
@@ -52,6 +52,7 @@ export class SoloGame {
   get current() { return this.record.rounds.at(-1); }
   nameOf(region) { return displayName(region, this.record.settings, this.data.regions); }
   get extent() { return extentForSettings(this.record.settings, this.data.regions, this.data.bounds); }
+  get tap() { return isTap(this.record.settings); }
   get survival() { return this.record.settings.count === SURVIVAL; }
   get misses() { return this.record.rounds.filter(q => q.result && isMiss(q.result, this.record.settings.challenge)).length; }
   publish() { if (this.active) this.onChange(this.view()); }
@@ -64,7 +65,7 @@ export class SoloGame {
   async submit(questionId, skip = false) {
     if (!this.active || this.record.phase !== 'answering' || this.current.id !== questionId) return;
     if (!skip && !this.current.closed) throw new Error('請先完成圈選再送出');
-    if (!skip && this.current.points.length < 3) throw new Error('請圈出範圍，或跳過本題');
+    if (!skip && (this.tap ? this.current.points.length !== 1 : this.current.points.length < 3)) throw new Error(this.tap ? '先在地圖上點一下，或跳過本題' : '請圈出範圍，或跳過本題');
     const q = this.current; q.submittedAt = this.now(); q.skipped = skip; if (skip) { q.points = []; q.closed = true; }
     this.record.phase = 'scoring'; this.publish(); await this.compute(q);
   }
@@ -75,9 +76,9 @@ export class SoloGame {
       const result = review.results.solo;
       if (result.status === 'invalid' || result.status === 'unanswered') {
         this.record.phase = 'answering'; q.submittedAt = null; q.skipped = false;
-        this.onMessage('請圈出一個範圍，或跳過本題');
+        this.onMessage(this.tap ? '先在地圖上點一下，或跳過本題' : '請圈出一個範圍，或跳過本題');
       } else {
-        q.result = { score: result.score, status: result.status, elapsed: result.elapsed, breakdown: result.breakdown, ...(result.landmark ? { landmark: result.landmark } : {}) };
+        q.result = { score: result.score, status: result.status, elapsed: result.elapsed, breakdown: result.breakdown, ...(result.landmark ? { landmark: result.landmark } : {}), ...(result.tap ? { tap: result.tap } : {}) };
         this.reviews.set(q.id, review); this.record.phase = 'reveal-scores';
       }
     } catch (error) {
@@ -126,10 +127,12 @@ export class SoloGame {
     const player = { id: 'solo', name: r.nickname, color: '#4a6b5a', loaded: true, online: true, left: false, spectator: false };
     const region = this.byId.get(q.regionId);
     return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player], daily: r.daily || null,
-      serverNow: this.now(), error: '計分失敗，圈選已保留。請重試或重畫。', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
+      serverNow: this.now(), error: this.tap ? '計分失敗，圖針已保留。請重試。' : '計分失敗，圈選已保留。請重試或重畫。', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
       question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, county: region.county,
         number: r.index + 1, count: this.survival ? null : r.questions.length, left: r.questions.length - r.rounds.length, start: q.start, deadline: null,
-        points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null },
+        points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null,
+        // Tap games colour in what is already answered; the question on screen shows its own reveal.
+        ...(this.tap ? { done: r.rounds.filter(round => round !== q && round.result).map(round => [round.regionId, round.result.tap?.hit === true]) } : {}) },
       history: r.phase === 'results' ? r.rounds.map(q => { const region = this.byId.get(q.regionId); return {
         id: q.id, regionId: q.regionId, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, results: { solo: q.result } }; }) : null,
       standings: r.phase === 'results' ? standings([player], r.rounds.map(q => ({ results: { solo: q.result } })), 0, 'single') : null };

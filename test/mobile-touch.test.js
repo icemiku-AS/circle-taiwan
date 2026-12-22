@@ -161,7 +161,7 @@ test('手機作答畫面：作答時鎖住整頁；點點時「封閉筆畫」�
   assert.match(app, /map = new GameMap\([^\n]*onFeedback: haptic, insets: mapInsets/);
   assert.match(app, /else if \(action === 'submit'\) \{ haptic\('submit'\); flushDraft\(true\); \}/);
   assert.match(app, /el\.dataset\.action === `input-\$\{touchInput\}`/, 'the switch marks the chosen style');
-  assert.match(app, /syncTouchInput\(\); \$\('#input-switch'\)\.hidden = !answering \|\| !coarsePointer\(\);/, 'the switch shows only while answering on a touch screen');
+  assert.match(app, /syncTouchInput\(\); \$\('#input-switch'\)\.hidden = !answering \|\| tap \|\| !coarsePointer\(\);/, 'the switch shows only while answering on a touch screen');
   const html = read('public/index.html');
   assert.match(html, /<div class="input-switch" id="input-switch" role="group" aria-label="觸控圈選方式" hidden><button type="button" data-action="input-free" aria-pressed="true"[^>]*>徒手<\/button><button type="button" data-action="input-tap" aria-pressed="false"[^>]*>點點<\/button><\/div>/);
 });

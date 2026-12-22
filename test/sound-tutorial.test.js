@@ -127,7 +127,7 @@ test('教學蓋住第一題時不計時：關掉後第一題重新起算，已�
 
 test('教學、音效與震動接上遊戲：第一局第一題、蓋章、倒數、結算，以及頁首與說明裡的開關', async () => {
   const [app, html, css, touch] = await Promise.all(['public/app.js', 'public/index.html', 'public/style.css', 'public/touch.js'].map(f => readFile(f, 'utf8')));
-  assert.match(app, /if \(tutorialPending && single && q\.number === 1\) openTutorial\(true\); else touchHint\(\);/);
+  assert.match(app, /if \(\(tap \? tapTutorialPending : tutorialPending\) && single && q\.number === 1\) openTutorial\(true\); else touchHint\(\);/);
   assert.match(app, /function closeTutorial\(\) \{[\s\S]*?if \(coachAuto && state\?\.local\) solo\?\.restartClock\(\);[\s\S]*?dialog\.close\(\);/);
   assert.match(app, /addEventListener\('keydown', e => \{ if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); closeTutorial\(\); \} \}\)/);
   assert.match(app, /const haptic = kind => \{ if \(sound\.on && coarsePointer\(\)\)/);

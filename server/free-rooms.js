@@ -1,4 +1,4 @@
-import { COUNTS, TIMES, MAX_POINTS, RULES_VERSION, POOLS, COUNTY_POOLS, standings } from '../shared/rules.js';
+import { COUNTS, TIMES, MAX_POINTS, PLAYS, RULES_VERSION, POOLS, COUNTY_POOLS, isTap, standings } from '../shared/rules.js';
 
 const TTL = 30 * 60 * 1000, BUFFER = 6000, GRACE = 10000, REVEAL = 10000, BODY_LIMIT = 128 * 1024;
 const COLORS = ['#D55E00', '#0072B2', '#CC79A7', '#9A7300', '#5B3F8C', '#009E73', '#B14444', '#495057'];
@@ -14,23 +14,23 @@ function nickname(value) {
 }
 function plan(input) {
   const s = input.settings, q = input.questions;
-  if (!s || !COUNTS.multi.includes(s.count) || !TIMES.includes(s.seconds) || !Number.isInteger(s.capacity) || s.capacity < 2 || s.capacity > 8 ||
+  if (!s || !PLAYS.includes(s.play ?? 'circle') || !COUNTS.multi.includes(s.count) || !TIMES.includes(s.seconds) || !Number.isInteger(s.capacity) || s.capacity < 2 || s.capacity > 8 ||
     !['county', 'town', 'village', 'landmark'].includes(s.challenge) || !['easy', 'hard'].includes(s.difficulty) || !['mainland', 'county', 'town'].includes(s.scope)) throw fail('遊戲設定無效');
   const pool = s.challenge === 'landmark' && s.pool !== 'classic' ? s.pool ?? 'popular' : 'popular';
   if (s.challenge === 'landmark' && (!POOLS.includes(pool) || !['mainland', 'county'].includes(s.scope) ||
     (s.scope === 'county' && (!COUNTY_POOLS.includes(pool) || typeof s.county !== 'string' || !/^[0-9]{5}$/.test(s.county))))) throw fail('景點設定無效');
   if (!Array.isArray(q) || !q.length || q.length > s.count || new Set(q).size !== q.length || q.some(id => typeof id !== 'string' || !/^[\w-]{1,40}$/.test(id))) throw fail('題目清單無效');
-  const settings = { challenge: s.challenge, difficulty: s.difficulty, scope: s.scope, pool, county: String(s.county || '').slice(0,40), town: String(s.town || '').slice(0,40), count:s.count, seconds:s.seconds, capacity:s.capacity, speedBonus:s.speedBonus === true };
+  const settings = { play: s.play ?? 'circle', challenge: s.challenge, difficulty: s.difficulty, scope: s.scope, pool, county: String(s.county || '').slice(0,40), town: String(s.town || '').slice(0,40), count:s.count, seconds:s.seconds, capacity:s.capacity, speedBonus:s.speedBonus === true && !isTap(s) };
   return [JSON.stringify(settings), JSON.stringify(q)];
 }
 function answer(input, room) {
-  const a = input.answer, seconds = JSON.parse(room.settings).seconds;
+  const a = input.answer, settings = JSON.parse(room.settings), seconds = settings.seconds, tap = isTap(settings);
   if (!a || !ident(a.submissionId) || !['ok','invalid','unanswered','calculation_failed'].includes(a.status) || !Array.isArray(a.points) || a.points.length > MAX_POINTS) throw fail('交卷格式無效');
   for (const p of a.points) {
     if (!Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0]) > 1e8 || Math.abs(p[1]) > 1e8) throw fail('交卷格式無效');
   }
   if (!Number.isFinite(a.elapsed) || a.elapsed < 0 || a.elapsed > seconds * 1000) throw fail('作答時間無效');
-  if (a.status === 'ok' && (!Number.isFinite(a.score) || a.score < 0 || a.score > 100 || a.points.length < 3)) throw fail('成績格式無效');
+  if (a.status === 'ok' && (!Number.isFinite(a.score) || a.score < 0 || a.score > 100 || (tap ? a.points.length !== 1 : a.points.length < 3))) throw fail('成績格式無效');
   return { ...a, score: a.status === 'calculation_failed' ? null : a.status === 'ok' ? a.score : 0,
     elapsed: ['invalid','unanswered'].includes(a.status) ? seconds * 1000 : a.elapsed };
 }
@@ -67,7 +67,7 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
     if (new TextEncoder().encode(JSON.stringify(summary)).byteLength > 1024) throw new Error('Room summary exceeds 1 KiB');
     const response = { summary };
     if (includeDetails && Number(version) !== r.metadata_version) {
-      const questions = JSON.parse(r.questions), settings = JSON.parse(r.settings);
+      const questions = JSON.parse(r.questions), settings = JSON.parse(r.settings), ranking = { speedBonus:settings.speedBonus === true, play:settings.play };
       const roster = players.filter(p=>r.phase === 'lobby' ? !p.left : p.in_game).map(p=>({id:p.id,seat:p.seat,name:p.name,color:COLORS[p.seat],left:Boolean(p.left)}));
       const rows = answers.results;
       const rounds = [];
@@ -79,8 +79,8 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       for (const round of rounds) round.voided=Object.values(round.results).some(a=>a.status==='calculation_failed');
       const current = rounds.find(q=>q.id===r.round_id);
       response.details = { code:r.code,settings,questions,versions:expected,players:roster,rounds,
-        roundStandings:current?standings(roster,[current],settings.seconds,'multi',RULES_VERSION,{speedBonus:settings.speedBonus===true}):null,
-        cumulativeStandings:rounds.length?standings(roster,rounds,settings.seconds,'multi',RULES_VERSION,{speedBonus:settings.speedBonus===true}):null };
+        roundStandings:current?standings(roster,[current],settings.seconds,'multi',RULES_VERSION,ranking):null,
+        cumulativeStandings:rounds.length?standings(roster,rounds,settings.seconds,'multi',RULES_VERSION,ranking):null };
     }
     return { response, room:r, player:me, players };
   }
