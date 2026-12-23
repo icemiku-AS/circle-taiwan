@@ -1,10 +1,17 @@
 import { sha256 } from './sha256.js';
 import { terrainPixels } from './basemap.js';
 import { tilePlan, TILE_CACHE_BYTES } from './clue-tiles.js';
+import { unpackGeometry, unpackRing } from './outlines.js';
 
+// Hashed files are cached for good, and so is a "not found" that a page may meet in the seconds of a release. So a missing
+// file is asked for once more, past the cache; a good answer then replaces the stored one.
+export async function download(url, signal) {
+  const response = await fetch(url, { signal });
+  return response.status === 404 ? fetch(url, { signal, cache: 'reload' }) : response;
+}
 export async function compressedBytes(asset, signal) {
   let response;
-  try { response = await fetch(asset.url, { signal }); }
+  try { response = await download(asset.url, signal); }
   catch (error) { if (error.name === 'AbortError') throw error; throw new Error('地圖下載中斷，請重試', { cause: error }); }
   if (!response.ok) throw new Error('地圖載入失敗，請重試', { cause: new Error(`HTTP ${response.status}: ${asset.name || asset.url}`) });
   const bytes = await response.arrayBuffer();
@@ -50,18 +57,25 @@ export class SoloAssets {
   async tileView(bounds, mpp, dpr, signal) {
     const plan = tilePlan(this.manifest.clues.tiles, bounds, mpp, dpr, this.night());
     if (!plan) throw new Error('地圖載入失敗，請重試', { cause: new Error('目前視野沒有對應圖塊') });
-    const layers = [plan, ...(plan.terrain ? [plan.terrain] : [])];
+    return this.loadTiles(plan, [plan, ...(plan.terrain ? [plan.terrain] : [])], signal);
+  }
+  // Closer in than the line tiles go, roads and rivers are drawn as vectors over the same relief tiles.
+  async reliefView(bounds, signal) {
+    const terrain = typeof createImageBitmap === 'function' ? tilePlan(this.manifest.clues.tiles?.terrain, bounds, 100, 1) : null;
+    return terrain && this.loadTiles({ terrain, tiles: [], level: terrain.level, size: terrain.size, gutter: terrain.gutter, span: terrain.span }, [terrain], signal);
+  }
+  async loadTiles(plan, layers, signal) {
     const downloads = [...new Map(layers.flatMap(layer => layer.tiles.map(tile => [tile.url, { tile, layer }]))).values()];
     const pinned = this.pinnedTiles = new Set(downloads.map(t => t.tile.url)), controller = new AbortController();
     const abort = () => controller.abort(signal.reason); signal?.throwIfAborted(); signal?.addEventListener('abort', abort, { once: true });
     let next = 0;
     try {
-      await Promise.all(Array.from({ length: Math.min(3, downloads.length) }, async () => {
+      await Promise.all(Array.from({ length: Math.min(6, downloads.length) }, async () => {
         while (next < downloads.length) {
           controller.signal.throwIfAborted(); const { tile, layer } = downloads[next++];
           let value = this.tileCache.get(tile.url);
           if (!value) {
-            const response = await fetch(tile.url, { signal: controller.signal });
+            const response = await download(tile.url, controller.signal);
             if (!response.ok) throw new Error('地圖載入失敗，請重試', { cause: new Error(`HTTP ${response.status}: ${tile.name || tile.url}`) });
             const bytes = await response.arrayBuffer(); controller.signal.throwIfAborted();
             if (bytes.byteLength !== tile.bytes || await sha256(bytes) !== tile.sha256) throw new Error('地圖資料有誤，請重新載入', { cause: new Error(`地圖圖塊雜湊或大小不符: ${tile.name || tile.url}`) });
@@ -82,15 +96,21 @@ export class SoloAssets {
     } catch (error) { controller.abort(); throw error; }
     finally { signal?.removeEventListener('abort', abort); }
   }
-  async catalog() { return compressedJSON(this.manifest.catalog); }
+  async catalog() { const { packedLand, ...data } = await compressedJSON(this.manifest.catalog); return { ...data, land: unpackGeometry(packedLand) }; }
+  async villages() { return compressedJSON(this.manifest.villages); }
   // Home postcards; older manifests have none, and the home simply shows no strip.
   async spotlight() { return this.manifest.spotlight ? compressedJSON(this.manifest.spotlight) : []; }
+  // Lines to draw: the thinned outlines where there are some, the exact shapes for villages.
+  async outline(key) {
+    const asset = this.manifest.outlines?.[key];
+    return asset ? (await compressedJSON(asset)).map(({ id, packed }) => ({ id, geometry: unpackGeometry(packed) })) : compressedJSON(this.manifest.answerPacks[key]);
+  }
   async boundaryPack(key) {
     if (!this.boundaryPacks.has(key)) {
-      const asset = this.manifest.answerPacks[key];
+      const asset = this.manifest.outlines?.[key] || this.manifest.answerPacks[key];
       if (!asset) throw new Error('邊界載入失敗，請重試', { cause: new Error(`範圍邊界資料不完整: ${key}`) });
-      if (key.startsWith('town-') && key !== `town-${this.townBoundaryCounty}`) return compressedJSON(asset);
-      const loading = compressedJSON(asset).catch(error => { if (this.boundaryPacks.get(key) === loading) this.boundaryPacks.delete(key); throw error; });
+      if (key.startsWith('town-') && key !== `town-${this.townBoundaryCounty}`) return this.outline(key);
+      const loading = this.outline(key).catch(error => { if (this.boundaryPacks.get(key) === loading) this.boundaryPacks.delete(key); throw error; });
       this.boundaryPacks.set(key, loading);
     }
     return this.boundaryPacks.get(key);
@@ -160,17 +180,18 @@ export class SoloAssets {
   }
   async features(bounds, detail, signal, onProgress = () => {}) {
     const intersects = b => b[0] <= bounds[2] && b[2] >= bounds[0] && b[1] <= bounds[3] && b[3] >= bounds[1];
-    const chunks = this.manifest.clues.chunks.filter(c => c.detail <= detail && intersects(c.bounds)), parts = [];
+    const { island } = this.manifest.clues, chunks = !detail && island ? [island] : this.manifest.clues.chunks.filter(c => c.detail <= detail && intersects(c.bounds)), parts = [];
     const controller = new AbortController(), abort = () => controller.abort(signal.reason);
     signal?.throwIfAborted(); signal?.addEventListener('abort', abort, { once: true });
     let next = 0, completed = 0;
     try {
-      await Promise.all(Array.from({ length: Math.min(3, chunks.length) }, async () => {
+      await Promise.all(Array.from({ length: Math.min(6, chunks.length) }, async () => {
         while (next < chunks.length) {
           controller.signal.throwIfAborted(); const index = next++, chunk = chunks[index]; let value = this.cache.get(chunk.url);
           const downloaded = !value;
           if (!value) {
-            value = { features: await compressedJSON(chunk, controller.signal), bytes: chunk.decodedBytes };
+            const features = await compressedJSON(chunk, controller.signal);
+            value = { features: chunk === island ? features.map(({ packed, ...f }) => ({ ...f, paths: packed.map(unpackRing) })) : features, bytes: chunk.decodedBytes };
             controller.signal.throwIfAborted();
             this.cache.set(chunk.url, value); this.cacheBytes += value.bytes;
           } else { this.cache.delete(chunk.url); this.cache.set(chunk.url, value); }

@@ -64,6 +64,7 @@ export class MultiplayerHTTP {
     if(value.details){this.details=value.details;this.metadataVersion=s.metadata;}
     if(!this.details||this.metadataVersion!==s.metadata)return;
     if(changed){this.roundLoad=null;this.detailsCache.clear();this.draftPoints=[];this.localError=null;this.lastPhase=null;}
+    if(value.drawings?.round===s.round)this.roundLoad=Promise.resolve({drawings:value.drawings.list.map(a=>({id:a.id,points:JSON.parse(a.points)}))});
     if(this.pending&&(this.pending.gameId!==s.game||this.pending.questionId!==s.round||s.phase!=='playing')){
       this.pending=null;this.calculating=false;this.removePending();
     }
@@ -179,7 +180,8 @@ export class MultiplayerHTTP {
     const s=this.summary,me=this.state?.players.find(p=>p.id===this.state.you);
     let delay=s.phase==='lobby'||s.phase==='reveal'?4500:2500;
     if(s.phase==='playing'&&!me?.submitted&&this.now()<s.deadline)delay=s.deadline-this.now()+100;
-    if(s.phase==='reveal'&&Number.isFinite(s.nextAt))delay=Math.min(delay,Math.max(0,s.nextAt-this.now()));
+    // The host moves the room on. Everyone else looks a moment later, one seat after another, and steps in only if nobody did.
+    if(s.phase==='reveal'&&Number.isFinite(s.nextAt))delay=Math.min(delay,Math.max(0,s.nextAt+(s.you===s.host?0:1000+200*s.you)-this.now()));
     const generation=this.generation;
     this.timer=setTimeout(async()=>{
       if(generation!==this.generation)return;
@@ -187,10 +189,12 @@ export class MultiplayerHTTP {
       let retryDelay=0;
       try{
         const current=this.summary;
-        if(current.phase==='reveal'&&Number.isFinite(current.nextAt)&&this.now()>=current.nextAt){
+        const due=current.phase==='reveal'&&Number.isFinite(current.nextAt)&&this.now()>=current.nextAt;
+        if(due&&current.you!==current.host)await this.syncOnce(this.pollController.signal);
+        if(due&&this.summary.round===current.round&&this.summary.phase==='reveal'){
           try{await this.command({type:'next',gameId:current.game,questionId:current.round});}
           catch(error){if(!['round_changed','reveal_active'].includes(error.code))throw error;retryDelay=4500;await this.syncOnce(this.pollController.signal);}
-        }else await this.syncOnce(this.pollController.signal);
+        }else if(!due)await this.syncOnce(this.pollController.signal);
       }
       catch(error){if(error.name!=='AbortError'){
         retryDelay=4500;

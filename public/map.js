@@ -10,7 +10,7 @@ const now = () => globalThis.performance?.now() ?? Date.now();
 // The base map gets simpler with distance, so the question stays the thing you see. The whole-island view (over 200 m per
 // pixel) keeps the relief, long rivers and large water only. Closer in, roads and streams join, faint at first and clearer
 // with every step of zoom.
-const LONG_RIVER = 15000, LARGE_WATER = 4000;
+export const LONG_RIVER = 15000, LARGE_WATER = 4000;
 // The cached base reaches past the land by this many pixels, for the shallow water; the sea's names need a wide map.
 const SHORE = 48, WIDE_SEA = 700;
 export const lineFade = mpp => mpp > 200 ? .75 : Math.min(.85, .42 + .4 * Math.log(200 / mpp) / Math.log(200 / 35));
@@ -21,6 +21,17 @@ export function drawPath(context, geometry) {
     if (!ring.length) continue;
     context.moveTo(...ring[0]); for (let i = 1; i < ring.length; i++) context.lineTo(...ring[i]); context.closePath();
   }
+}
+
+// The coastline and the borders are drawn again at every zoom step, so their paths are built once and kept with the geometry.
+const shapes = new WeakMap();
+function shape(geometry) {
+  if (typeof Path2D === 'undefined') return null;
+  if (!shapes.has(geometry)) { const path = new Path2D(); path.beginPath = () => {}; drawPath(path, geometry); shapes.set(geometry, path); }
+  return shapes.get(geometry);
+}
+function trace(c, geometry, action, ...rule) {
+  const path = shape(geometry); if (path) c[action](path, ...rule); else { drawPath(c, geometry); c[action](...rule); }
 }
 
 // progress 0→1 drops the pin in, then draws the miss distance out to the nearest point of the stroke.
@@ -388,11 +399,11 @@ export class GameMap {
     c.setTransform(d * v.scale, 0, 0, -d * v.scale, this.background.width / 2 - d * center.x * v.scale, this.background.height / 2 + d * center.y * v.scale);
     if (INK.shallow) paintShallows(c, this.shore().rings, px, INK.shallow);
     // Day: a soft offset silhouette lifts the island off the paper. Night: the island glows on the dark sea instead.
-    if (INK.landGlow) { c.save(); c.shadowColor = INK.landGlow; c.shadowBlur = 26 * d; drawPath(c, this.data.land); c.fillStyle = INK.land; c.fill('nonzero'); c.restore(); }
-    else { c.save(); c.translate(3 * px, -4 * px); drawPath(c, this.data.land); c.fillStyle = INK.landShadow; c.fill('nonzero'); c.restore(); }
-    drawPath(c, this.data.land); c.fillStyle = INK.land; c.fill('nonzero');
+    if (INK.landGlow) { c.save(); c.shadowColor = INK.landGlow; c.shadowBlur = 26 * d; c.fillStyle = INK.land; trace(c, this.data.land, 'fill', 'nonzero'); c.restore(); }
+    else { c.save(); c.translate(3 * px, -4 * px); c.fillStyle = INK.landShadow; trace(c, this.data.land, 'fill', 'nonzero'); c.restore(); }
+    c.fillStyle = INK.land; trace(c, this.data.land, 'fill', 'nonzero');
     if (this.cluesVisible && this.clues) {
-      c.save(); c.clip('nonzero');
+      c.save(); trace(c, this.data.land, 'clip', 'nonzero');
       const [x0, y0, x1, y1] = this.clues.terrain.bounds;
       const overview = themedTerrain(this.clues.canvas);
       if (overview) { c.save(); c.translate(x0, y1); c.scale(1, -1); c.drawImage(overview, 0, 0, x1 - x0, y1 - y0); c.restore(); }
@@ -400,7 +411,7 @@ export class GameMap {
       const detail = px > 200 ? 0 : px > 35 ? 1 : 2, alpha = INK.clueAlpha * lineFade(px);
       // A thin wash of the land colour over the relief, under the lines: mountains stay readable without competing.
       const wash = () => { if (!INK.reliefWash) return; c.save(); c.globalAlpha = INK.reliefWash; c.fillStyle = INK.land; c.fillRect(bounds[0], bounds[1], bounds[2] - bounds[0], bounds[3] - bounds[1]); c.restore(); };
-      if (this.clues.raster) drawClueTiles(c, this.clues.raster, bounds, { terrain: themedTile, alpha, overTerrain: wash }); else wash();
+      if (this.clues.raster) drawClueTiles(c, this.clues.raster, bounds, { terrain: themedTile, alpha, overTerrain: wash }); else if (this.clues.relief) drawClueTiles(c, this.clues.relief, bounds, { terrain: themedTile, overTerrain: wash }); else wash();
       const paths = this.clues.raster ? { water: [], lines: [] } : this.cluePaths(detail);
       c.globalAlpha = alpha; c.fillStyle = INK.water;
       for (const f of paths.water) {
@@ -415,11 +426,11 @@ export class GameMap {
       c.globalAlpha = 1; c.restore();
     }
     if (this.countiesVisible && this.countyBoundaries) { drawPath(c, this.countyBoundaries); c.strokeStyle = INK.countyLine; c.lineWidth = 1.1 * px; c.stroke(); }
-    if (this.internalBoundaries?.length) { drawPath(c, this.internalBoundaries); c.strokeStyle = this.cluesVisible ? INK.internalEasy : INK.internalHard; c.lineWidth = (this.cluesVisible ? 1.4 : 1.1) * px; c.stroke(); }
-    drawPath(c, this.data.land); c.strokeStyle = INK.coast; c.lineWidth = px;
+    if (this.internalBoundaries?.length) { c.strokeStyle = this.cluesVisible ? INK.internalEasy : INK.internalHard; c.lineWidth = (this.cluesVisible ? 1.4 : 1.1) * px; trace(c, this.internalBoundaries, 'stroke'); }
+    c.strokeStyle = INK.coast; c.lineWidth = px;
     if (INK.glow) { c.shadowColor = INK.coast; c.shadowBlur = 6 * d; }
-    c.stroke(); c.shadowBlur = 0;
-    if (this.scopeOutline?.length) { drawPath(c, this.scopeOutline); c.strokeStyle = this.cluesVisible ? INK.scopeEasy : INK.scopeHard; c.lineWidth = (this.cluesVisible ? 1.8 : 1.6) * px; c.stroke(); }
+    trace(c, this.data.land, 'stroke'); c.shadowBlur = 0;
+    if (this.scopeOutline?.length) { c.strokeStyle = this.cluesVisible ? INK.scopeEasy : INK.scopeHard; c.lineWidth = (this.cluesVisible ? 1.8 : 1.6) * px; trace(c, this.scopeOutline, 'stroke'); }
   }
   // Dims everything around the county in play, so the choices stand out from the roads and rivers next door.
   paintVeil() {

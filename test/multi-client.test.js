@@ -46,10 +46,11 @@ async function fixture(t, respond) {
   return { client, packet, requests, events, timers, advance, snapshot, advanceRound };
 }
 
-test('多人共用伺服器時鐘；重用單一輪詢 timer 到期換題', async t => {
+test('多人共用伺服器時鐘；重用單一輪詢 timer，房主到期換題', async t => {
   const f = await fixture(t, ({ input, serverNow, packet, advanceRound }) => {
     if (input?.type === 'next') { assert.equal(serverNow(), packet.summary.nextAt); advanceRound(); }
   });
+  f.packet.summary.you = 0; f.client.apply(f.snapshot());
   assert.equal(f.client.state.question.nextAt, 511000);
   assert.equal(f.timers.size, 1);
   await f.advance(9999);
@@ -66,6 +67,32 @@ test('多人共用伺服器時鐘；重用單一輪詢 timer 到期換題', asyn
   assert.equal(f.client.summary.round, 'round-b');
 });
 
+test('換題由房主送出：其他人晚一點只同步一次，房主沒動才代為換題', async t => {
+  const f = await fixture(t, ({ input, advanceRound }) => { if (input?.type === 'next') advanceRound(); });
+  await f.advance(10000);
+  const polls = f.requests.length; assert.ok(f.requests.every(r => r.method === 'GET'), 'nothing is sent at the deadline itself');
+  f.advanceRound();
+  await f.advance(1200);
+  assert.deepEqual(f.requests.slice(polls).map(r => r.method), ['GET'], 'one look is enough when the host moved on');
+  assert.equal(f.client.summary.round, 'round-b');
+});
+
+test('房主沒有換題時，其他人同步後代為換題', async t => {
+  const f = await fixture(t, ({ input, advanceRound }) => { if (input?.type === 'next') advanceRound(); });
+  await f.advance(11200);
+  assert.deepEqual(f.requests.slice(-2).map(r => r.method), ['GET', 'POST']); assert.equal(f.requests.at(-1).input.type, 'next');
+  assert.equal(f.client.summary.round, 'round-b');
+});
+
+test('揭曉回應附上大家的筆跡時直接使用，不再另外請求；換題後不沿用', async t => {
+  const f = await fixture(t);
+  f.client.apply({ ...f.snapshot(), drawings: { round: 'round-a', list: [{ id: 'host', points: '[[1,2]]' }, { id: 'guest', points: '[]' }] } });
+  const drawn = await f.client.roundAsset('drawings');
+  assert.deepEqual(drawn.map(p => p.points), [[[1, 2]], []]); assert.equal(f.requests.length, 0);
+  f.advanceRound(); f.client.apply({ ...f.snapshot(), drawings: { round: 'round-a', list: [] } });
+  assert.equal(f.client.roundLoad, null, 'marks of an earlier question are ignored');
+});
+
 test('自動換題遇到競爭先同步；暫時失敗退避，不形成零延遲迴圈', async t => {
   let attempts = 0;
   const f = await fixture(t, ({ input, advanceRound }) => {
@@ -74,6 +101,7 @@ test('自動換題遇到競爭先同步；暫時失敗退避，不形成零延�
     advanceRound();
     return Response.json({ error: 'round_changed', message: '回合已更新' }, { status: 409 });
   });
+  f.packet.summary.you = 0; f.client.apply(f.snapshot());
   await f.advance(10000);
   assert.equal(attempts, 1); assert.equal(f.timers.size, 1);
   await f.advance(4499); assert.equal(attempts, 1);

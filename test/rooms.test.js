@@ -161,8 +161,10 @@ test('房間自動換題：共用期限、原子推進、舊局與身分限制',
     assert.equal(state.summary.nextAt, null); assert.equal(state.summary.deadline, answerDeadline);
     at += 1000;
     const lastAnswer = submit(state);
+    assert.equal(state.drawings, undefined, 'nobody sees a mark before the reveal'); assert.equal((await poll(players[1])).drawings, undefined);
     state = await request(lastAnswer, players[2]);
     const revealed = state.summary;
+    for (const packet of [state, await poll(players[0])]) { assert.equal(packet.drawings.round, revealed.round); assert.deepEqual(packet.drawings.list.map(a => JSON.parse(a.points)), Array(3).fill([[0, 0], [1, 0], [0, 1]])); }
     assert.equal(revealed.phase, 'reveal'); assert.equal(revealed.nextAt, at + 10000); assert.equal(revealed.deadline, revealed.nextAt);
     at += 3000;
     const repeated = await request(lastAnswer, players[2]), observed = await poll(players[0]);

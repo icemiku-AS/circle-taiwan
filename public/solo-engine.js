@@ -1,7 +1,15 @@
+import { packKey } from './outlines.js';
+
+// Set when the worker's own files did not load. They are cached for good (see download in solo-assets.js), so the next start
+// fetches them past the cache first.
+let broken = false;
 export class SoloEngine {
-  constructor(manifest, data, ids, landmarkRules, tapRules) {
-    this.init = { manifest, land: data.land, ids, ...(landmarkRules ? { landmarkRules: { ...landmarkRules } } : {}), ...(tapRules ? { tapRules: { ...tapRules } } : {}) };
-    this.pending = new Map(); this.sequence = 0;
+  // ahead: how many questions to have ready beyond the current one; without it, all of them download before the game starts.
+  constructor(manifest, data, ids, landmarkRules, tapRules, { ahead } = {}) {
+    // The worker needs the packs of these questions only, not the whole manifest.
+    const byId = new Map(data.regions.map(r => [r.id, r])), regionPacks = Object.fromEntries(ids.map(id => [id, byId.has(id) ? packKey(byId.get(id)) : undefined])), answerPacks = Object.fromEntries(Object.values(regionPacks).map(key => [key, manifest.answerPacks?.[key]]));
+    this.init = { manifest: { runtimeVersion: manifest.runtimeVersion, regionPacks, answerPacks, land: manifest.land }, coast: !tapRules && Object.values(regionPacks).some(key => key !== 'landmark'), ids, ...(ahead ? { ahead } : {}), ...(landmarkRules ? { landmarkRules: { ...landmarkRules } } : {}), ...(tapRules ? { tapRules: { ...tapRules } } : {}) };
+    this.runtimeFiles = manifest.runtimeFiles; this.pending = new Map(); this.sequence = 0;
   }
   request(action, payload) {
     return new Promise((resolve, reject) => {
@@ -13,17 +21,26 @@ export class SoloEngine {
     });
   }
   async ready() {
-    if (!this.worker) {
-      this.worker = new Worker(`/runtime/${this.init.manifest.runtimeVersion}/solo-worker.js`, { type: 'module' });
-      this.worker.onmessage = ({ data }) => {
-        const pending = this.pending.get(data.id); if (!pending) return;
-        clearTimeout(pending.timer); this.pending.delete(data.id); if (data.error) pending.reject(new Error(data.error)); else pending.resolve(data.value);
-      };
-      this.worker.onerror = event => { event.preventDefault(); this.close(new Error('計分失敗，圈選已保留，請重試', { cause: event.error || new Error(event.message || 'Worker error') })); };
-      this.worker.onmessageerror = event => this.close(new Error('計分失敗，請重試', { cause: event }));
-      this.initializing = this.request('init', this.init).catch(error => { this.close(error); throw error; });
+    if (!this.initializing) {
+      const starting = this.initializing = broken ? this.refresh().then(() => { if (this.initializing !== starting) throw new Error('已取消計分'); return this.start(); }) : this.start();
+      starting.catch(() => { if (this.initializing === starting) this.initializing = null; });
     }
     return this.initializing;
+  }
+  async refresh() {
+    const base = `/runtime/${this.init.manifest.runtimeVersion}/`;
+    await Promise.all((this.runtimeFiles || []).map(file => fetch(base + file, { cache: 'reload' }).catch(() => {}))); broken = false;
+  }
+  async start() {
+    let running = false;
+    const worker = this.worker = new Worker(`/runtime/${this.init.manifest.runtimeVersion}/solo-worker.js`, { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      const pending = this.pending.get(data.id); if (!pending) return;
+      clearTimeout(pending.timer); this.pending.delete(data.id); if (data.error) pending.reject(new Error(data.error)); else pending.resolve(data.value);
+    };
+    worker.onerror = event => { event.preventDefault(); if (!running) broken = true; this.close(new Error('計分失敗，圈選已保留，請重試', { cause: event.error || new Error(event.message || 'Worker error') })); };
+    worker.onmessageerror = event => this.close(new Error('計分失敗，請重試', { cause: event }));
+    try { const value = await this.request('init', this.init); running = true; return value; } catch (error) { if (this.worker === worker) this.close(error); throw error; }
   }
   async score(regionId, points, bounds) { await this.ready(); return this.request('score', { regionId, points, bounds }); }
   async prepare(regionId) { await this.ready(); return this.request('prepare', { regionId }); }

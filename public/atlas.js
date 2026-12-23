@@ -1,5 +1,6 @@
 // Home atlas: a quiet map sheet of the island and a strip of postcards that tours real places.
 // The postcards come from the same reviewed catalogue as the questions; a card that later turns up as a question is just luck.
+import { thinRing } from './outlines.js';
 import { SEAS, WAVE, letters, shoreRings, waveSpots } from './sea.js';
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KM = 1000, GRID = 50 * KM, HEIGHT = 1000, PAD = 28, CARDS = 10, DWELL = 6000;
@@ -10,12 +11,11 @@ export function shuffled(values, random = Math.random) {
   return list;
 }
 
-// Every island (outer rings only), thinned to a fixed budget so the sheet stays light.
-function landPath(land, project, budget = 2400) {
+// Every island (outer rings only), thinned to about a third of a pixel on the sheet.
+function landPath(land, project, metres = 200) {
   const rings = land.map(polygon => polygon[0]).filter(ring => ring?.length > 3);
-  const total = rings.reduce((sum, ring) => sum + ring.length, 0), step = Math.max(1, Math.ceil(total / budget));
   return rings.map(ring => {
-    const points = ring.length > step * 8 ? ring.filter((_, i) => i % step === 0) : ring;
+    const points = thinRing(ring, metres);
     return 'M' + points.map(p => project(p).map(n => n.toFixed(1)).join(' ')).join('L') + 'Z';
   }).join('');
 }
@@ -54,10 +54,10 @@ export class Atlas {
         <g class="atlas-scale" data-x="${(PAD + km(8)).toFixed(1)}" data-y="${(HEIGHT - PAD - km(16)).toFixed(1)}"><path class="atlas-scale-light" d="M0 0h${km(50).toFixed(1)}"/><path class="atlas-scale-dark" d="M0 0h${km(25).toFixed(1)}"/><text class="atlas-scale-zero" dy="1.7em" text-anchor="middle">0</text><text class="atlas-scale-km" dy="1.7em" x="${km(50).toFixed(1)}" text-anchor="middle">50 km</text></g>
       </svg>
     </div>
-    <section class="spotlight" aria-labelledby="spotlight-title" hidden>
+    <section class="spotlight is-waiting" aria-labelledby="spotlight-title">
       <div class="spotlight-head"><h2 id="spotlight-title">隨機帶你逛台灣</h2>
         <div class="spotlight-nav"><button type="button" data-spot="prev" aria-label="上一張字卡">‹</button><button type="button" data-spot="pause" aria-pressed="false" aria-label="暫停輪播">❚❚</button><button type="button" data-spot="next" aria-label="下一張字卡">›</button></div></div>
-      <div class="spotlight-track" tabindex="0" aria-label="景點字卡，可左右捲動"></div>
+      <div class="spotlight-track" tabindex="0" aria-label="景點字卡，可左右捲動">${postcard({ county: '', countyEn: '', town: '', name: '　', text: '　'.repeat(24) }, 0, 1)}</div>
       <div class="spotlight-progress" aria-hidden="true"><i></i></div>
     </section>`;
     this.svg = root.querySelector('.atlas-svg'); this.track = root.querySelector('.spotlight-track');
@@ -110,12 +110,13 @@ export class Atlas {
     this.svg.querySelector('.atlas-grid').innerHTML = `<path d="${lines.join('')}"/>`;
   }
   show(spots) {
+    // Until now an invisible card held the strip's place, so nothing below it moves when the real ones arrive.
+    const strip = this.root.querySelector('.spotlight'); strip.classList.remove('is-waiting');
     this.lights(spots);
-    this.spots = shuffled(spots).slice(0, CARDS); if (!this.spots.length) return;
+    this.spots = shuffled(spots).slice(0, CARDS); if (!this.spots.length) { strip.hidden = true; return; }
     this.track.innerHTML = this.spots.map((spot, i) => postcard(spot, i, this.spots.length)).join('');
     // Zero-length round-capped strokes draw dots that keep their pixel size at any zoom.
     this.svg.querySelector('.atlas-dots').innerHTML = this.spots.map(spot => { const [x, y] = this.project(spot.point); return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}h0"/>`; }).join('');
-    this.root.querySelector('.spotlight').hidden = false;
     this.go(Math.min(1, this.spots.length - 1), false, true); this.syncPause();
     this.timer = setInterval(() => { if (this.running()) this.go(this.index + 1); }, DWELL);
   }

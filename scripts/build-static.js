@@ -1,23 +1,27 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { join, resolve } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { loadCatalog } from '../server/catalog.js';
 import { loadBasemap } from '../server/basemap.js';
 import { CONTENT_SECURITY_POLICY } from '../server/static.js';
 import { terrainPixels } from '../public/basemap.js';
 import { tileLevels } from '../public/clue-tiles.js';
+import { packGeometry, packKey, packRing, thinRing } from '../public/outlines.js';
+import { LARGE_WATER, LONG_RIVER } from '../public/map.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
-export const staticAssets = m => [m.catalog, m.spotlight, ...Object.values(m.answerPacks), m.clues.terrainAsset, m.clues.overviewTerrain, ...m.clues.chunks,
+// How far a drawn line may stray from the exact one, in metres. Scoring always reads the exact shapes.
+const THIN = { land: 5, county: 10, town: 5, island: 30 };
+export const staticAssets = m => [m.catalog, m.villages, m.land, m.spotlight, ...Object.values(m.answerPacks), ...Object.values(m.outlines), m.clues.terrainAsset, m.clues.overviewTerrain, m.clues.island, ...m.clues.chunks,
   ...tileLevels(m.clues.tiles).flatMap(l => l.tiles)].filter(Boolean);
 export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multiplayerUrl = null } = {}) {
   out = resolve(out); mkdirSync(out, { recursive: true });
   if (multiplayerUrl && !/^https?:$/.test(new URL(multiplayerUrl).protocol)) throw new Error('多人入口必須使用 HTTP／HTTPS');
   const engineVersion = sha(Buffer.concat(['shared/scoring.js', 'shared/rules.js', 'node_modules/polygon-clipping/dist/polygon-clipping.umd.min.js', 'node_modules/polyclip-ts/dist/polyclip-ts.umd.min.js'].map(f => readFileSync(join(root, f)))));
-  const runtimeFiles = ['solo-worker.js', 'solo-assets.js', 'basemap.js', 'sha256.js', 'clue-tiles.js'];
+  const runtimeFiles = ['solo-worker.js', 'solo-assets.js', 'basemap.js', 'sha256.js', 'clue-tiles.js', 'outlines.js'];
   const runtimeVersion = sha(Buffer.concat(runtimeFiles.map(f => readFileSync(join(root, 'public', f))).concat(Buffer.from(engineVersion))));
   const sourceManifest = JSON.parse(readFileSync(join(root, 'data/manifest.json'), 'utf8'));
   const clueManifest = JSON.parse(readFileSync(join(root, 'data/basemap-manifest.json'), 'utf8'));
@@ -29,7 +33,7 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
   const landmarkBytes = readFileSync(join(root, 'data/landmarks.json'));
   const landmarkManifest = JSON.parse(readFileSync(join(root, 'data/landmarks-manifest.json')));
   if (sha(landmarkBytes) !== landmarkManifest.outputSha256) throw new Error('景點題庫雜湊不符');
-  const fingerprint = sha(Buffer.concat(['data/manifest.json', 'data/landmarks-manifest.json', 'data/basemap-manifest.json', 'data/spotlight.json', 'scripts/build-static.js', 'server/catalog.js'].map(f => readFileSync(join(root, f))).concat(landmarkBytes, displayBytes, Buffer.from(engineVersion + runtimeVersion))));
+  const fingerprint = sha(Buffer.concat(['data/manifest.json', 'data/landmarks-manifest.json', 'data/basemap-manifest.json', 'data/spotlight.json', 'scripts/build-static.js', 'server/catalog.js', 'public/map.js'].map(f => readFileSync(join(root, f))).concat(landmarkBytes, displayBytes, Buffer.from(engineVersion + runtimeVersion))));
   const currentFile = join(out, 'assets', 'current.json');
   let manifest = existsSync(currentFile) ? JSON.parse(readFileSync(currentFile, 'utf8')) : null;
   if (catalog || basemap || manifest?.fingerprint !== fingerprint) {
@@ -42,12 +46,15 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
     const pack = (name, value) => compressed(name, Buffer.from(JSON.stringify(value)));
     const publicData = catalog.publicData();
     publicData.regions = publicData.regions.map(r => ({ ...r, neutralNames: catalog.byId.get(r.id).neutralNames }));
-    const groups = new Map(), regionPacks = {};
+    // One answer pack per county and per town, so a game downloads the places it asks about and no others. The map draws from
+    // the outlines instead: every county in one pack, and one pack per county with all its towns.
+    const groups = new Map(), drawn = new Map();
     for (const meta of publicData.regions) {
-      const key = meta.level === 'landmark' ? 'landmark' : meta.level === 'village' ? `village-${meta.town}` : meta.level === 'town' ? `town-${meta.county}` : 'county';
+      const key = packKey(meta);
       if (!groups.has(key)) groups.set(key, []);
       const r = catalog.byId.get(meta.id);
-      groups.get(key).push(r.kind === 'landmark' ? { id: r.id, kind: 'landmark', point: r.point } : { id: r.id, geometry: r.geometry, neutral: r.neutral }); regionPacks[r.id] = key;
+      groups.get(key).push(r.kind === 'landmark' ? { id: r.id, kind: 'landmark', point: r.point } : { id: r.id, geometry: r.geometry, neutral: r.neutral });
+      if (['county', 'town'].includes(meta.level)) { const sheet = meta.level === 'county' ? 'county' : `town-${meta.county}`; if (!drawn.has(sheet)) drawn.set(sheet, []); drawn.get(sheet).push({ id: r.id, packed: packGeometry(r.geometry, THIN[meta.level]) }); }
     }
     // Home postcards: hand-written intros joined with the reviewed landmark name, county and point at build time.
     const spotlightSource = JSON.parse(readFileSync(join(root, 'data/spotlight.json'), 'utf8'));
@@ -58,15 +65,23 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
       return { name: r.name, county: countyNames.get(r.county), countyEn: spotlightSource.countyEn[r.county], town: item.town, text: item.text, point: r.point };
     });
     const answerPacks = Object.fromEntries([...groups].map(([key, values]) => [key, pack(`${key}.json.gz`, values)]));
+    const outlines = Object.fromEntries([...drawn].map(([key, values]) => [key, pack(`outline-${key}.json.gz`, values)]));
+    // Villages are a third of the catalogue and few games ask for them, so they download when a village game is chosen. The
+    // catalogue's coastline is for drawing; the exact one goes to the scoring engine.
+    const { land: exactLand, regions: listed, ...shared } = publicData;
+    const menu = { ...shared, packedLand: packGeometry(exactLand, THIN.land), regions: listed.filter(r => r.level !== 'village') };
     const vectorGroups = new Map();
     for (const f of basemap.features) {
       const detail = f.kind === 'water' ? Math.max(f.bounds[2] - f.bounds[0], f.bounds[3] - f.bounds[1]) >= 500 ? 0 : 1 : f.tier;
-      const key = detail === 0 ? 'overview' : `${detail}-${Math.floor((f.bounds[0] + f.bounds[2]) / 80000)}-${Math.floor((f.bounds[1] + f.bounds[3]) / 80000)}`;
+      const key = `${detail}-${Math.floor((f.bounds[0] + f.bounds[2]) / 80000)}-${Math.floor((f.bounds[1] + f.bounds[3]) / 80000)}`;
       if (!vectorGroups.has(key)) vectorGroups.set(key, { detail, bounds: [Infinity, Infinity, -Infinity, -Infinity], features: [] });
       const group = vectorGroups.get(key); group.features.push(f);
       for (let i = 0; i < 4; i++) group.bounds[i] = i < 2 ? Math.min(group.bounds[i], f.bounds[i]) : Math.max(group.bounds[i], f.bounds[i]);
     }
     const chunks = [...vectorGroups].map(([key, group]) => ({ ...pack(`clues-${key}.json.gz`, group.features), detail: group.detail, bounds: group.bounds }));
+    // The whole-island view draws only long rivers and large water (see map.js), so it gets just those, thinned to a fraction of a pixel.
+    const span = f => Math.hypot(f.bounds[2] - f.bounds[0], f.bounds[3] - f.bounds[1]), far = basemap.features.filter(f => f.kind === 'water' ? span(f) >= LARGE_WATER : f.kind === 'river' && f.tier === 0 && span(f) >= LONG_RIVER);
+    const island = { ...pack('clues-island.json.gz', far.map(({ paths, ...f }) => ({ ...f, packed: paths.map(path => packRing(thinRing(path, THIN.island))) }))), detail: 0, bounds: publicData.bounds };
     // The original gzip is copied byte-for-byte; no resampling or geometry simplification.
     const terrainDigest = sha(basemap.terrain); writeFileSync(join(blobs, terrainDigest + '.bin'), basemap.terrain);
     let overviewTerrain;
@@ -97,13 +112,19 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
       const { file, ...meta } = tile; return { ...meta, name: file, url: `/assets/blobs/${tile.sha256}.bin` };
     }) });
     const tiles = display && { ...display, levels: display.levels.map(displayLevel), ...(display.terrain ? { terrain: { ...display.terrain, levels: display.terrain.levels.map(displayLevel) } } : {}) };
-    manifest = { schema: 1, fingerprint, engineVersion, runtimeVersion, rulesVersion: publicData.rulesVersion, dataVersion: publicData.manifest.version,
-      catalog: pack('catalog.json.gz', publicData), spotlight: pack('spotlight.json.gz', spotlight), answerPacks, regionPacks,
-      clues: { ...basemap.manifest, overviewTerrain, terrainAsset: { name: 'terrain.bin.gz', url: `/assets/blobs/${terrainDigest}.bin`, sha256: terrainDigest, bytes: basemap.terrain.length, decodedBytes: basemap.manifest.terrain ? basemap.manifest.terrain.width * basemap.manifest.terrain.height * 2 : 0 }, chunks, ...(tiles ? { tiles } : {}) } };
+    manifest = { schema: 1, fingerprint, engineVersion, runtimeVersion, runtimeFiles: [...runtimeFiles, 'shared/rules.js', 'shared/scoring.js', 'vendor/polygon-clipping.umd.min.js', 'vendor/polyclip-ts.umd.min.js'], rulesVersion: publicData.rulesVersion, dataVersion: publicData.manifest.version,
+      catalog: pack('catalog.json.gz', menu), villages: pack('villages.json.gz', listed.filter(r => r.level === 'village')), land: pack('land.json.gz', exactLand), outlines, spotlight: pack('spotlight.json.gz', spotlight), answerPacks,
+      clues: { ...basemap.manifest, overviewTerrain, terrainAsset: { name: 'terrain.bin.gz', url: `/assets/blobs/${terrainDigest}.bin`, sha256: terrainDigest, bytes: basemap.terrain.length, decodedBytes: basemap.manifest.terrain ? basemap.manifest.terrain.width * basemap.manifest.terrain.height * 2 : 0 }, island, chunks, ...(tiles ? { tiles } : {}) } };
     writeFileSync(join(target, 'manifest.json'), JSON.stringify(manifest));
     writeFileSync(currentFile, JSON.stringify(manifest));
   }
   for (const file of readdirSync(join(root, 'public'))) if (/\.(js|html|css|svg|ico|png)$/.test(file)) copyFileSync(join(root, 'public', file), join(out, file));
+  // The page names everything it is about to need, so the browser fetches the modules, the map index and the catalogue side by
+  // side instead of finding them one after another.
+  const modules = [], follow = file => { if (modules.includes(file)) return; modules.push(file); for (const [, next] of readFileSync(join(root, file), 'utf8').matchAll(/^import [^'\n]*'(\.[^']+)';/gm)) follow(posix.join(posix.dirname(file), next)); };
+  follow('public/app.js');
+  const hints = [...modules.map(file => `<link rel="modulepreload" href="/${file.replace('public/', '')}">`), ...['/assets/current.json', manifest.catalog.url, manifest.spotlight.url].map(url => `<link rel="preload" href="${url}" as="fetch" crossorigin>`)];
+  writeFileSync(join(out, 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').replace('</head>', `  ${hints.join('\n  ')}\n</head>`));
   writeFileSync(join(out, '404.html'), '<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>找不到頁面｜圈出台灣</title><link rel="stylesheet" href="/style.css"><main class="page-shell"><h1>找不到頁面</h1><a href="/">返回首頁</a></main></html>');
   mkdirSync(join(out, 'shared'), { recursive: true });
   for (const file of ['rules.js', 'scoring.js']) copyFileSync(join(root, 'shared', file), join(out, 'shared', file));
@@ -127,8 +148,10 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
 <p>瀏覽統計：正式站使用 <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a> 了解瀏覽量、載入速度與操作反應。暱稱、房號、圈選內容與成績不在統計範圍。</p>
 </main></body></html>`);
   writeFileSync(join(out, 'environment.json'), JSON.stringify({ multiplayer: multiplayerUrl ? 'available' : 'coming', url: multiplayerUrl }));
+  // Cloudflare allows one * per rule and ignores a rule with two. Files under these two paths carry their hash in the name, so
+  // browsers may keep them for good; everything else is checked on every visit.
   const revalidate = ['/', '/environment.json', '/release.json', '/assets/current.json', '/shared/rules.js', '/shared/scoring.js', ...readdirSync(join(root, 'public')).filter(f => /\.(js|html|css|svg|ico|png)$/.test(f)).map(f => '/' + f)];
-  writeFileSync(join(out, '_headers'), '/assets/*/*\n  Cache-Control: public, max-age=31536000, immutable\n/runtime/*/*\n  Cache-Control: public, max-age=31536000, immutable\n' + revalidate.map(path => `${path}\n  Cache-Control: no-cache\n`).join('') + '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: ' + CONTENT_SECURITY_POLICY + '\n');
+  writeFileSync(join(out, '_headers'), '/assets/blobs/*\n  Cache-Control: public, max-age=31536000, immutable\n/runtime/*\n  Cache-Control: public, max-age=31536000, immutable\n' + revalidate.map(path => `${path}\n  Cache-Control: no-cache\n`).join('') + '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Content-Security-Policy: ' + CONTENT_SECURITY_POLICY + '\n');
   return manifest;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

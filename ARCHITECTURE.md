@@ -17,6 +17,7 @@ flowchart LR
 | `public/daily.js` | 今日五題：以台灣日期當種子抽題、依星期決定題型；圈與點各抽一組不重複的五題；每天第一次完成的成績存在瀏覽器（`circle-daily`、`circle-daily-tap`），連續天數兩邊合計，不經伺服器 |
 | `public/touch.js` | 手機作答：辨識 LINE 內建瀏覽器、外開瀏覽器的網址參數、「徒手／點點」預設與震動長度 |
 | `public/tutorial.js` | 新手教學：三張卡的文字與插圖（依手機／滑鼠、景點／行政區、主題色切換）；看過的紀錄存在瀏覽器（`circle-tutorial`） |
+| `public/outlines.js` | 畫面用的精簡線條：建置時依容許誤差減點、以整公尺差分編碼，瀏覽器還原。計分不使用 |
 | `public/storage.js` | 取得瀏覽器儲存空間；使用者封鎖網站資料時回傳 null，遊戲照常進行、只是不記錄 |
 | `public/sound.js` | 音效：用 Web Audio 即時合成蓋章、倒數與結算音，不載入音檔；音效與震動開關存在瀏覽器（`circle-sound`） |
 | `public/multi-client.js` | 多人預載、交卷、重連與揭曉 |
@@ -25,7 +26,9 @@ flowchart LR
 | `scripts/build-static.js`、`build-cloudflare.js` | 靜態圖資分包與 Worker 打包 |
 | `scripts/prepare-landmarks.js`、`data/landmarks*.json` | 觀光署來源快照、Wikidata／OSM 補充點、題包與審過的全部題庫、自動縣市精選、離線投影與版本追溯 |
 
-單人與多人都在瀏覽器計分。多人作答期間不做背景輪詢，全員交件後揭曉；揭曉 10 秒後自動換題，房主也可提前換題。D1 保留房間狀態、成績與當題筆跡。
+單人與多人都在瀏覽器計分。多人作答期間不做背景輪詢，全員交件後揭曉；揭曉 10 秒後由房主的瀏覽器換題，房主也可提前換題；其他人約 1 秒後同步，房主沒有換題時才代為送出。揭曉回應附上當題筆跡，超過 24 KB 才改用 `/api/round`。D1 保留房間狀態、成績與當題筆跡。
+
+靜態圖資分兩份：計分 Worker 下載精確的 `answerPacks`（縣市與鄉鎮各一包，單人只先準備後五題）與 `land`；地圖下載精簡的 `outlines`、題目清單裡的海岸線，以及全島視角專用的 `clues.island`。村里名單 `villages` 在選了村里或進入多人房時才下載。`_headers` 每條規則只能有一個 `*`，兩個會被 Cloudflare 忽略。
 
 景點中繼資料使用 `level: 'landmark'`、`packs`（熱門、畢旅與主題題包）、`countyPick`（縣市精選 20 題），答案以單一靜態壓縮包 `{ id, kind: 'landmark', point }` 提供。全島可選任一題包或全部；指定縣市只開放縣市精選或全部，舊設定的 `classic` 視為熱門。點資料不進入行政區多邊形處理；共用 Worker 依題型選擇 scorer，解包後只保留當局題目。
 

@@ -7,7 +7,7 @@ const fail = (message, status = 400, code = 'invalid') => Object.assign(new Erro
 const ident = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 const key = () => crypto.randomUUID();
 const UPDATED = '遊戲已更新，請重新整理後再開房或加入新房';
-const ROOM_LIMIT = 64;
+const ROOM_LIMIT = 64, DRAWINGS_LIMIT = 24 * 1024;
 function nickname(value) {
   if (typeof value !== 'string' || !value.trim() || [...value.trim()].length > 16 || /[\u0000-\u001f\u007f]/u.test(value)) throw fail('暱稱需為 1～16 個可顯示字元');
   return value.trim();
@@ -55,7 +55,7 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
     const [rs, ps, answers] = await env.DB.batch([
       stmt(env, 'SELECT * FROM rooms WHERE code = ?', code),
       stmt(env, 'SELECT p.*, a.status AS answer_status FROM room_players p JOIN rooms r ON r.id=p.room_id LEFT JOIN room_answers a ON a.room_id=r.id AND a.game_id=r.game_id AND a.round_id=r.round_id AND a.player_id=p.id WHERE r.code=? ORDER BY p.seat', code),
-      ...(includeDetails ? [stmt(env,"SELECT a.round_id,a.round_index,a.player_id,a.status,a.score,a.elapsed FROM room_answers a JOIN rooms r ON a.room_id=r.id AND a.game_id=r.game_id WHERE r.code=? AND r.metadata_version<>? AND (a.round_index<r.round_index OR r.phase IN ('reveal','results')) ORDER BY a.round_index",code,Number.isFinite(Number(version))?Number(version):-1)] : [])
+      ...(includeDetails ? [stmt(env,"SELECT a.round_id,a.round_index,a.player_id,a.status,a.score,a.elapsed,CASE WHEN r.phase='reveal' AND a.round_id=r.round_id THEN a.points END AS points FROM room_answers a JOIN rooms r ON a.room_id=r.id AND a.game_id=r.game_id WHERE r.code=? AND r.metadata_version<>? AND (a.round_index<r.round_index OR r.phase IN ('reveal','results')) ORDER BY a.round_index",code,Number.isFinite(Number(version))?Number(version):-1)] : [])
     ]);
     const r = rs.results[0], players = ps.results;
     checkRoom(r);
@@ -81,6 +81,12 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       response.details = { code:r.code,settings,questions,versions:expected,players:roster,rounds,
         roundStandings:current?standings(roster,[current],settings.seconds,'multi',RULES_VERSION,ranking):null,
         cumulativeStandings:rounds.length?standings(roster,rounds,settings.seconds,'multi',RULES_VERSION,ranking):null };
+      // The reveal brings everyone's marks along, which saves each player a request per question; long strokes still go
+      // through /api/round. points is stored JSON text, sent on as it is for the browser to parse.
+      if (r.phase === 'reveal' && me.in_game) {
+        const marks = rows.filter(a=>a.round_id===r.round_id);
+        if (marks.reduce((n,a)=>n+(a.points?.length||0),0) <= DRAWINGS_LIMIT) response.drawings = { round:r.round_id, list:marks.map(a=>({id:a.player_id,points:a.points||'[]'})) };
+      }
     }
     return { response, room:r, player:me, players };
   }

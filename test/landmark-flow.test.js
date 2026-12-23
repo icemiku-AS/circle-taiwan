@@ -8,14 +8,16 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import clipping from 'polygon-clipping';
-import { area, createScoring, locatePointInGeometry, landmarkRulesForSettings } from '../shared/scoring.js';
+import { area, createScoring, locatePointInGeometry, landmarkRulesForSettings, tapRulesForSettings } from '../shared/scoring.js';
 import { questionPool, LANDMARK_PACKS, POOLS, COUNTY_POOLS, SURVIVAL } from '../shared/rules.js';
 import { loadCatalog } from '../server/catalog.js';
 import { CONTENT_SECURITY_POLICY } from '../server/static.js';
 import { buildFreeLocal, buildFreeRelease } from '../scripts/build-cloudflare.js';
 import { createSoloRecord, selectQuestions, SoloGame } from '../public/solo-game.js';
-import { SoloAssets } from '../public/solo-assets.js';
+import { SoloAssets, download } from '../public/solo-assets.js';
 import { SoloEngine } from '../public/solo-engine.js';
+import { packKey, unpackGeometry } from '../public/outlines.js';
+import { dailyPlan, shiftDate } from '../public/daily.js';
 import { comparisonBounds, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, challengeScope, roundScoreText, scoreText } from '../public/share.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url));
@@ -95,6 +97,23 @@ test('Worker 初始化：縣市規則固定，重啟後不退回全島尺度', a
   assert.equal(sent.length, 2);
   assert.equal(sent[0].landmarkRules.maxAreaM2, areaM2);
   assert.deepEqual(sent[1].landmarkRules, sent[0].landmarkRules);
+});
+
+test('換版瞬間拿到的 404 不會被快取卡住：檔案與計分程式都會繞過快取再抓一次', async t => {
+  const previous = { Worker: globalThis.Worker, fetch: globalThis.fetch }, asked = []; let missing = true, dead = true;
+  t.after(() => { Object.assign(globalThis, previous); if (!previous.Worker) delete globalThis.Worker; });
+  globalThis.fetch = async (url, options = {}) => { asked.push([url, options.cache]); if (options.cache === 'reload') missing = dead = false; return new Response(missing ? null : 'ok', { status: missing ? 404 : 200 }); };
+  assert.equal(await (await download('/assets/blobs/a.bin')).text(), 'ok'); assert.deepEqual(asked, [['/assets/blobs/a.bin', undefined], ['/assets/blobs/a.bin', 'reload']]);
+  globalThis.Worker = class {
+    constructor() { if (dead) queueMicrotask(() => this.onerror({ preventDefault() {}, message: 'not found' })); }
+    postMessage(message) { if (!dead) queueMicrotask(() => this.onmessage({ data: { id: message.id, value: true } })); }
+    terminate() {}
+  };
+  dead = true; asked.length = 0; const start = () => new SoloEngine({ runtimeVersion: 'v', runtimeFiles: ['solo-worker.js', 'shared/rules.js'] }, data, ['lm-test'], landmarkRulesForSettings({}));
+  await assert.rejects(start().ready(), /計分失敗/); assert.equal(asked.length, 0);
+  const again = start(); t.after(() => again.close()); assert.equal(await again.ready(), true);
+  assert.deepEqual(asked, [['/runtime/v/solo-worker.js', 'reload'], ['/runtime/v/shared/rules.js', 'reload']]);
+  const third = start(); t.after(() => third.close()); await third.ready(); assert.equal(asked.length, 2, 'only after a failure');
 });
 
 test('全量抽題：保留來源紀錄但同局不重複同縣同名景點', () => {
@@ -198,17 +217,61 @@ test('縣市線索：只讀靜態縣市包、共用快取，下載失敗仍可�
   assert.deepEqual(a, geometry); assert.equal(a, b); assert.equal(requests, 2);
 });
 
+// The page downloads thinned lines and a shorter catalogue. Nothing a player is scored on, or asked, may change with that.
+async function checkLighterDownloads(client, manifest, unpack) {
+  assert.deepEqual(await unpack(manifest.land), data.land, 'the scoring coastline is the exact one');
+  const { packedLand, ...menu } = await unpack(manifest.catalog), full = [...menu.regions, ...await unpack(manifest.villages)];
+  assert.ok(!menu.land && !menu.regions.some(r => r.level === 'village'));
+  assert.deepEqual(full.map(r => r.id).sort(), data.regions.map(r => r.id).sort());
+  for (let day = 0; day < 40; day++) { const date = shiftDate('2026-12-24', day); for (const play of ['circle', 'tap']) assert.deepEqual(dailyPlan(menu, date, play).questions, dailyPlan(data, date, play).questions, date); }
+  const exact = catalog.byId, far = (shape, thin, metres) => shape.flat().filter(ring => ring.length > 400).every(ring => ring.filter((_, i) => i % 97 === 0).every(p => { const near = locatePointInGeometry(p, thin); return near.relation !== 'outside' || near.outsideDistanceM <= metres + 1; }));
+  assert.ok(far(data.land, unpackGeometry(packedLand), 5));
+  const counties = await unpack(manifest.outlines.county); assert.equal(counties.length, 19);
+  for (const r of counties) assert.ok(far(exact.get(r.id).geometry, unpackGeometry(r.packed), 10), r.id);
+  const towns = await unpack(manifest.outlines['town-10004']); assert.equal(towns.length, 13);
+  assert.ok(manifest.catalog.bytes + manifest.outlines.county.bytes + manifest.clues.island.bytes < 400 * 1024, 'the first question stays light');
+
+  // The built scoring worker, run here against the built files, agrees with the exact shapes; long games fetch ahead only so far.
+  const fetched = [], previous = { fetch: globalThis.fetch, self: globalThis.self };
+  globalThis.fetch = async url => { fetched.push(url); return new Response(await readFile(join(client, url))); };
+  const waiting = new Map(); globalThis.self = globalThis; globalThis.polygonClipping = clipping; globalThis.polyclip = await import('polyclip-ts'); globalThis.postMessage = message => waiting.get(message.id)(message);
+  try {
+    await import(pathToFileURL(join(client, 'runtime', manifest.runtimeVersion, 'solo-worker.js')).href);
+    let id = 0; const ask = message => new Promise(resolve => { waiting.set(++id, resolve); globalThis.onmessage({ data: { id, ...message } }); });
+    const ids = data.regions.filter(r => r.level === 'town').slice(0, 12).map(r => r.id), start = (list, options, tap) => { const engine = new SoloEngine(manifest, data, list, undefined, tap, options); return engine.init; };
+    assert.equal((await ask({ action: 'init', ...start(ids, { ahead: 5 }) })).value, true);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    for (const file of manifest.runtimeFiles) await readFile(join(client, 'runtime', manifest.runtimeVersion, file));
+    const loaded = new Set(); const imports = async file => { if (loaded.has(file)) return; loaded.add(file); for (const [, next] of (await readFile(join(client, 'runtime', manifest.runtimeVersion, file), 'utf8')).matchAll(/^import [^'\n]*'(\.[^']+)';/gm)) await imports(join(file, '..', next).replaceAll('\\', '/')); };
+    await imports('solo-worker.js'); assert.deepEqual([...loaded].sort(), [...manifest.runtimeFiles].sort(), 'every file the worker needs can be refreshed');
+    assert.equal(new Set(fetched).size, 7, 'the coastline, this question and five ahead');
+    const { prepareScorer } = createScoring(clipping);
+    for (const region of [ids[0], ids[11]]) {
+      const [x0, y0, x1, y1] = exact.get(region).bounds, points = [[x0, y0], [x1, y0], [x1, (y0 + y1) / 2], [x0, y1]];
+      const { value } = await ask({ action: 'score', regionId: region, points, bounds: data.playBounds }), expected = prepareScorer(exact.get(region).geometry, data.land, exact.get(region).neutral)(points);
+      assert.equal(value.result.score, expected.score); assert.deepEqual(value.target, exact.get(region).geometry);
+    }
+    const county = data.regions.find(r => r.name === '嘉義縣'), rules = tapRulesForSettings({ play: 'tap', challenge: 'county' }, data.regions, data.bounds), before = fetched.length;
+    await ask({ action: 'init', ...start([county.id], {}, rules) });
+    assert.deepEqual(fetched.slice(before), [manifest.answerPacks[packKey(county)].url], 'a tap game downloads the one county it asks about');
+    assert.match((await ask({ action: 'score', regionId: 'nowhere', points: [[0, 0]], bounds: null })).error, /尚未就緒/);
+  } finally { Object.assign(globalThis, previous); for (const name of ['onmessage', 'postMessage', 'polygonClipping', 'polyclip']) delete globalThis[name]; }
+  const page = await readFile(join(client, 'index.html'), 'utf8'), app = await readFile(join(client, 'app.js'), 'utf8');
+  for (const [, file] of app.matchAll(/^import [^'\n]*'\.\/([^']+)';/gm)) assert.ok(page.includes(`<link rel="modulepreload" href="/${file}">`), file);
+  for (const url of ['/assets/current.json', manifest.catalog.url]) assert.ok(page.includes(`<link rel="preload" href="${url}" as="fetch" crossorigin>`));
+}
+
 test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規則', { timeout: 60000 }, async t => {
   const out = await mkdtemp(join(tmpdir(), 'circle-landmark-build-'));
   t.after(() => rm(out, { recursive: true, force: true }));
   // buildFreeLocal asserts the exact API dependency allowlist.
   const built = await buildFreeLocal(out), manifest = JSON.parse(await readFile(join(built.client, 'assets/current.json')));
   const unpack = async asset => JSON.parse(gunzipSync(await readFile(join(built.client, asset.url))));
-  const points = await unpack(manifest.answerPacks.landmark), counties = await unpack(manifest.answerPacks.county);
+  const points = await unpack(manifest.answerPacks.landmark), counties = (await Promise.all(data.regions.filter(r => r.level === 'county').map(r => unpack(manifest.answerPacks[packKey(r)])))).flat();
   assert.equal(points.length, 1683);
   for (const r of points) {
     assert.deepEqual(Object.keys(r).sort(), ['id', 'kind', 'point']);
-    assert.equal(r.kind, 'landmark'); assert.equal(manifest.regionPacks[r.id], 'landmark');
+    assert.equal(r.kind, 'landmark'); assert.equal(packKey(catalog.byId.get(r.id)), 'landmark');
     assert.deepEqual(r.point, catalog.byId.get(r.id).point);
   }
   assert.equal(counties.length, 19); assert.ok(counties.every(r => r.geometry && !r.point));
@@ -221,6 +284,7 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
     assert.equal(spot.name, r.name); assert.deepEqual(spot.point, r.point); assert.ok(spot.town && spot.text.length <= 40);
   }
   assert.ok(manifest.dataVersion.endsWith(catalog.manifest.landmarkVersion));
+  await checkLighterDownloads(built.client, manifest, unpack);
   const worker = await readFile(join(out, 'server.js'), 'utf8');
   assert.doesNotMatch(worker, /prepareLandmarkScorer|polygon-clipping|polyclip-ts|landmarkScoreForArea|AttractionID|lm-taipei-101/);
   const index = await readFile(join(built.client, 'index.html'), 'utf8');
@@ -239,6 +303,10 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   const release = await buildFreeRelease(join(out, 'release'));
   const releaseClient = join(release.directory, 'client');
   // Cloudflare injects its analytics script; only that one file may run besides our own.
+  // Cloudflare silently ignores a rule with two wildcards, which left every map file uncached until v2.3.2.
+  const rules = (await readFile(join(releaseClient, '_headers'), 'utf8')).split('\n').filter(line => line.startsWith('/'));
+  assert.ok(rules.every(rule => rule.split('*').length <= 2), 'one wildcard per rule'); assert.ok(rules.length <= 100);
+  for (const path of ['/assets/blobs/*', '/runtime/*']) assert.ok(rules.includes(path));
   const policy = (await readFile(join(releaseClient, '_headers'), 'utf8')).match(/\/\*\n(?:  .+\n)*?  Content-Security-Policy: (.+)\n/)[1];
   assert.equal(policy, CONTENT_SECURITY_POLICY);
   const directives = Object.fromEntries(policy.split('; ').map(d => { const [name, ...sources] = d.split(' '); return [name, sources]; }));

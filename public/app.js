@@ -166,7 +166,7 @@ function show(id) {
   if (id === 'home' || id === 'results') {
     vectorController?.abort(); vectorRequest++; vectorView = vectorViewport = null; clearTimeout(vectorTimer);
     localAssets?.clearTiles();
-    if (map?.clues?.raster) { map.clues.raster = null; map.clues.bounds = null; map.clues.viewKey = null; }
+    if (map?.clues?.raster || map?.clues?.relief) { map.clues.raster = map.clues.relief = null; map.clues.bounds = null; map.clues.viewKey = null; }
   }
   if (document.body.dataset.screen === 'results' && id !== 'results') {
     for (const canvas of $('#results').querySelectorAll('canvas')) canvas.width = canvas.height = 0;
@@ -177,6 +177,11 @@ function show(id) {
   for (const section of document.querySelectorAll('main > section')) section.hidden = section.id !== id;
 }
 function options(values, selected, label = v => v) { return values.map(v => `<option value="${esc(v)}" ${String(v) === String(selected) ? 'selected' : ''}>${esc(label(v))}</option>`).join(''); }
+// The village list downloads only when a village game is chosen, restored or possible in a room.
+let villages = null;
+function needVillages() {
+  return villages ||= localAssets.villages().then(list => { defaultData.regions.push(...list); }).catch(error => { villages = null; throw error; });
+}
 function available(s) { return questionPool(s, data.regions); }
 function fixSelection(s, whichMode = mode) {
   s = { ...s };
@@ -267,7 +272,7 @@ function renderHome() {
   show('home');
   if (!atlas && defaultData) {
     atlas = new Atlas($('#home-map'), defaultData, { reducedMotion });
-    localAssets.spotlight().then(spots => atlas.show(spots)).catch(error => console.warn('Postcards unavailable', error));
+    localAssets.spotlight().then(spots => atlas.show(spots)).catch(error => { atlas.show([]); console.warn('Postcards unavailable', error); });
   }
   settings = fixSelection(settings);
   const actualCount = Math.min(settings.count, available(settings).length);
@@ -320,12 +325,15 @@ async function fetchView(bounds, detail, progress = () => {}, mpp = 1 / map.view
     if (viewKey) {
       const raster = await ready('地形', localAssets.tileView(bounds, mpp, density, signal));
       if (!current()) return;
-      if (clues.raster?.key !== raster.key) { clues.raster = raster; clues.features = []; clues.generation++; map.render(); }
+      if (clues.raster?.key !== raster.key) { clues.raster = raster; clues.relief = null; clues.features = []; clues.generation++; map.render(); }
       clues.bounds = bounds; clues.detail = detail; clues.viewKey = viewKey; progress('道路與河川', true); $('#clue-status').textContent = ''; return;
     }
+    // Without image tiles (an old browser) the full relief is one large download instead.
+    if (!detail && clues.relief) { clues.relief = null; clues.generation++; }
+    const relief = detail ? localAssets.reliefView(bounds, signal).then(view => { if (!view) return localAssets.clues(detail); if (current() && clues.relief?.key !== view.key) { clues.relief = view; clues.generation++; map.render(); } }) : null;
     const [features] = await Promise.all([
       ready('道路與河川', localAssets.features(bounds, detail, signal, update)),
-      ready('地形', localAssets.clues(detail))
+      ready('地形', relief)
     ]);
     if (!current()) return;
     update(features); clues.bounds = bounds; clues.detail = detail; clues.viewKey = null; $('#clue-status').textContent = '';
@@ -518,7 +526,8 @@ function connect(hello) {
   clearTimeout(reconnectTimer); if (socket) { socket.intentional = true; socket.close(); }
   $('#connection').textContent = '連線中…';
   const ws = socket = new MultiplayerHTTP({ releaseId, manifest: staticManifest, data: defaultData, capture: () => map.points });
-  ws.onopen = () => { roomLoadKey = null; roomLoadReady = false; ws.send(JSON.stringify({ ...hello, transportVersion: 1 })); };
+  // A room can be set to villages at any time, so its players have the list from the start.
+  ws.onopen = async () => { roomLoadKey = null; roomLoadReady = false; try { await needVillages(); } catch (error) { if (ws !== socket || ws.intentional) return; leaveHome(); message(error.message); return; } if (ws !== socket || ws.intentional) return; ws.send(JSON.stringify({ ...hello, transportVersion: 1 })); };
   ws.onmessage = event => {
     if (ws !== socket || ws.intentional) return;
     const value = JSON.parse(event.data);
@@ -1022,12 +1031,21 @@ function renderResults() {
   for (const el of $('#results').querySelectorAll('[data-text-color]')) el.style.color = tone(el.dataset.textColor);
 }
 // The right half of the results postcard: a postmark over the score stamp, and the sender and recipient lines.
+let thumbRun = 0;
 function drawResultThumbs() {
   if (!countyLines) localAssets.countyBoundaries().then(lines => { countyLines = lines; if (state?.phase === 'results' && state.mode === 'single') drawResultThumbs(); }, () => {});
+  const ready = `${INK.theme}:${Boolean(countyLines)}`, run = ++thumbRun, waiting = [];
   for (const canvas of $('#results').querySelectorAll('[data-comparison]')) {
     const review = reviewAsset(state.history[Number(canvas.dataset.comparison)].id);
-    const ready = `${INK.theme}:${Boolean(countyLines)}`; if (review && canvas.dataset.ready !== ready && drawComparison(canvas, review)) canvas.dataset.ready = ready;
+    if (review && canvas.dataset.ready !== ready) waiting.push([canvas, review]);
   }
+  // A few at a time between frames, so the page scrolls and answers presses while a long game's maps fill in.
+  const step = () => {
+    if (run !== thumbRun || document.body.dataset.screen !== 'results') return;
+    for (const start = performance.now(); waiting.length && performance.now() - start < 10;) { const [canvas, review] = waiting.shift(); if (drawComparison(canvas, review)) canvas.dataset.ready = ready; }
+    if (waiting.length) setTimeout(step, 0);
+  };
+  if (waiting.length) requestAnimationFrame(() => setTimeout(step, 0));
 }
 function postcardSide() {
   const me = state.players.find(p => p.id === state.you);
@@ -1170,6 +1188,7 @@ document.addEventListener('click', async e => {
     } else if (action === 'choose-setting') {
       const form = button.closest('form'), key = button.dataset.settingKey, whichMode = state?.mode || mode;
       const next = { ...formSettings(form, form.id === 'setup' ? settings : state.settings), [key]: key === 'count' ? Number(button.dataset.value) : button.dataset.value };
+      if (next.challenge === 'village') { await needVillages(); if (!form.isConnected) return; }
       // A new challenge type starts from its own suggested time; the host can still change it afterwards.
       if (['challenge', 'play'].includes(key) && whichMode === 'multi') next.seconds = (isTap(next) ? TAP_SECONDS : CHALLENGE_SECONDS)[next.challenge] || next.seconds;
       const s = fixSelection(next, whichMode);
@@ -1253,7 +1272,7 @@ async function runLocal(plan = null) {
     // Survival games remember only the questions actually played, when the game ends.
     if (s.count !== SURVIVAL) rememberQuestions(s.challenge, selected.questions);
     const engine = bootstrapEngine = new SoloEngine(staticManifest, data, selected.questions,
-      s.challenge === 'landmark' ? landmarkRulesForSettings(s, data.regions.find(r => r.id === s.county)?.areaM2) : undefined, tapRulesForSettings(s, data.regions, data.bounds));
+      s.challenge === 'landmark' ? landmarkRulesForSettings(s, data.regions.find(r => r.id === s.county)?.areaM2) : undefined, tapRulesForSettings(s, data.regions, data.bounds), { ahead: 5 });
     await Promise.all([
       engine.ready().then(() => progress('計分引擎', true)),
       prepareClues(s, current, progress).catch(error => { clueFailure = ['地形', '道路與河川'].includes(error.clueStage); throw error; })
@@ -1339,6 +1358,7 @@ try {
     if (state?.free) { socket.draft(points); return; }
     if (immediate) flushDraft(false, true); else if (!draftTimer) draftTimer = setTimeout(() => flushDraft(), 160);
   } });
+  if (settings.challenge === 'village') await needVillages().catch(() => { settings.challenge = 'county'; });
   for (const button of $('#mode-tabs').querySelectorAll('button')) button.disabled = false;
   $('#connection').textContent = ''; renderHome(); setInterval(updateClock, 100);
   let stored; try { stored = sessionStorage.getItem('circle-session'); } catch {}
