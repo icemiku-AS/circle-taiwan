@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { compressedBytes, SoloAssets } from '../public/solo-assets.js';
-import { GameMap } from '../public/map.js';
+import { GameMap, lineFade } from '../public/map.js';
+import { drawClueTiles } from '../public/clue-tiles.js';
 import { INK } from '../public/theme.js';
 
 const rectangle = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
@@ -128,4 +129,24 @@ test('範圍背景：保留洞邊界、重用背景，切換難度樣式／縣�
   assert.deepEqual(context.strokes.at(-1), [['M', 10, 0]]);
   map.data = { ...map.data, land: countyB }; map.paintBase();
   assert.equal(context.fills, count + 3, 'A new dataset invalidates the background');
+});
+
+test('底圖分遠近：全島只留長河與大水域，拉近才有公路與小溪，線條逐步變清楚', t => {
+  const drawn = []; globalThis.Path2D = class { moveTo(x) { drawn.push(x); } lineTo() {} closePath() {} }; t.after(() => { delete globalThis.Path2D; });
+  const feature = (id, kind, tier, length) => ({ kind, tier, bounds: [id, 0, id + length, 0], paths: [[[id, 0], [id + length, 0]]] });
+  const features = [feature(1, 'river', 0, 40000), feature(2, 'river', 0, 8000), feature(3, 'road', 0, 60000), feature(4, 'water', 2, 5000), feature(5, 'water', 2, 600), feature(6, 'road', 1, 9000), feature(7, 'river', 2, 900)];
+  const map = Object.assign(Object.create(GameMap.prototype), { clues: { generation: 1, features } });
+  const at = detail => { drawn.length = 0; map.vectorPaths = null; map.cluePaths(detail); return drawn.slice().sort(); };
+  assert.deepEqual(at(0), [1, 4], 'far: no roads, no short rivers, no ponds');
+  assert.deepEqual(at(1), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(at(2), [1, 2, 3, 4, 5, 6, 7], 'close up nothing is left out');
+  const steps = [200, 160, 110, 60, 35, 10].map(lineFade);
+  assert.ok(steps.every((v, i) => v > 0 && v <= .85 && (!i || v >= steps[i - 1])), 'lines get clearer with every step of zoom');
+});
+
+test('底圖分遠近：淡化層蓋在地形上、線條下，而且只蓋一次', () => {
+  const order = [], bitmap = name => ({ bitmap: { name } }), layer = (url, level) => ({ span: 10, level: { dpr: 1, ...level }, size: 10, gutter: 0, tiles: [{ x: 0, y: 0, url }] });
+  const context = { save() {}, restore() {}, translate() {}, scale() {}, drawImage(image) { order.push(`${image.name}@${this.globalAlpha}`); } };
+  drawClueTiles(context, { ...layer('lines'), terrain: layer('relief'), images: new Map([['lines', bitmap('lines')], ['relief', bitmap('relief')]]) }, [0, 0, 10, 10], { alpha: .5, overTerrain: () => order.push('wash') });
+  assert.deepEqual(order, ['relief@1', 'wash', 'lines@0.5']);
 });

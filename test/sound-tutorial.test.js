@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { SOUNDS, SOUND_KEY, Sound, soundEnabled, stampSound } from '../public/sound.js';
-import { TUTORIAL_KEY, markTutorialSeen, shouldShowTutorial, tutorialSteps } from '../public/tutorial.js';
+import { TUTORIAL_KEY, markTutorialSeen, shouldShowTutorial, helpNotes, helpRows, tutorialSteps } from '../public/tutorial.js';
 import { SoloGame, createSoloRecord } from '../public/solo-game.js';
 import { DAY, NIGHT } from '../public/theme.js';
 import { dailyDays, saveDaily } from '../public/daily.js';
@@ -80,19 +80,13 @@ test('新手教學三步：圈、放大、寄出；手機、滑鼠、景點各�
   const touch = tutorialSteps({ touch: true, ink: DAY }), mouse = tutorialSteps({ touch: false, ink: DAY });
   assert.deepEqual(touch.map(s => s.title), ['把題目圈起來', '先放大，再圈', '寄出，蓋郵戳']);
   assert.deepEqual(mouse.map(s => s.title), ['把題目圈起來', '移動與縮放', '寄出，蓋郵戳']);
-  assert.match(touch[0].body.join(''), /單指/); assert.match(mouse[0].body.join(''), /滑鼠左鍵/);
-  assert.match(touch[1].body.join(''), /點兩下/); assert.match(touch[1].body.join(''), /「點點」/);
-  assert.match(mouse[1].body.join(''), /滾輪/);
-  assert.match(mouse[1].body.join(''), /地形、河川與道路/);
-  assert.doesNotMatch(tutorialSteps({ clues: false, ink: DAY })[1].body.join(''), /地形/, 'expert maps have no terrain to compare');
-  assert.match(touch[0].body.join(''), /不限時/);
-  assert.doesNotMatch(tutorialSteps({ single: false, ink: DAY })[0].body.join(''), /不限時/);
+  assert.match(touch[0].body, /手指/); assert.match(mouse[0].body, /左鍵/); assert.match(touch[1].body, /「點點」/); assert.match(mouse[1].body, /滾輪/);
   const landmark = tutorialSteps({ landmark: true, ink: DAY });
-  assert.equal(landmark[0].title, '把景點圈起來');
-  assert.match(landmark[2].body.join(''), /命中/); assert.match(touch[2].body.join(''), /吻合度/);
+  assert.equal(landmark[0].title, '把景點圈起來'); assert.match(landmark[2].body, /圈越小越高分/); assert.match(touch[2].body, /分數越高/);
+  for (const tap of [true, false]) for (const touch of [true, false]) for (const place of [true, false]) for (const { body } of tutorialSteps({ tap, touch, landmark: place, ink: DAY })) assert.ok(body.length <= 18 && !body.endsWith('。'), `one short line a card: ${body}`);
   for (const step of [...touch, ...mouse, ...landmark]) {
     assert.match(step.art, /^<svg [^>]*aria-hidden="true"/);
-    assert.doesNotMatch(step.art + step.body.join(''), /undefined|\$\{/);
+    assert.doesNotMatch(step.art + step.body, /undefined|\$\{/);
   }
   assert.match(touch[2].art, new RegExp(DAY.hit)); assert.match(tutorialSteps({ ink: NIGHT })[2].art, new RegExp(NIGHT.hit));
   // Reduced motion: still pictures.
@@ -127,7 +121,7 @@ test('教學蓋住第一題時不計時：關掉後第一題重新起算，已�
 
 test('教學、音效與震動接上遊戲：第一局第一題、蓋章、倒數、結算，以及頁首與說明裡的開關', async () => {
   const [app, html, css, touch] = await Promise.all(['public/app.js', 'public/index.html', 'public/style.css', 'public/touch.js'].map(f => readFile(f, 'utf8')));
-  assert.match(app, /if \(\(tap \? tapTutorialPending : tutorialPending\) && single && q\.number === 1\) openTutorial\(true\); else touchHint\(\);/);
+  assert.match(app, /if \(newQuestion && answering && \(tap \? tapTutorialPending : tutorialPending\) && single && q\.number === 1\) openTutorial\(true\);/);
   assert.match(app, /function closeTutorial\(\) \{[\s\S]*?if \(coachAuto && state\?\.local\) solo\?\.restartClock\(\);[\s\S]*?dialog\.close\(\);/);
   assert.match(app, /addEventListener\('keydown', e => \{ if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); closeTutorial\(\); \} \}\)/);
   assert.match(app, /const haptic = kind => \{ if \(sound\.on && coarsePointer\(\)\)/);
@@ -136,10 +130,24 @@ test('教學、音效與震動接上遊戲：第一局第一題、蓋章、倒�
   assert.match(app, /timerCue\(q, remain, time\);/);
   assert.match(app, /for \(const type of \['pointerdown', 'touchend', 'keydown'\]\) document\.addEventListener\(type, \(\) => sound\.unlock\(\)/);
   assert.doesNotMatch(app, /\$\{D\}/);
-  assert.equal(html.match(/data-action="toggle-sound"/g)?.length, 3, 'home header, play header and help dialog');
+  assert.equal(html.match(/data-action="toggle-sound"/g)?.length, 2, 'home header and play header');
   assert.match(html, /<dialog id="coach-dialog" class="coach-dialog" aria-labelledby="coach-title"><\/dialog>/);
-  assert.match(html, /<button type="button" data-action="tutorial">再看一次新手教學<\/button>/);
-  assert.match(css, /#play:not\(\.is-single\) \.game-header \.sound-toggle \{ display: none; \}/);
-  assert.match(css, /@media \(max-width: 460px\) \{ \.status-cluster \.sound-toggle \{ display: none; \} \}/);
+  assert.doesNotMatch(css, /\.sound-toggle \{ display: none/, 'the sound switch is never hidden, at home, alone or in a room');
   assert.match(touch, /stamp: \d+/);
+});
+
+test('玩法說明：只給幾行短句，依玩法、裝置與主題不同；數字收在計分細節', async () => {
+  const text = o => helpRows({ kind: 'county', tap: false, multi: false, touch: true, night: false, ...o }).map(r => r.join('：')).join('\n');
+  for (const kind of ['county', 'town', 'village', 'landmark']) assert.match(text({ kind }), kind === 'landmark' ? /把景點圈進去[\s\S]*圈越小越高分[\s\S]*紅色圖針/ : /圈出範圍[\s\S]*越吻合越高分[\s\S]*金色圈對、綠色多圈/);
+  assert.match(text({ kind: 'tap', tap: true }), /就是這裡[\s\S]*點對 100 分[\s\S]*紅色是你，金色是答案/); assert.match(text({ kind: 'pin', tap: true }), /越近越高分/);
+  assert.match(text({}), /點點/); assert.doesNotMatch(text({ touch: false }), /點點/); assert.match(text({ touch: false }), /右鍵拖曳移動，滾輪縮放/);
+  assert.match(text({ kind: 'tap', tap: true, multi: true }), /同分比誰先送出/); assert.doesNotMatch(text({ kind: 'tap', tap: true, multi: true }), /紅色是你/, 'in a room your pin has your own colour'); assert.doesNotMatch(text({ multi: true }), /先送出/);
+  for (const kind of ['county', 'landmark', 'tap', 'pin']) for (const multi of [true, false]) for (const speedBonus of [true, false]) {
+    const o = { kind, tap: ['tap', 'pin'].includes(kind), multi, touch: true, night: false, speedBonus }, rows = helpRows(o).map(r => r[1]), notes = helpNotes(o);
+    assert.ok(rows.length <= 6 && notes.length <= 5 && [...rows, ...notes].every(line => line.length <= 40 && !line.endsWith('。')), 'short enough to be read');
+    assert.equal(notes.some(n => /快手加成/.test(n)), multi && speedBonus);
+  }
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<h2 id="help-title">玩法說明<\/h2><button type="button" class="help-coach" data-action="tutorial">新手教學<\/button>/);
+  assert.doesNotMatch(html.slice(html.indexOf('id="help-dialog"')), /toggle-sound/, 'the sound switch lives in the headers only');
 });

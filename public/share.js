@@ -1,4 +1,5 @@
 import { drawPath, drawLandmarkTarget, drawPlayerPin } from './map.js';
+import { paintShallows, shoreRings } from './sea.js';
 // Postcards are printed on paper: share images keep the day palette whatever theme the page shows.
 import { DAY as INK } from './theme.js';
 import { inPoints, isTap, poolName, scoreKind } from '../shared/rules.js';
@@ -136,16 +137,7 @@ export function roundScoreText(result, challenge = 'county') {
 
 // Room option, as multiplayerRoundPoints in shared/rules.js applies it: the earliest answer at or above the threshold
 // earns one point on top of the base, and exact ties for earliest all earn it.
-export const speedBonusRule = challenge => `${challenge === 'landmark' ? '得分 50 分' : '吻合度 50%'}以上且最早送出的人加 1 點，同時送出都加；每題最高 11 點。`;
-export function multiplayerRulesText(rulesVersion, challenge = 'county', speedBonus = false) {
-  if (['tap', 'pin'].includes(challenge)) return '每題先比得分，同分比誰先送出，最高得 10 點；總積分相同時依平均得分、總時間排序。作廢題不計積分、平均與時間。';
-  const basis = challenge === 'landmark' ? '得分' : '吻合度', base = speedBonus ? `每題依名次與${basis}給基本分，最高 10 點` : `每題依名次與${basis}最高得 10 點`;
-  const fast = speedBonus ? `快手加成：${speedBonusRule(challenge)}` : '';
-  if (challenge === 'landmark') return `${base}；同分依平均得分排序，相同則並列。` + fast + '作廢題不計積分、平均與時間。';
-  return (rulesVersion === 'circle-taiwan-0.5'
-    ? '舊版：原始吻合度 > 50% 得 1 點；同分依平均吻合度、總時間排序。'
-    : `${base}；同分依平均吻合度排序，相同則並列。`) + fast + '作廢題不計積分、平均與時間。';
-}
+export const speedBonusRule = challenge => `${challenge === 'landmark' ? '50 分' : '吻合度 50%'}以上、最早送出的人多 1 點`;
 
 export function comparisonBounds(target = [], points = [], targetPoint = null) {
   const box = [Infinity, Infinity, -Infinity, -Infinity];
@@ -158,24 +150,31 @@ export function comparisonBounds(target = [], points = [], targetPoint = null) {
 
 // What a reveal frames: the answer and everyone's marks, but never closer than a slice of the question's own map, so a
 // near-perfect pin or a tiny district still shows where in Taiwan it is.
-export function revealBounds(target, points, targetPoint, extent) {
-  const b = comparisonBounds(target || [], points || [], targetPoint || null), least = .22 * Math.max(extent[2] - extent[0], extent[3] - extent[1]);
+export function revealBounds(target, points, targetPoint, extent, share = .22) {
+  const b = comparisonBounds(target || [], points || [], targetPoint || null), least = share * Math.max(extent[2] - extent[0], extent[3] - extent[1]);
   if (!b.every(Number.isFinite)) return extent.slice();
   return [0, 1, 2, 3].map(i => { const axis = i % 2, grow = Math.max(0, least - (b[axis + 2] - b[axis])) / 2; return b[i] + (i < 2 ? -grow : grow); });
 }
 
-// ink: the page passes its live palette for on-screen thumbnails; share images use the day palette.
+let shore = { land: null, rings: null };
+// ink: the page passes its live palette for on-screen thumbnails; share images use the day palette. scope.lines are the
+// county lines, so a small map still says where in Taiwan it is; scope.density is canvas pixels per screen pixel.
 export function comparison(context, data, round, playerId, x, y, width, height, scope = {}, ink = INK) {
   const points = round.points, result = round.results[playerId];
-  const b = scope.tap && scope.extent ? revealBounds(round.target, points, round.targetPoint, scope.extent) : round.targetPoint && scope.scopeOutline?.length ? comparisonBounds(scope.scopeOutline, points, round.targetPoint)
-    : round.targetPoint && !points.length ? scope.extent || data.bounds : comparisonBounds(round.target, points, round.targetPoint);
-  const inset = round.targetPoint || scope.tap ? 30 : 0; // Leave room for the fixed-size pin at the edge of a comparison.
-  const scale = Math.min((width - inset * 2) / (b[2] - b[0]), (height - inset * 2) / (b[3] - b[1]));
+  // A small map has to say where it is, so it frames more around the answer than the reveal does: most of a county, or a
+  // good piece of the island.
+  const extent = scope.extentOf?.(round) || scope.extent, b = scope.tap && extent ? revealBounds(round.target, points, round.targetPoint, extent, extent === data.bounds ? .3 : .7) : round.targetPoint && scope.scopeOutline?.length ? comparisonBounds(scope.scopeOutline, points, round.targetPoint)
+    : round.targetPoint && !points.length ? extent || data.bounds : comparisonBounds(round.target, points, round.targetPoint);
+  const density = scope.density || 1, inset = round.targetPoint || scope.tap ? 30 * density : 0; // Leave room for the fixed-size pin at the edge of a comparison.
+  const fitted = Math.min((width - inset * 2) / (b[2] - b[0]), (height - inset * 2) / (b[3] - b[1])), scale = fitted / density;
   context.save(); context.beginPath(); context.rect(x, y, width, height); context.clip();
   context.fillStyle = ink.sea; context.fillRect(x, y, width, height);
-  context.translate(x + width / 2, y + height / 2); context.scale(scale, -scale); context.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
+  context.translate(x + width / 2, y + height / 2); context.scale(fitted, -fitted); context.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
   const fill = (geometry, color) => { drawPath(context, geometry); context.fillStyle = color; context.fill('nonzero'); };
-  fill(data.land, ink.land);
+  if (shore.land !== data.land) shore = { land: data.land, rings: shoreRings(data.land) };
+  if (ink.shallow) paintShallows(context, shore.rings, .4 / scale, ink.shallow);
+  fill(data.land, ink.landTint);
+  if (scope.lines) { drawPath(context, scope.lines); context.strokeStyle = ink.countyLine; context.lineWidth = 1 / scale; context.stroke(); }
   if (round.targetPoint && round.answer) fill(round.answer, `${ink.stroke}35`);
   for (const [key, color] of [['hit', ink.hit], ['extra', ink.extra], ['miss', ink.miss]]) if (result[key]) fill(result[key], color);
   if (scope.tap && round.target?.length) fill(round.target, ink.hit);
@@ -189,9 +188,9 @@ export function comparison(context, data, round, playerId, x, y, width, height, 
   if (scope.tap && points.length && result.tap?.nearestPoint && result.tap.distanceM > 0) {
     context.beginPath(); context.moveTo(...points[0]); context.lineTo(...result.tap.nearestPoint); context.strokeStyle = ink.gap; context.setLineDash([6 / scale, 4 / scale]); context.stroke(); context.setLineDash([]);
   }
-  if (round.targetPoint) drawLandmarkTarget(context, round.targetPoint, result.landmark, scale, 1, ink);
-  else { drawPath(context, round.target); context.strokeStyle = ink.target; context.setLineDash([6 / scale, 4 / scale]); context.stroke(); context.setLineDash([]); }
-  if (scope.tap && points.length === 1) drawPlayerPin(context, points[0], scale, ink.stroke, ink.halo);
+  if (round.targetPoint) drawLandmarkTarget(context, round.targetPoint, result.landmark, scale, 1, ink, scope.tap);
+  else { drawPath(context, round.target); context.strokeStyle = scope.tap ? ink.answerLine : ink.target; context.setLineDash(scope.tap ? [] : [6 / scale, 4 / scale]); context.stroke(); context.setLineDash([]); }
+  if (scope.tap && points.length === 1) drawPlayerPin(context, points[0], scale, ink.mine, ink.halo);
   context.restore();
 }
 
@@ -214,7 +213,7 @@ export function scoreImage(data, state, scope = {}, date = new Date()) {
   if (landmark || tap) { c.font = `700 32px ${SANS}`; c.fillText(tap ? tapSummary(state.history, state.you, challenge) : landmarkSummary(state.history, state.you), 60, 228, 820); }
   c.fillStyle = INK.red; c.font = `900 40px ${SERIF}`; c.fillText(`${inPoints(challenge) ? '平均得分' : '平均吻合度'} ${scoreText(mine.score, challenge)}`, 60, header - 62, 820);
   c.fillStyle = INK.muted; c.font = `20px ${SANS}`;
-  c.fillText(`作答 ${mine.time.toFixed(1)} 秒　${tap ? `綠針：你點的位置　${landmark ? '紅針：景點' : '金色：正解'}　虛線：差多遠` : landmark ? '實線：圈選　紅針：景點　虛線：最近距離' : '實線：圈選　朱色虛線：正解　金色：圈對　灰色：不計分；海面不計分'}`, 60, header - 24, 1080);
+  c.fillText(`作答 ${mine.time.toFixed(1)} 秒　${tap ? '紅針：你點的位置　金色：正解　虛線：差多遠' : landmark ? '實線：圈選　紅針：景點　虛線：最近距離' : '實線：圈選　朱色虛線：正解　金色：圈對　灰色：不計分；海面不計分'}`, 60, header - 24, 1080);
   state.history.forEach((round, i) => {
     const x = 50 + (i % 2) * 560, y = header + Math.floor(i / 2) * 440, r = round.results[state.you], verdict = stampVerdict(r, challenge);
     c.fillStyle = '#fffdf7'; c.fillRect(x, y, 540, 420); c.strokeStyle = INK.rule; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, 539, 419);

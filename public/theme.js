@@ -2,19 +2,19 @@
 // Day is the passport theme (kraft paper, passport green). Night is 夜光島: a dark sea, a glowing teal coast, coral circles and lamp-gold pins.
 export const DAY = Object.freeze({
   theme: 'day',
-  sea: '#e8dabb', seaGlow: null, land: '#fbf7ee', coast: '#34503f', grid: '#c8b38b66', landShadow: '#34503f24', landGlow: null,
-  countyLine: '#98a89d', internalEasy: '#5b7867', internalHard: '#98a89d', scopeEasy: '#4a6b5a', scopeHard: '#6f8b7b',
-  water: '#9BCADB', river: '#79ADC5', roadMajor: '#B59D78', roadMinor: '#C5B799', clueAlpha: 1,
-  stroke: '#34503f', glow: false, target: '#c23a2e', targetUnder: '#ffffffcc', pin: '#c23a2e', pinRim: '#fffaf0', pinGlow: null, gap: '#9e2a20', halo: '#fffaf0',
-  hit: '#c9a24a88', extra: '#4a6b5a40', miss: '#c23a2e38', neutral: '#d9cfbd', targetWash: '#c23a2e1f',
+  sea: '#e8dabb', seaGlow: null, land: '#fbf7ee', landTint: '#e7eee1', coast: '#34503f', grid: '#c8b38b4d', landShadow: '#34503f24', landGlow: null, veil: '#e8dabb99', shallow: '#8fbfc4', seaInk: '#8a7a55a6',
+  countyLine: '#98a89d', internalEasy: '#4f6f5e', internalHard: '#98a89d', scopeEasy: '#4a6b5a', scopeHard: '#6f8b7b',
+  water: '#9BCADB', river: '#79ADC5', roadMajor: '#B59D78', roadMinor: '#C5B799', clueAlpha: 1, reliefWash: .28,
+  stroke: '#34503f', glow: false, target: '#c23a2e', targetUnder: '#ffffffcc', pin: '#c23a2e', pinRim: '#fffaf0', pinGlow: null, mine: '#c23a2e', answer: '#dc9a1e', answerRim: '#6d4708', answerLine: '#8a5c0c', gap: '#9e2a20', halo: '#fffaf0',
+  hit: '#dfa233d9', extra: '#4a6b5a40', miss: '#c23a2e38', neutral: '#d9cfbd', targetWash: '#c23a2e1f',
   label: '#fcf8eff2', ink: '#2a2620', muted: '#6e6455', paper: '#f3ead7', card: '#fcf8ef', rule: '#dfd2b8', accent: '#4a6b5a', red: '#c23a2e'
 });
 export const NIGHT = Object.freeze({
   ...DAY, theme: 'night',
-  sea: '#041018', seaGlow: '#0c2e3c', land: '#10333a', coast: '#2fd2b0', grid: '#2fd2b014', landShadow: '#00000000', landGlow: '#2fd2b066',
-  countyLine: '#2e6a66', internalEasy: '#4a9a8f', internalHard: '#2e6a66', scopeEasy: '#2fd2b0', scopeHard: '#28a58d', clueAlpha: .62,
-  stroke: '#ff7a59', glow: true, target: '#ffd27a', targetUnder: '#041018cc', pin: '#ffd27a', pinRim: '#08202b', pinGlow: '#ffd27a', gap: '#ffd27a', halo: '#041018',
-  hit: '#ffd27a55', extra: '#2fd2b02e', miss: '#ff7a5933', neutral: '#183840', targetWash: '#ffd27a1c',
+  sea: '#041018', seaGlow: '#0c2e3c', land: '#10333a', landTint: '#10333a', coast: '#2fd2b0', grid: '#2fd2b012', landShadow: '#00000000', landGlow: '#2fd2b066', veil: '#041018a6', shallow: null, seaInk: '#4fa59a80',
+  countyLine: '#2e6a66', internalEasy: '#4a9a8f', internalHard: '#2e6a66', scopeEasy: '#2fd2b0', scopeHard: '#28a58d', clueAlpha: .8, reliefWash: 0,
+  stroke: '#ff7a59', glow: true, target: '#ffd27a', targetUnder: '#041018cc', pin: '#ffd27a', pinRim: '#08202b', pinGlow: '#ffd27a', mine: '#ff7a59', answer: '#ffd27a', answerRim: '#08202b', answerLine: '#ffd27a', gap: '#ffd27a', halo: '#041018',
+  hit: '#ffd27abf', extra: '#2fd2b02e', miss: '#ff7a5933', neutral: '#183840', targetWash: '#ffd27a1c',
   label: '#08202bf0', ink: '#e9f6f2', muted: '#8fb4ad', paper: '#071a26', card: '#0d2731', rule: '#1f4550', accent: '#2fd2b0', red: '#ff7a59'
 });
 export const THEMES = Object.freeze({ day: DAY, night: NIGHT });

@@ -17,10 +17,12 @@ export function tilePlan(pyramid, bounds, mpp, dpr = 1, night = false) {
   return { level, tiles, pixels, size: pyramid.size, gutter: pyramid.gutter, span, origin, terrain };
 }
 
-// The night theme recolours the baked hillshade (style.terrain) and dims the road and water line tiles (style.alpha).
+// The night theme recolours the baked hillshade (style.terrain). style.overTerrain paints between the hillshade and the road
+// and water line tiles, which are drawn at style.alpha.
 export function drawClueTiles(context, raster, bounds, style = {}, isTerrain = false) {
   const { span, level, size, gutter, tiles, images, origin = [0, 0] } = raster, g = gutter * level.dpr, s = size * level.dpr;
   if (raster.terrain) drawClueTiles(context, { ...raster.terrain, images }, bounds, style, true);
+  if (!isTerrain) style.overTerrain?.();
   const alpha = isTerrain ? 1 : style.alpha ?? 1;
   for (const tile of tiles) {
     if (!intersects([origin[0] + tile.x * span, origin[1] + tile.y * span, origin[0] + (tile.x + 1) * span, origin[1] + (tile.y + 1) * span], bounds)) continue;

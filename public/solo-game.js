@@ -1,4 +1,4 @@
-import { validateSettings, questionPool, extentForSettings, standings, displayName, SURVIVAL, SURVIVAL_LIVES, isMiss, isTap } from '../shared/rules.js';
+import { validateSettings, questionPool, extentForQuestion, standings, displayName, SURVIVAL, SURVIVAL_LIVES, isMiss, isTap } from '../shared/rules.js';
 import { validatePoints } from '../shared/scoring.js';
 
 let sequence = 0;
@@ -51,7 +51,7 @@ export class SoloGame {
   prewarm() { this.engine.prepare?.(this.current.regionId).catch(() => {}); }
   get current() { return this.record.rounds.at(-1); }
   nameOf(region) { return displayName(region, this.record.settings, this.data.regions); }
-  get extent() { return extentForSettings(this.record.settings, this.data.regions, this.data.bounds); }
+  get extent() { return extentForQuestion(this.record.settings, this.byId.get(this.current.regionId), this.data.regions, this.data.bounds); }
   get tap() { return isTap(this.record.settings); }
   get survival() { return this.record.settings.count === SURVIVAL; }
   get misses() { return this.record.rounds.filter(q => q.result && isMiss(q.result, this.record.settings.challenge)).length; }
@@ -113,7 +113,7 @@ export class SoloGame {
     const result = { ...summary, elapsed: Math.max(0, q.submittedAt - q.start) };
     if (q.skipped) { result.status = 'skipped'; result.score = 0; }
     const region = this.byId.get(q.regionId);
-    return { name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel,
+    return { regionId: q.regionId, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel,
       points: q.points, target: value.target, neutral: value.neutral, neutralNames: region.neutralNames || [], results: { solo: result },
       ...(value.targetPoint ? { targetPoint: value.targetPoint, answer: value.answer } : {}) };
   }
@@ -127,7 +127,7 @@ export class SoloGame {
     const player = { id: 'solo', name: r.nickname, color: '#4a6b5a', loaded: true, online: true, left: false, spectator: false };
     const region = this.byId.get(q.regionId);
     return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player], daily: r.daily || null,
-      serverNow: this.now(), error: this.tap ? '計分失敗，圖針已保留。請重試。' : '計分失敗，圈選已保留。請重試或重畫。', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
+      serverNow: this.now(), error: this.tap ? '計分失敗，圖針已保留，請重試' : '計分失敗，圈選已保留，請重試或重畫', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
       question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, county: region.county,
         number: r.index + 1, count: this.survival ? null : r.questions.length, left: r.questions.length - r.rounds.length, start: q.start, deadline: null,
         points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null,

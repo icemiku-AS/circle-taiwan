@@ -1,4 +1,4 @@
-export const RULES_VERSION = 'circle-taiwan-1.1';
+export const RULES_VERSION = 'circle-taiwan-1.2';
 export const TIMES = [10, 20, 30, 45, 60];
 export const COUNTS = { single: [5, 10], multi: [1, 3, 5, 10] };
 // Multiplayer default per challenge: finer regions and landmarks need more time to find.
@@ -8,9 +8,13 @@ export const PLAYS = ['circle', 'tap'];
 export const TAP_SECONDS = { county: 10, town: 20, village: 20, landmark: 20 };
 export const isTap = s => s?.play === 'tap';
 // How a round's score reads: an overlap percentage for circled regions, points for everything else.
-// 'tap' is a tapped region (right or wrong), 'pin' a tapped place (nearer is better): landmarks, and towns of the whole
-// island, which are too many to outline.
-export const scoreKind = s => !isTap(s) ? s?.challenge : s.challenge === 'landmark' || (s.challenge === 'town' && s.scope === 'mainland') ? 'pin' : 'tap';
+// 'tap' is a tapped region (right or wrong), 'pin' a tapped place (nearer is better).
+// Tapping towns of the whole island: 349 of them, most a few pixels wide on a phone. So every question is played inside its
+// own county, which the question names anyway: the map flies there and only that county's towns are drawn. Expert questions
+// leave the county out, so flying there would give half the answer away: they stay on the bare island and go by distance.
+const islandTowns = s => isTap(s) && s.challenge === 'town' && s.scope === 'mainland';
+export const roams = s => islandTowns(s) && s.difficulty !== 'hard';
+export const scoreKind = s => !isTap(s) ? s?.challenge : s.challenge === 'landmark' || (islandTowns(s) && s.difficulty === 'hard') ? 'pin' : 'tap';
 export const inPoints = kind => ['landmark', 'tap', 'pin'].includes(kind);
 // Single-player round-the-island run: every county once, timed in total.
 export const COUNTY_TOUR = 19;
@@ -108,6 +112,7 @@ export function extentForSettings(settings, regions, bounds) {
     ['town', 'landmark'].includes(settings.challenge) && settings.scope === 'county' ? settings.county : null;
   return id ? regions.find(r => r.id === id)?.bounds || bounds : bounds;
 }
+export const extentForQuestion = (settings, region, regions, bounds) => roams(settings) ? regions.find(r => r.id === region?.county)?.bounds || bounds : extentForSettings(settings, regions, bounds);
 
 export const roundScore = n => Math.round((n + Number.EPSILON * Math.max(1, Math.abs(n))) * 100) / 100;
 export const roundTime = milliseconds => Math.round(milliseconds / 100) / 10;

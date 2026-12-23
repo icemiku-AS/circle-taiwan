@@ -148,7 +148,7 @@ test('交卷時換版不進入重新上傳迴圈', async t => {
 test('中斷連線顯示中文提示，離線交卷重送沿用相同識別，保留待送答案', async t => {
   const f = await fixture(t, () => { throw new TypeError('Failed to fetch'); });
   await f.advance(4500);
-  assert.equal(f.events.at(-1).message, '暫時無法連線，請檢查網路後重試。');
+  assert.equal(f.events.at(-1).message, '暫時無法連線，請檢查網路後重試');
   f.client.pending = { answer: { status: 'ok', submissionId: 'answer' } };
   const upload = f.client.upload();
   await new Promise(setImmediate);

@@ -21,7 +21,9 @@
   --track: #24505a; --track-soft: #173c45; --slot: #2e6a66; --gold-deep: #ffd27a; --sun: #ffd27a;
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; background: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--paper-light) 75%, transparent), transparent 36rem), repeating-linear-gradient(115deg, color-mix(in srgb, var(--grain) 3%, transparent) 0 2px, transparent 2px 7px), var(--paper); }
+/* The page fills the window, so its paper texture never ends above the bottom edge. */
+html { min-height: 100%; }
+body { margin: 0; min-width: 320px; min-height: 100dvh; background: radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--paper-light) 75%, transparent), transparent 36rem), repeating-linear-gradient(115deg, color-mix(in srgb, var(--grain) 3%, transparent) 0 2px, transparent 2px 7px), var(--paper); }
 button, input, select { font: inherit; color: inherit; }
 button, a, select, summary { touch-action: manipulation; }
 button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; font-weight: 650; }
@@ -45,6 +47,7 @@ h2 { font-size: 24px; }
 small, .muted { color: var(--muted); }
 kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--surface); font: 600 12px/1.7 var(--mono); text-align: center; }
 .page-shell { width: min(1240px, calc(100% - 48px)); margin-inline: auto; }
+@media (min-width: 1600px) { .page-shell { width: 1480px; } }
 .site-header { min-height: 82px; display: flex; align-items: center; gap: 20px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); margin-right: auto; }
 .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 0 4px var(--gold); }
@@ -61,6 +64,16 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .trip-head { flex-wrap: wrap; }
 .trip-head .play-switch { width: auto; grid-template-columns: auto auto; }
 .trip-head .play-switch button { min-height: 36px; padding: 4px 14px; font-size: 14px; }
+/* A room's title row also holds the help link, so phones get a tighter switch and a shorter link. */
+@media (max-width: 460px) {
+  .trip-head:has(.text-link) { gap: 8px; }
+  .trip-head:has(.text-link) .play-switch button { padding: 4px 9px; font-size: 13px; }
+  .trip-head .help-long { display: none; }
+}
+@media (max-width: 380px) {
+  .trip-head:has(.text-link) h1 { font-size: 18px; }
+  .trip-head:has(.text-link) .play-switch button { padding-inline: 7px; }
+}
 .presets-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .presets-head .text-link { min-height: 28px; padding: 0; font-size: 13px; font-weight: 600; color: var(--accent); }
 .play-switch.segmented button[aria-pressed="true"] { color: var(--surface); background: var(--accent); box-shadow: none; }
@@ -88,11 +101,18 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .sound-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sound-toggle .sound-cone { fill: currentColor; fill-opacity: .18; }
 .sound-toggle[aria-pressed="true"] .sound-off, .sound-toggle[aria-pressed="false"] .sound-waves { display: none; }
-/* Phones keep the home header on one row: there the switch is in the help dialog and the play header, where the sounds are. */
-@media (max-width: 460px) { .status-cluster .sound-toggle { display: none; } }
-/* Multiplayer timers ("已寄出・倒數 12 秒") need the play header's room; there the switch stays in the help dialog. */
-#play:not(.is-single) .game-header .sound-toggle { display: none; }
-@media (max-width: 359px) { .game-header .sound-toggle { display: none; } }
+/* The switch is on every screen, top right. Narrow phones make room by dropping the theme switch while playing. */
+@media (max-width: 380px) { #play:not(.is-single) .game-header .theme-toggle { display: none; } }
+@media (max-width: 359px) { .game-header .theme-toggle { display: none; } }
+@media (max-width: 460px) {
+  .site-header .status-cluster { gap: 8px; }
+}
+@media (max-width: 380px) {
+  .site-header { gap: 6px; } .site-header .brand { gap: 7px; }
+  .site-header .brand-copy strong { font-size: 17px; letter-spacing: .02em; }
+  .site-header .mode-switch button { padding-inline: 9px; }
+  .site-header .status-cluster { gap: 5px; }
+}
 @media (max-width: 400px) {
   .status-cluster .theme-toggle { width: 36px; padding: 0; justify-content: center; }
   .status-cluster .theme-toggle .theme-knob, .status-cluster .theme-toggle .theme-moon, .status-cluster .theme-toggle[aria-pressed="true"] .theme-sun { display: none; }
@@ -105,10 +125,20 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .home-atlas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(390px, 440px); gap: 24px; align-items: start; }
 .atlas-map { position: sticky; top: 16px; display: grid; gap: 12px; min-width: 0; }
 .atlas-sheet { --atlas-bias: .64; position: relative; height: clamp(320px, calc(100dvh - 384px), 620px); overflow: hidden; border-radius: 18px; background: radial-gradient(ellipse at 58% 42%, var(--card), transparent 72%), var(--atlas-sea); box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px color-mix(in srgb, var(--shadow) 8%, transparent); }
+@media (min-width: 1600px) { .atlas-sheet { height: clamp(320px, calc(100dvh - 384px), 780px); } }
 .atlas-sheet::after { content: ""; position: absolute; inset: 8px; border: 1px solid color-mix(in srgb, var(--hairline) 45%, transparent); border-radius: 12px; pointer-events: none; }
 .atlas-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; --atlas-bias: inherit; }
-.atlas-grid path { fill: none; stroke: color-mix(in srgb, var(--accent) 13%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.atlas-grid path { fill: none; stroke: color-mix(in srgb, var(--accent) 9%, transparent); stroke-width: 1px; vector-effect: non-scaling-stroke; }
 .atlas-shadow { fill: color-mix(in srgb, var(--accent-deep) 13%, transparent); }
+/* The sea of an old chart: shallow water around the coast, wave marks and the names of the seas (sea.js). */
+.atlas-shallow { fill: none; stroke: #8fbfc4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.shallow-0 { stroke-width: 80px; opacity: .1; } .shallow-1 { stroke-width: 50px; opacity: .14; } .shallow-2 { stroke-width: 22px; opacity: .2; }
+.atlas-wave { fill: none; stroke: #8a7a55; stroke-width: 1.3px; stroke-linecap: round; opacity: .5; }
+.atlas-sea .is-covered { display: none; }
+.atlas-sea-name { font: 700 23px var(--serif); fill: #8a7a55; opacity: .7; }
+:root[data-theme="night"] .atlas-shallow { display: none; }
+:root[data-theme="night"] .atlas-wave { stroke: var(--accent); opacity: .3; }
+:root[data-theme="night"] .atlas-sea-name { fill: var(--accent); opacity: .42; }
 .atlas-land { fill: color-mix(in srgb, var(--accent-soft) 72%, var(--land)); stroke: var(--accent-deep); stroke-width: 1.2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .atlas-halo, .atlas-lights { display: none; }
 :root[data-theme="night"] .atlas-halo { display: block; fill: var(--accent); opacity: .3; }
@@ -146,7 +176,6 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .spotlight { position: relative; min-width: 0; }
 .spotlight-head { display: flex; align-items: center; gap: 12px; margin: 0 6px 2px; }
 .spotlight-head h2 { margin: 0; font: 700 14px/1.4 var(--serif); letter-spacing: .24em; color: var(--accent-deep); }
-.spotlight-tip { font-size: 12px; color: var(--muted); }
 .spotlight-nav { display: flex; gap: 4px; margin-left: auto; }
 .spotlight-nav button { min-width: 36px; min-height: 36px; padding: 0 8px; border-radius: 999px; font-size: 14px; line-height: 1; color: var(--accent-deep); background: color-mix(in srgb, var(--card) 69%, transparent); }
 .spotlight-track { position: relative; display: flex; gap: 18px; overflow-x: auto; padding: 8px calc(50% - 160px) 16px; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
@@ -186,10 +215,11 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .chips.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 359px) {
   .chips.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Keeps logo, name, mode switch and theme button on one row at 320 px. */
+  /* Keeps logo, name, mode switch, sound and theme buttons on one row at 320 px. */
+  .site-header.page-shell { gap: 4px; } .site-header .brand-mark { width: 30px; height: 30px; }
   .brand { gap: 8px; }
-  .site-header .brand-copy strong { font-size: 17px; letter-spacing: .04em; }
-  .site-header .mode-switch button { padding-inline: 10px; }
+  .site-header .brand-copy strong { font-size: 15px; letter-spacing: .02em; }
+  .site-header .mode-switch button { padding-inline: 5px; font-size: 14px; }
 }
 .chip { min-width: 0; min-height: 40px; padding: 0 4px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .chip[aria-pressed="true"] { color: var(--surface); background: var(--accent); border-color: var(--accent); font-weight: 700; }
@@ -206,7 +236,7 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .go-button { flex: 1; min-height: 54px; border: 0; border-radius: 14px; color: var(--on-red); background: var(--red); font-size: 17px; font-weight: 700; letter-spacing: .08em; box-shadow: 0 6px 16px color-mix(in srgb, var(--red) 25%, transparent); }
 .go-button:hover:not(:disabled) { background: var(--red-deep); }
 .room-fields { display: grid; gap: 12px; }
-.room-entry { justify-self: start; }
+.room-entry { display: grid; grid-template-columns: 1fr 1fr; }
 .join-inline { display: grid; gap: 6px; }
 .join-inline .row { flex-wrap: nowrap; }
 .join-inline input { flex: 1; font: 600 16px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
@@ -217,7 +247,6 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .presets h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
 .preset-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .preset { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 58px; padding: 8px 12px; text-align: left; border-radius: 12px; background: var(--card); }
-.preset small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trip-divider { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--muted); }
 .trip-divider::before, .trip-divider::after { content: ""; flex: 1; border-top: 1px dashed var(--line); }
 .expert-switch { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 12px; text-align: left; border: 1px dashed var(--line); border-radius: 12px; background: transparent; }
@@ -235,24 +264,22 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 /* Today's five: a ticket at the top of the single-player panel, red until played, then green with the stamps. */
 .daily-card { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; padding: 11px 12px 11px 14px; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; background: var(--card); }
 .daily-card.is-done { border-left-color: var(--accent); }
-/* The button sits beside the title (and the date line before today's run); the other lines take the full width. */
-.daily-card h2 { grid-column: 1; }
-.daily-card > p, .daily-fallback { grid-column: 1 / -1; }
-.daily-card:not(.is-done) .daily-meta { grid-column: 1; }
-.daily-go { grid-column: 2; grid-row: 1 / span 2; }
-/* Phones: the date line takes the full width under the title and button, so it stays on one line. */
-@media (max-width: 460px) { .daily-card:not(.is-done) .daily-meta { grid-column: 1 / -1; } .daily-card:not(.is-done) .daily-go { grid-row: 1; min-height: 44px; } }
-.daily-card.is-done .daily-go { grid-row: 1; min-height: 36px; padding: 0 12px; font-size: 14px; }
+/* Title, date and today's kind each have a line of their own beside the button; the result and the streak go below, full width. */
+.daily-card > * { grid-column: 1; }
+.daily-card > .daily-result, .daily-card > .daily-streak, .daily-card > .daily-fallback { grid-column: 1 / -1; }
+.daily-card > .daily-go { grid-column: 2; grid-row: 1 / span 3; }
+.daily-card.is-done .daily-go { min-height: 40px; padding: 0 12px; font-size: 14px; }
 .daily-card h2 { margin: 0; font: 900 18px/1.3 var(--serif); color: var(--accent-deep); }
 .daily-card h2 small { margin-left: 4px; font: 600 13px var(--mono); letter-spacing: .04em; color: var(--muted); }
 .daily-card p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.daily-card .daily-result { color: var(--ink); }
+.daily-card .daily-topic { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.daily-card .daily-topic strong { font-size: 16px; color: var(--ink); }
+.daily-card .daily-result { margin-top: 4px; color: var(--ink); }
 .daily-stamps { letter-spacing: 1px; }
 .daily-card .daily-streak { font-weight: 700; color: var(--red); }
 .daily-go { min-height: 46px; padding: 0 16px; border: 0; border-radius: 12px; color: var(--on-red); background: var(--red); font-weight: 700; white-space: nowrap; }
 .daily-go:hover:not(:disabled) { background: var(--red-deep); }
 .daily-card.is-done .daily-go { color: var(--accent-deep); background: var(--accent-soft); }
-.daily-fallback { grid-column: 1 / -1; }
 .daily-fallback:empty { display: none; }
 .report-copy .daily-note { margin: 4px 0 0; font-weight: 700; color: var(--red); }
 label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
@@ -357,6 +384,7 @@ canvas#map:focus-visible { outline-color: var(--accent); outline-offset: -4px; }
 .score-big small { font: 14px var(--mono); margin-left: 5px; color: var(--muted); }
 .score-message { color: var(--muted); font-size: 13px; margin: 8px 0 20px; }
 .landmark-verdict { font-size: 16px; font-weight: 600; line-height: 1.65; overflow-wrap: anywhere; }
+.landmark-verdict .keep { white-space: nowrap; }
 #landmark-detail { font-size: 13px; line-height: 1.6; margin: 10px 0 0; overflow-wrap: anywhere; }
 .hit-rate { font-family: inherit; font-size: clamp(22px, 2.4vw, 30px); line-height: 1.5; margin: 0 0 20px; color: inherit; }
 .breakdown { display: grid; gap: 10px; margin-bottom: 18px; }
@@ -439,8 +467,9 @@ meter::-moz-meter-bar { background: var(--accent); }
 .section-heading p { font-size: 13px; color: var(--muted); }
 .summary-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .summary-item { position: relative; display: grid; grid-template-columns: 42% 1fr; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.summary-item canvas { width: 100%; height: 170px; object-fit: contain; background: var(--paper-deep); display: block; cursor: pointer; }
-.summary-item-copy { padding: 16px 16px 14px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.summary-item { min-height: 172px; }
+.summary-item canvas { position: absolute; left: 0; top: 0; width: 42%; height: 100%; background: var(--paper-deep); display: block; cursor: pointer; }
+.summary-item-copy { grid-column: 2; padding: 16px 16px 14px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .summary-item-copy small { font: 12px var(--mono); }
 .summary-item-copy h3 { font-family: var(--serif); font-size: 18px; margin-block: 5px; padding-right: 74px; color: var(--accent-deep); }
 .summary-item-copy strong { color: var(--accent); font: 18px var(--mono); }
@@ -471,6 +500,20 @@ td .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; ma
 .lobby-grid > .card, .lobby-grid > .room-settings-summary { position: relative; margin: 0; border: 0; border-radius: 18px; background: var(--surface); box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 14%, transparent); }
 .lobby-grid > .card::before, .lobby-grid > .room-settings-summary::before { content: ""; position: absolute; inset: 7px; border: 1px solid color-mix(in srgb, var(--hairline) 45%, transparent); border-radius: 13px; pointer-events: none; }
 .lobby-room .room-code { font-size: 38px; }
+@media (min-width: 761px) {
+  .lobby-grid { align-items: stretch; } .lobby-room { display: flex; flex-direction: column; } .lobby-room .lobby-actions { margin-top: auto; padding-top: 18px; }
+  .lobby-room .room-code { display: block; font-size: 52px; line-height: 1.2; } .lobby-room .invite-qr svg { width: 172px; height: 172px; }
+}
+/* Seats: one card per player, empty ones waiting to be filled. */
+.seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.seat { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px 6px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 15px; }
+.seat .player-name { flex: 1; }
+.seat .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; }
+.seat-state { flex: none; padding: 3px 11px; border-radius: 99px; font-size: 13px; font-weight: 700; color: var(--muted); background: var(--track-soft); }
+.seat.is-ready .seat-state { color: var(--surface); background: var(--accent); } .seat.is-host .seat-state { color: var(--sun); background: color-mix(in srgb, var(--gold) 30%, transparent); }
+.seat button { flex: none; width: 36px; min-height: 36px; padding: 0; border-color: transparent; border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; }
+.seat.is-empty { justify-content: center; padding-inline: 16px; border-style: dashed; background: transparent; color: var(--faint); font-size: 14px; }
+.lobby-actions { margin-top: 18px; } .lobby-actions .primary { flex: 1; min-height: 56px; border-radius: 14px; font-size: 17px; letter-spacing: .06em; }
 .lobby-settings h2 { margin: 0 0 14px; font: 900 22px/1.3 var(--serif); }
 .room-settings-summary h2 { font-size: 19px; margin-bottom: 8px; }
 .room-settings-summary p { font-size: 15px; }
@@ -506,14 +549,24 @@ body[data-screen="home"] #error { position: static; transform: none; margin: 0 a
 dialog { border: 1px solid var(--line); border-radius: 18px; padding: 24px; width: min(520px, calc(100% - 32px)); max-height: 85dvh; color: var(--ink); background: var(--surface); }
 dialog.review-dialog { width: min(740px, calc(100% - 28px)); }
 .review-dialog-frame { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper-deep); }
-.review-dialog-frame canvas { width: 100%; height: auto; max-height: 60dvh; object-fit: contain; display: block; }
+.review-dialog-frame canvas { width: 100%; height: min(58dvh, 460px); display: block; }
 dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(5px); }
 dialog h2 { flex: 1; font-size: 23px; margin: 0; }
 /* Long help text scrolls under the title row, so the close button stays in reach on short screens. */
 dialog > form > .row:first-child { position: sticky; top: -24px; z-index: 1; margin: -24px -24px 0; padding: 18px 24px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
 dialog p { font-size: 15px; line-height: 1.8; margin: 18px 0 0; }
-.help-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.help-tools button { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+/* Help: the tutorial sits beside the title; a few labelled lines; the numbers and the keys folded away. */
+#help-title { flex: none; }
+.help-coach { min-height: 34px; padding: 4px 14px; border-radius: 999px; font-size: 13px; color: var(--accent-deep); background: var(--accent-soft); border-color: transparent; }
+.help-close { margin-left: auto; }
+.help-list { display: grid; gap: 12px; margin: 18px 0 0; }
+.help-list div { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 0 10px; align-items: baseline; }
+.help-list dt { font: 700 16px/1.5 var(--serif); color: var(--accent-deep); }
+.help-list dd { margin: 0; font-size: 15px; line-height: 1.6; }
+.help-more { margin-top: 12px; border-top: 1px dashed var(--line); }
+.help-more summary { padding: 12px 0 0; font-size: 14px; font-weight: 700; color: var(--accent-deep); cursor: pointer; }
+#help-notes { display: grid; gap: 6px; margin: 10px 0 0; padding-left: 1.2em; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+@media (pointer: coarse) { .help-keys { display: none; } }
 /* First-game tutorial: a small card over the map, which stays visible behind a light backdrop. */
 dialog.coach-dialog { width: min(400px, calc(100% - 32px)); padding: 18px 22px 20px; }
 dialog.coach-dialog::backdrop { background: color-mix(in srgb, var(--shadow) 24%, transparent); backdrop-filter: none; }
@@ -523,7 +576,7 @@ dialog.coach-dialog .coach-count { display: flex; justify-content: center; gap: 
 .coach-count i { width: 7px; height: 7px; border-radius: 4px; background: var(--line); }
 .coach-count i.is-now { width: 20px; background: var(--accent); }
 dialog.coach-dialog h2 { font-size: 21px; text-align: center; }
-dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
+dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line-height: 1.7; text-align: center; }
 .coach-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .coach-actions .primary { min-width: 8em; }
 /* Short landscape screens: the picture sits beside the text so the whole card fits without scrolling. */
@@ -551,7 +604,8 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   .home-atlas { grid-template-columns: 1fr; gap: 12px; }
   .atlas-map { position: static; gap: 8px; }
   .atlas-sheet { --atlas-bias: .5; height: clamp(230px, 66vw, 340px); border-radius: 14px; }
-  .atlas-cartouche, .spotlight-tip { display: none; }
+  .atlas-cartouche, .atlas-sea { display: none; }
+  .shallow-0 { stroke-width: 44px; } .shallow-1 { stroke-width: 28px; } .shallow-2 { stroke-width: 12px; }
   .spotlight-nav button { min-width: 44px; min-height: 44px; }
   .spotlight-track { gap: 12px; padding-inline: calc(50% - min(150px, 39vw)); }
   .postcard { flex-basis: min(300px, 78vw); }
@@ -565,7 +619,6 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   .trip-panel { max-height: none; }
   .trip-scroll { display: contents; }
   .trip-foot { order: 2; }
-  .preset-list { grid-template-columns: 1fr; }
   .trip-panel:not(.is-open) .settings-fields, .trip-panel:not(.is-open) .trip-divider { display: none; }
   .trip-edit { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 18px; border-radius: 14px; font-weight: 700; color: var(--accent-deep); }
   .fields { grid-template-columns: 1fr; }
@@ -579,16 +632,21 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   #connection { flex-basis: 100%; max-width: none; font-size: 12px; }
   .join-inline .row { flex-wrap: wrap; }
   .join-inline input { flex-basis: 100%; }
-  .join-inline button { flex: 1; }
-  .invite-row { display: grid; justify-items: start; }
+  .join-inline .go-button { flex: 1; }
+  /* The QR code sits beside the room code, so the players and Start are on the first screen. */
+  .invite-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .invite-row .room-code { display: block; }
+  .invite-row .invite-qr svg { width: 116px; height: 116px; }
+  .room-summary { margin-top: 12px; }
+  .seats { grid-template-columns: 1fr; gap: 8px; } .seat { min-height: 46px; } .seat.is-empty ~ .seat.is-empty { display: none; }
   .game-header { min-height: 84px; height: auto; padding: 8px; grid-template-columns: auto 1fr auto; gap: 5px; }
   .game-header-left { display: grid; gap: 0; justify-items: center; }
   .game-header-left button { padding: 4px 10px; min-height: 44px; font-size: 14px; }
   .game-header-left .muted { font-size: 11px; }
   .game-header-right { gap: 4px; flex-direction: row; }
   .help-button { min-height: 44px; padding: 0 10px; }
-  .timer-pill { padding: 5px 9px; gap: 0 4px; display: grid; grid-template-columns: auto auto; justify-content: center; }
-  #timer-prefix { grid-column: 1 / -1; text-align: center; }
+  .timer-pill { padding: 5px 11px; gap: 0 4px; }
+  #timer-prefix { display: none; }
   .timer-pill span { font-size: 11px; }
   .timer-pill strong { font-size: 14px; }
   .target-name { font-size: clamp(18px, 5.4vw, 24px); line-height: 1.3; }
@@ -653,10 +711,11 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   .mobile-rounds h3 { font-size: 15px; }
   .mobile-rounds td { white-space: normal; overflow-wrap: anywhere; }
   .mobile-rounds td:first-child { width: 40%; }
-  .summary-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .summary-actions .primary { grid-column: 1 / -1; }
+  .summary-actions button { flex: 1 1 0; padding-inline: 6px; font-size: 14px; white-space: nowrap; }
+  .summary-actions .primary { flex: 1 0 100%; font-size: 16px; }
   .section-heading { display: block; }
   .summary-item { grid-template-columns: 38% 1fr; }
+  .summary-item canvas { width: 38%; }
   .summary-item-copy { padding: 12px; }
   .summary-item-copy h3 { font-size: 16px; padding-right: 60px; }
   .mini-stamp { width: 58px; font-size: 14px; top: 8px; right: 8px; }
@@ -721,18 +780,20 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
 .map-scale i { position: absolute; inset: 6px 0 auto; height: 5px; border-radius: 1px; background: linear-gradient(90deg, var(--accent-deep) 50%, var(--gold) 50%); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--paper-light) 85%, transparent); }
 .map-scale span { position: absolute; top: 14px; transform: translateX(-50%); font: 600 11px/1.3 var(--mono); white-space: nowrap; text-shadow: 0 0 3px var(--paper-light), 0 0 3px var(--paper-light); }
 .map-scale .map-scale-label { left: 100%; }
-/* The rail's postmark row: earned ones carry the score, the current one waits, the rest are empty slots. */
-.trail { display: flex; flex-wrap: wrap; gap: 10px 8px; margin: 0; padding: 0; list-style: none; }
-.trail li { display: grid; place-items: center; width: 46px; aspect-ratio: 1; border-radius: 50%; font: 800 15px/1 var(--serif); font-variant-numeric: tabular-nums; }
-.trail-slot { border: 1.5px dashed var(--slot); }
-.trail-now { border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-deep); }
-.trail-now span { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
-.trail-got { color: var(--red); border: 3px double currentColor; background: var(--paper-light); transform: rotate(var(--tilt, -6deg)); }
-.trail-got.tier-miss { color: var(--accent); }
-.trail-got.tier-skip, .trail-got.tier-none, .trail-got.tier-void { color: var(--muted); border: 1.5px dashed currentColor; }
-.trail.is-dense { gap: 6px; }
-.trail.is-dense li { width: 24px; border-width: 1.5px; }
-.trail.is-dense span { display: none; }
+/* The desktop rail's itinerary: a numbered stop per question, with a line running through them. Phones do not show it. */
+.trail { display: none; margin: 0; padding: 0; list-style: none; }
+.stop { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 0; font-size: 15px; }
+.stop::before { content: ""; position: absolute; left: 12px; top: 0; bottom: 0; border-left: 2px dotted var(--slot); }
+.stop:first-child::before { top: 50%; } .stop:last-child::before { bottom: 50%; }
+.stop i { position: relative; display: grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--slot); border-radius: 50%; background: var(--surface); color: var(--muted); font: 700 12px/1 var(--mono); }
+.stop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.4 var(--serif); color: var(--accent-deep); }
+.stop b { font: 900 18px/1 var(--serif); font-variant-numeric: tabular-nums; color: var(--red); }
+.stop[class*="tier-"] i { border-color: var(--red); background: var(--red); color: var(--on-red); }
+.stop.tier-miss i { border-color: var(--accent); background: var(--accent); } .stop.tier-miss b { color: var(--accent); }
+.stop.tier-skip i, .stop.tier-none i, .stop.tier-void i { border-color: var(--slot); background: var(--track-soft); color: var(--muted); } .stop.tier-skip b, .stop.tier-none b, .stop.tier-void b { color: var(--muted); }
+.stop.is-now::after { content: ""; position: absolute; z-index: -1; inset: 3px -12px; border-radius: 12px; background: var(--accent-soft); }
+.stop.is-now:not([class*="tier-"]) i { border-color: var(--accent); color: var(--accent-deep); }
+.stop.is-ahead { opacity: .7; }
 .estimate { display: grid; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .estimate[hidden] { display: none; }
 .estimate p { margin: 0; }
@@ -769,6 +830,8 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   .players-toggle { top: calc(var(--edge) + var(--head-h, 170px) + 12px); right: calc(var(--edge) + 24px); }
   .map-guide { top: calc(var(--edge) + 18px); left: calc(var(--edge) + 18px); }
   .is-answering.is-single .rail-body { display: flex; flex-direction: column; gap: 18px; position: absolute; z-index: 2; right: var(--edge); top: calc(var(--edge) + var(--head-h, 170px)); bottom: calc(var(--edge) + var(--dock-h, 220px)); width: var(--rail); padding: 20px 26px 14px; overflow: hidden; }
+  .trail { flex: 1 1 auto; position: relative; z-index: 0; display: grid; grid-auto-rows: minmax(30px, 54px); align-content: start; min-height: 0; margin-inline: -14px; padding-inline: 14px; overflow: hidden; }
+  .trail.in-result { margin-top: 22px; padding-top: 14px; grid-auto-rows: 46px; border-top: 1px dashed var(--line); }
   .rail-body .play-tip { display: block; margin: auto 0 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
   .is-single.is-landmark.is-answering .target-kicker { display: none; }
   .game-dock { left: auto; right: var(--edge); bottom: var(--edge); transform: none; width: var(--rail); max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px 26px 24px; border: 0; border-top: 1px dashed var(--line); border-radius: 0 0 20px 20px; background: transparent; box-shadow: none; }
@@ -780,7 +843,7 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   .dock-actions button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; border-color: var(--line); border-radius: 12px; background: var(--card); color: var(--ink); white-space: nowrap; }
   #finish-stroke, #submit, #next, #seen, #force, #retry, #report-failure, .action-note, .input-switch { grid-column: 1 / -1; }
   .dock-actions .input-switch button { flex: 1; justify-content: center; min-height: 38px; }
-  .dock-actions #submit, .dock-actions #next { justify-content: center; min-height: 60px; border-radius: 16px; font-size: 18px; letter-spacing: .08em; }
+  .dock-actions #submit, .dock-actions #next, .dock-actions #force.primary { justify-content: center; min-height: 60px; border-radius: 16px; font-size: 18px; letter-spacing: .08em; }
   .dock-actions #submit { color: var(--on-red); background: var(--red); border-color: var(--red); box-shadow: 0 8px 18px color-mix(in srgb, var(--red) 20%, transparent); }
   .dock-actions #submit:hover:not(:disabled) { background: var(--red-deep); }
   .dock-actions #next, .dock-actions #force.primary { color: var(--surface); background: var(--accent); border-color: var(--accent); }
@@ -818,6 +881,22 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   /* The switch, Undo, Skip and Send share one row on a 360 px phone. */
   .dock-actions #submit { min-width: 6em; }
 }
+/* Upright phones: a larger question. Single-player reveals get a result sheet as tall as what it says (JS keeps --sheet-h
+   current) and the map takes the rest; long results stop at half the screen and scroll. */
+@media (max-width: 760px) and (min-height: 501px) {
+  .target-name:not(.is-long) { font-size: clamp(27px, 8.4vw, 33px); line-height: 1.2; }
+  .target-kicker { font-size: 14px; }
+  .is-single.is-reveal { --sheet: var(--sheet-h, calc(52dvh - 93px)); }
+  .is-single.is-reveal:not(.result-collapsed) .result-panel { height: auto; min-height: 112px; max-height: calc(52dvh - 93px); }
+  .is-single.is-reveal:not(.result-collapsed) .map-wrap { bottom: calc(var(--sheet) + 93px); }
+  .is-single.is-reveal:not(.result-collapsed) .zoom, .is-single.is-reveal:not(.result-collapsed) .map-north { bottom: calc(var(--sheet) + 105px); }
+  .is-single.is-reveal:not(.result-collapsed) .stamp { bottom: calc(var(--sheet) - 53px); }
+  .is-single.is-reveal.is-landmark:not(.result-collapsed) .stamp { bottom: calc(var(--sheet) - 15px); }
+  .is-single.is-reveal .landmark-verdict { margin: 0; }
+  .is-single.is-reveal .score-message { margin: 2px 0 0; }
+  .is-single.is-reveal .reveal-place { margin-top: 10px; padding: 10px 14px; }
+}
+@media (max-width: 380px) { .lobby-room .room-code { font-size: 32px; } }
 /* Narrow phones: "N 秒後結算" and both buttons have to share one row with Leave and the question number. */
 @media (max-width: 400px) {
   .game-header { padding-inline: 8px; }
@@ -835,5 +914,5 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; line-height: 1.7; }
   .room-fields .room-entry { grid-column: 1 / -1; }
   .join-inline .row { flex-wrap: nowrap; }
   .join-inline input { flex: 1 1 0; min-width: 0; }
-  .join-inline button { flex: 0 0 auto; }
+  .join-inline .go-button { flex: 0 0 auto; }
 }

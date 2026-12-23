@@ -1,7 +1,7 @@
 import { SoloEngine } from './solo-engine.js';
 import { selectQuestions } from './solo-game.js';
 import { recentQuestions, rememberQuestions } from './recent.js';
-import { extentForSettings, displayName } from '../shared/rules.js';
+import { extentForQuestion, displayName } from '../shared/rules.js';
 import { landmarkRulesForSettings, tapRulesForSettings } from '../shared/scoring.js';
 
 const newId=()=>crypto.randomUUID();
@@ -28,11 +28,11 @@ export class MultiplayerHTTP {
         ...(!input.url?{body:JSON.stringify(input)}:{})});
     } catch(cause) {
       if(cause.name!=='TypeError'&&cause.name!=='TimeoutError')throw cause;
-      throw Object.assign(new Error('暫時無法連線，請檢查網路後重試。',{cause}),{code:'network'});
+      throw Object.assign(new Error('暫時無法連線，請檢查網路後重試',{cause}),{code:'network'});
     }
-    let value;try{value=await response.json();}catch{throw Object.assign(new Error('服務暫時無法回應，請稍後重試。'),{code:'unavailable',status:response.status});}
+    let value;try{value=await response.json();}catch{throw Object.assign(new Error('服務暫時無法回應，請稍後重試'),{code:'unavailable',status:response.status});}
     if(!response.ok){
-      const error=Object.assign(new Error(value.message||'請求失敗，請稍後重試。'),{code:value.error,status:response.status});
+      const error=Object.assign(new Error(value.message||'請求失敗，請稍後重試'),{code:value.error,status:response.status});
       if(this.readyState===1&&['room_closed','identity_lost','version_mismatch'].includes(error.code)){
         if(this.session)this.removePending();
         this.pending=null;
@@ -83,20 +83,20 @@ export class MultiplayerHTTP {
     let phase=s.phase==='reveal'?'reveal-scores':s.phase;
     if(s.phase==='playing')phase=this.now()<s.start?'countdown':this.localError?'error':this.pending||me.submitted||this.now()>=s.deadline?'scoring':'answering';
     const id=d.questions[s.index],region=this.data.regions.find(r=>r.id===id),current=d.rounds.find(r=>r.id===s.round),settings=d.settings;
-    const extent=extentForSettings(settings,this.data.regions,this.data.bounds);
-    const q=s.round?{id:s.round,regionId:id,name:displayName(region,d.settings,this.data.regions)||id,officialName:region?.officialName,anchorLabel:region?.anchorLabel,number:s.index+1,count:d.questions.length,start:s.start,deadline:s.deadline,extent,
+    const extent=extentForQuestion(settings,region,this.data.regions,this.data.bounds);
+    const q=s.round?{id:s.round,regionId:id,name:displayName(region,d.settings,this.data.regions)||id,officialName:region?.officialName,anchorLabel:region?.anchorLabel,county:region?.county,number:s.index+1,count:d.questions.length,start:s.start,deadline:s.deadline,extent,
       points:this.pending?.points||this.draftPoints,revision:0,locked:Boolean(this.pending||me.submitted||this.now()>=s.deadline),checking:this.calculating,
       results:current?.results||null,voided:current?.voided||false,neutralNames:region?.neutralNames||[],scoredAt:s.now,nextAt:s.nextAt??null}:null;
     const state={type:'state',free:true,code:d.code,mode:'multi',rulesVersion:d.versions.rulesVersion,phase,gameId:s.game,hostId:players.find(p=>p.seat===s.host)?.id,you:me.id,players,settings,settingsRevision:s.plan,
       serverNow:this.now(),question:q,notices:[],expiresAt:s.expires,localFailure:this.localError,canReportFailure:this.localError==='calculation'&&(this.pending?.attempts||0)>=2,
-      error:this.localError==='upload'?'圈選與成績已保留，請確認連線後重新送出。':'計分失敗，圈選已保留，請重試。',
+      error:this.localError==='upload'?'圈選與成績已保留，請確認連線後重新送出':'計分失敗，圈選已保留，請重試',
       roundStandings:d.roundStandings,cumulativeStandings:d.cumulativeStandings,standings:s.phase==='results'?d.cumulativeStandings:null,
       history:s.phase==='results'?d.rounds.map(r=>{const region=this.data.regions.find(q=>q.id===r.regionId);return{...r,name:displayName(region,d.settings,this.data.regions)||r.regionId,officialName:region?.officialName,anchorLabel:region?.anchorLabel};}):null};
     this.state=state;this.lastPhase=phase;this.emit(state);
   }
   async loadEngine() {
     const d=this.details,key=`${this.summary.room}:${this.summary.plan}`;
-    if(JSON.stringify(d.versions)!==JSON.stringify(this.versions))throw new Error('遊戲已更新，請重新整理後再開房或加入新房。');
+    if(JSON.stringify(d.versions)!==JSON.stringify(this.versions))throw new Error('遊戲已更新，請重新整理後再開房或加入新房');
     if(this.engineKey!==key){
       const rules=landmarkRulesForSettings(d.settings,this.data.regions.find(r=>r.id===d.settings.county)?.areaM2);
       this.engine?.close();this.engineKey=key;this.engine=this.engineFactory(this.manifest,this.data,d.questions,rules,tapRulesForSettings(d.settings,this.data.regions,this.data.bounds));
@@ -111,7 +111,7 @@ export class MultiplayerHTTP {
     if(this.lastPhase==='countdown'&&this.now()>=s.start)this.publish();
   }
   storageKey(){return`circle-pending:${this.session?.code}`;}
-  persistPending(){try{if(!this.storage)throw new Error();this.storage.setItem(this.storageKey(),JSON.stringify(this.pending));return true;}catch{this.message('無法儲存圈選；請保持此頁開啟，直到送出成功。');return false;}}
+  persistPending(){try{if(!this.storage)throw new Error();this.storage.setItem(this.storageKey(),JSON.stringify(this.pending));return true;}catch{this.message('無法儲存圈選；請保持此頁開啟，直到送出成功');return false;}}
   removePending(){try{this.storage?.removeItem(this.storageKey());}catch{}}
   restorePending(){
     try{const p=JSON.parse(this.storage?.getItem(this.storageKey())||'null');if(p&&p.gameId===this.summary.game&&p.questionId===this.summary.round&&Array.isArray(p.points)&&p.points.length<=2048){
@@ -165,7 +165,8 @@ export class MultiplayerHTTP {
           if(m.type==='start'&&this.details?.questions?.length)rememberQuestions(this.details.settings.challenge,this.details.questions);}
         resolve(true);
       }catch(error){
-        if(!(error.code==='round_changed'&&['next','force-next'].includes(m.type)))this.message(error.message);
+        // Settings changed while this player was still loading: the sync below loads the new ones, so there is nothing to say.
+        if(!(error.code==='round_changed'&&['next','force-next'].includes(m.type))&&!(error.code==='state_changed'&&m.type==='loaded'))this.message(error.message);
         if(['round_changed','state_changed'].includes(error.code))await this.syncOnce().catch(()=>{});
         resolve(false);
       }

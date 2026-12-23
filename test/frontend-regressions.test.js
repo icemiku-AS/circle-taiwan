@@ -6,7 +6,7 @@ import { area, createScoring } from '../shared/scoring.js';
 import { matchControl, playerLabel, removePrompt } from '../public/controls.js';
 import { StrokeAreas, shownArea } from '../public/estimate.js';
 import { GameMap } from '../public/map.js';
-import { areaText, landmarkDetails, landmarkFeedback, multiplayerRulesText, speedBonusRule } from '../public/share.js';
+import { areaText, landmarkDetails, landmarkFeedback, speedBonusRule } from '../public/share.js';
 import { tilePlan, TILE_CACHE_BYTES } from '../public/clue-tiles.js';
 import { SoloAssets } from '../public/solo-assets.js';
 
@@ -104,13 +104,8 @@ test('面積單位：小於 10,000 m² 用 m²，其餘 km²；估分、揭曉�
   assert.equal(landmarkDetails(hit), '命中 · 面積 1,000 m²');
 });
 
-test('快手加成說明：關閉只寫最高 10 點；開啟分開基本分 10 點與每題最高 11 點，並寫明同時送出都加', () => {
-  const off = multiplayerRulesText('circle-taiwan-1.0', 'county', false), on = multiplayerRulesText('circle-taiwan-1.0', 'county', true);
-  assert.match(off, /最高得 10 點/); assert.doesNotMatch(off, /11 點|快手/);
-  assert.match(on, /基本分，最高 10 點/); assert.match(on, /吻合度 50%以上且最早送出的人加 1 點，同時送出都加；每題最高 11 點/);
-  assert.equal(on.match(/11 點/g).length, 1, 'the total is stated once');
-  assert.match(multiplayerRulesText('circle-taiwan-1.0', 'landmark', true), /得分 50 分以上/);
-  assert.match(speedBonusRule('landmark'), /^得分 50 分以上/);
+test('快手加成說明：一句話講完門檻與加點', () => {
+  assert.equal(speedBonusRule('county'), '吻合度 50%以上、最早送出的人多 1 點'); assert.equal(speedBonusRule('landmark'), '50 分以上、最早送出的人多 1 點');
 });
 
 test('夜間快取：轉色副本算進 96 MiB 預算，換夜間時淘汰視野外的舊圖塊，視野內的不動', () => {

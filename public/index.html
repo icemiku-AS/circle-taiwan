@@ -5,13 +5,13 @@
   <meta name="color-scheme" content="only light">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f3ead7">
-  <meta name="description" content="憑印象圈出台灣行政區與景點，支援單人挑戰與 2～8 人對戰。">
+  <meta name="description" content="憑印象圈出台灣行政區與景點，支援單人挑戰與 2～8 人對戰">
   <link rel="canonical" href="https://circle.hiyaowl.com/">
   <!-- Open Graph / Facebook / LINE -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://circle.hiyaowl.com/">
   <meta property="og:title" content="圈出台灣｜Circle Taiwan">
-  <meta property="og:description" content="憑印象圈出台灣行政區與景點，支援單人挑戰與 2～8 人對戰。">
+  <meta property="og:description" content="憑印象圈出台灣行政區與景點，支援單人挑戰與 2～8 人對戰">
   <meta property="og:image" content="https://circle.hiyaowl.com/og-image-v1.0.1.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1730">
@@ -20,7 +20,7 @@
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="圈出台灣｜Circle Taiwan">
-  <meta name="twitter:description" content="憑印象圈出台灣行政區與景點，支援單人挑戰與 2～8 人對戰。">
+  <meta name="twitter:description" content="憑印象圈出台灣行政區與景點，支援單人挑戰與 2～8 人對戰">
   <meta name="twitter:image" content="https://circle.hiyaowl.com/og-image-v1.0.1.png">
   <meta name="twitter:image:alt" content="圈出台灣 Circle Taiwan｜把記憶，圈成一座島">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
@@ -38,7 +38,7 @@
   </header>
   <main>
     <div id="error" role="alert" hidden></div>
-    <p id="line-hint" class="line-hint page-shell" hidden><span>在 LINE 裡圈選時往下拖，容易把視窗一起滑掉。建議改用手機瀏覽器開啟，或作答時切到「點點」。</span><a id="line-open" href="/?openExternalBrowser=1">用瀏覽器開啟</a><button type="button" class="text-link" data-action="dismiss-line-hint">知道了</button></p>
+    <p id="line-hint" class="line-hint page-shell" hidden><span>在 LINE 裡圈選時往下拖，容易把視窗一起滑掉。建議改用手機瀏覽器開啟，或作答時切到「點點」</span><a id="line-open" href="/?openExternalBrowser=1">用瀏覽器開啟</a><button type="button" class="text-link" data-action="dismiss-line-hint">知道了</button></p>
     <section id="home" class="page-shell home-main" aria-label="遊戲設定"><div class="home-atlas"><div id="home-map" class="atlas-map"></div><div id="home-form" class="home-side"></div></div></section>
     <section id="lobby" class="page-shell" hidden aria-label="多人房間"></section>
     <section id="play" class="game-screen" hidden aria-label="作答與揭曉">
@@ -55,26 +55,30 @@
         <div class="zoom" role="group" aria-label="地圖縮放"><button type="button" data-action="zoom-in" aria-label="放大地圖">＋</button><button type="button" data-action="zoom-out" aria-label="縮小地圖">−</button><button type="button" data-action="home-map" aria-label="回到題目範圍">⌂</button></div>
         <div class="map-north" aria-hidden="true"><svg class="map-compass" viewBox="-15 -27 30 42"><text y="-16" text-anchor="middle">N</text><circle r="10"/><path class="needle" d="M0-10l3.4 10h-6.8z"/><path d="M0 10l3.4-10h-6.8z"/></svg><div class="map-scale" id="map-scale"><i></i><span>0</span><span class="map-scale-label">50 km</span></div></div>
         <div class="rail-body">
-          <ol class="trail" id="trail" aria-label="這局的郵戳"></ol>
+          <ol class="trail" aria-label="這局的行程"></ol>
           <div class="estimate" id="estimate" hidden><p class="estimate-label">如果圈中了，這題約可拿</p><p class="estimate-score"><strong id="estimate-score">—</strong><small>分</small></p><div class="estimate-bar"><i id="estimate-fill"></i></div><p class="estimate-note"><span id="estimate-note">還沒圈</span><span>圈越小越高分，景點要在圈裡</span></p></div>
-          <p class="play-tip">按住拖曳圈出範圍，放開就封閉；右鍵拖曳移動地圖、滾輪縮放。圈好了按「寄出」，就會蓋上郵戳、揭曉答案。</p>
+          <p class="play-tip"></p>
         </div>
-        <aside id="result-panel" class="result-panel" hidden aria-label="玩家與本題結果"><div id="single-result"></div><div id="multiplayer-panel"><div class="result-head"><div id="ranking-tabs" class="segmented ranking-tabs" role="tablist" aria-label="排名範圍" hidden></div><button type="button" class="quiet" id="multi-toggle-result" data-action="toggle-result" aria-controls="round-rankings" hidden>收合</button></div><div id="players"></div><div id="round-rankings"></div><div id="compare"></div><p id="landmark-detail" role="status" hidden></p><div id="room-feedback"></div></div><p id="reveal-status" role="status"></p></aside>
+        <aside id="result-panel" class="result-panel" hidden aria-label="玩家與本題結果"><div id="single-result"></div><div id="multiplayer-panel"><div class="result-head"><div id="ranking-tabs" class="segmented ranking-tabs" role="tablist" aria-label="排名範圍" hidden></div><button type="button" class="quiet" id="multi-toggle-result" data-action="toggle-result" aria-controls="round-rankings" hidden>收合</button></div><div id="players"></div><div id="round-rankings"></div><div id="compare"></div><p id="landmark-detail" role="status" hidden></p><div id="room-feedback"></div><ol class="trail in-result" aria-label="這局的行程"></ol></div><p id="reveal-status" role="status"></p></aside>
         <div class="game-dock">
           <div class="tools" role="group" aria-label="地圖操作模式"><button type="button" data-action="draw" aria-pressed="true">✎ 圈選</button><button type="button" data-action="move" aria-pressed="false">↔ 移動</button></div>
           <div class="dock-actions"><div class="input-switch" id="input-switch" role="group" aria-label="觸控圈選方式" hidden><button type="button" data-action="input-free" aria-pressed="true" aria-label="徒手圈選：單指拖曳">徒手</button><button type="button" data-action="input-tap" aria-pressed="false" aria-label="點點連線：一下一下點出邊界">點點</button></div><button type="button" data-action="finish-stroke" id="finish-stroke" hidden>封閉筆畫</button><button type="button" data-action="undo" id="undo" class="quiet" data-key="Ctrl Z" aria-label="復原上一次圈選或重畫" disabled>復原</button><button type="button" data-action="clear" id="clear" class="quiet" data-key="R">重畫</button><button type="button" data-action="skip-question" id="skip-question" class="quiet" data-key="S" hidden>跳過</button><button type="button" data-action="submit" id="submit" class="stamp-button" data-key="Enter">寄出 →</button><button type="button" data-action="next" id="next" class="primary" data-key="Enter" hidden>下一題 →</button><button type="button" data-action="seen" id="seen" class="primary" hidden>我看完了</button><button type="button" data-action="force-next" id="force" hidden>房主換題</button><button type="button" data-action="retry" id="retry" hidden>重新計分</button><button type="button" data-action="calculation-failed" id="report-failure" hidden>回報本題無法計分</button></div>
-          <p id="failure-note" class="action-note" hidden>全房本題將作廢，不計分。</p>
+          <p id="failure-note" class="action-note" hidden>全房本題將作廢，不計分</p>
         </div>
       </div>
     </section>
     <section id="results" class="page-shell summary-main" hidden aria-label="整局成績"></section>
   </main>
   <footer class="page-shell">
-    <p>靈感來自 <a href="https://kskdazegames.com/games/kenkyo" target="_blank" rel="noreferrer">KSKだぜGAMES《県境王》</a>，感謝原作。</p>
+    <p>靈感來自 <a href="https://kskdazegames.com/games/kenkyo" target="_blank" rel="noreferrer">KSKだぜGAMES《県境王》</a>，感謝原作</p>
     <p><a href="/data-notes.html" target="_blank" rel="noreferrer">資料來源與授權</a> · <a href="https://github.com/icemiku-AS/circle-taiwan" target="_blank" rel="noreferrer">GitHub 原始碼 (AGPL 3.0)</a> · <a href="https://p.ecpay.com.tw/A215FA9" target="_blank" rel="noreferrer">贊助作者</a></p>
     <p hidden><img class="visitor-count" data-src="https://hits.sh/circle.hiyaowl.com.svg?label=瀏覽人次&amp;color=6b7c52" alt="訪客計數"></p>
   </footer>
-  <dialog id="help-dialog" aria-labelledby="help-title"><form method="dialog"><div class="row"><h2 id="help-title">玩法與操作</h2><button aria-label="關閉說明">關閉</button></div><div class="help-tools"><button type="button" data-action="tutorial">再看一次新手教學</button><button type="button" data-action="toggle-sound" aria-pressed="true">音效與震動：<span id="sound-state">開</span></button></div><div id="help-circle"><p>滑鼠左鍵拖曳圈選、右鍵拖曳移動、滾輪縮放。手機與平板用單指圈選，雙指移動與縮放，點兩下放大。揭曉後直接拖移地圖。</p><p>手機也可以在下方切到「點點」：一下一下點出邊界，點回第一個點或按「封閉筆畫」完成；「復原」會收回最後一個點，單指拖曳則是移動地圖。</p><p>拖曳圈選、放開封閉；再畫一次會取代原圈選，「復原」可回到上一個圈選。</p></div><div id="help-tap" hidden><p>點一下：看到名字，在地圖上點一下放圖針，再點一次就會移過去；按「就是這裡」才算作答。拖曳移動地圖，滾輪、雙指或點兩下縮放。鍵盤用方向鍵移動準星、空白鍵放圖針、Enter 作答。</p><p>縣市、指定縣市的鄉鎮和村里會畫出輪廓：點對 100 分，點錯依離正解多遠給分，最多 50 分。景點和全島鄉鎮不畫輪廓，離得越近分數越高：全島題在 1 km 內 100 分，差 10 km 約 80 分、30 km 約 50 分；指定縣市時地圖比較小，標準也跟著變嚴。</p><p>一縣制霸：把一個縣市的鄉鎮市區全部點完，比總共花多少時間；點對會自動跳下一題。</p></div><p>今日五題：每天全台同一組五題。週一縣市，週二、週四鄉鎮市區，週三熱門景點，週五夜市，週末輪流出老街、鐵道車站、溫泉與畢旅景點。每天第一次完成的成績和連續天數記在這台裝置。</p><dl class="shortcut-list" aria-label="鍵盤快捷鍵"><dt><kbd>Enter</kbd></dt><dd>寄出圈選；揭曉後下一題（多人由房主換題，其他人等待自動換題）</dd><dt><kbd>S</kbd></dt><dd>跳過本題（單人）</dd><dt><kbd>Ctrl</kbd>＋<kbd>Z</kbd></dt><dd>復原</dd><dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>放大、縮小、回到題目範圍</dd><dt><kbd>?</kbd></dt><dd>開啟這份說明</dd><dt>聚焦地圖時</dt><dd>方向鍵移動準星、空白鍵加點、Enter 封閉；Shift＋方向鍵移動地圖</dd></dl><p id="help-clues">地圖有地形、河川與道路可以對照，不顯示地名與行政界線；高手模式只留海岸，計分相同。</p><p id="help-legend">實線是玩家圈選，朱色虛線是正確邊界；金色圈對、綠色多圈、朱色漏圈、灰色不計分。</p><section id="help-administrative"><p>遊戲範圍為臺灣本島，以及旗津、和平島、漁光島、彰濱鹿港區、布袋商港與三仙台的指定陸塊。其他離島及未納入的沿岸島塊不出題，港池與海面不計分。</p><p>吻合度以 IoU 計算：圈對面積 ÷ 聯集面積。海面與指定內部中立區不計分；圈錯遊戲範圍內其他陸地仍算多圈。圈對、多圈與漏圈的百分比皆以聯集面積為分母；整局平均使用原始分數計算，最後顯示 2 位小數。</p></section><p id="help-landmark" hidden>景點涵蓋本島 19 縣市：熱門 100、畢旅回憶，以及夜市、老街、鐵道車站、溫泉主題題包；指定縣市時有縣市精選 20 題，全部題庫 1,683 題。圈住景點位置即命中，邊界也算；未中為 0 分。命中後，完整圈選面積越小分數越高，海面也計入面積；約 3.14 km² 以下為 100 分，大圈至少 10 分；縣市局圈到該縣市面積即為 10 分保底。揭曉的距離為景點到圈選區域的最短距離。位置依觀光署開放資料的代表點判定；官方未收錄或座標明顯有誤的少數地點，改用 Wikidata／OpenStreetMap 的代表點。</p><section id="help-single"><p>單人不限時，送出立即揭曉；跳過記 0 分。生存模式一直出題：景點沒圈進去、其他挑戰吻合度沒超過 50% 都算失誤，失誤 3 次或題目出完就結束，最多 50 題。系統計分失敗可重試或重畫，不記為 0 分。重新整理或離開頁面會結束本局。</p></section><section id="help-multi" hidden><p id="multi-scoring-rule">每題依名次與吻合度最高得 10 點；同分依平均吻合度排序，相同則並列。作廢題不計積分、平均與時間。</p><p id="multi-scoring-details">每題以兩位小數的吻合度排名，並列採 1、1、3。名次分依開局人數由 8 至 1 點分配，且不超過吻合度每滿 10% 的點數；再加神準獎勵：75% 起加 1 點，90% 起改加 2 點。未作答或無效筆畫為 0 點，離場不改變本局人數；時間只供檢視。</p><p>所有玩家準備後由房主開始，倒數 6 秒作答。送出後不能修改；全部送達即揭曉，10 秒後自動換題，房主也可立即換題。</p><p>截止 10 秒後仍有人未交卷，房主可強制結算，未交卷者記 0 分與完整限時。計分重試仍失敗而回報時，全房該題作廢，不計積分、平均與時間；整局無有效題不產生名次。</p><p>房主離開會關房，30 分鐘沒有有效操作也會到期。結算後可按「返回大廳」，等待房主開下一局。</p></section></form></dialog>
+  <dialog id="help-dialog" aria-labelledby="help-title"><form method="dialog"><div class="row"><h2 id="help-title">玩法說明</h2><button type="button" class="help-coach" data-action="tutorial">新手教學</button><button class="help-close" aria-label="關閉說明">關閉</button></div>
+    <dl id="help-list" class="help-list"></dl>
+    <details class="help-more"><summary>計分細節</summary><ul id="help-notes"></ul></details>
+    <details class="help-more help-keys"><summary>鍵盤快捷鍵</summary><dl class="shortcut-list" aria-label="鍵盤快捷鍵"><dt><kbd>Enter</kbd></dt><dd>寄出圈選；揭曉後下一題（多人由房主換題，其他人等待自動換題）</dd><dt><kbd>S</kbd></dt><dd>跳過本題（單人）</dd><dt><kbd>Ctrl</kbd>＋<kbd>Z</kbd></dt><dd>復原</dd><dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>放大、縮小、回到題目範圍</dd><dt><kbd>?</kbd></dt><dd>開啟這份說明</dd><dt>聚焦地圖時</dt><dd>方向鍵移動準星、空白鍵加點、Enter 封閉；Shift＋方向鍵移動地圖</dd></dl></details>
+  </form></dialog>
   <dialog id="coach-dialog" class="coach-dialog" aria-labelledby="coach-title"></dialog>
   <dialog id="review-dialog" class="review-dialog" aria-labelledby="review-dialog-title"><form method="dialog"><div class="row"><h2 id="review-dialog-title">逐題對照</h2><button aria-label="關閉對照圖">關閉</button></div><p id="review-dialog-meta" class="muted"></p><div class="review-dialog-frame"><canvas id="review-dialog-canvas" width="880" height="640" aria-label="放大檢視圈選與正確答案對照"></canvas></div><p class="pool-note" hidden></p></form></dialog>
   <script type="module" src="/app.js"></script>

@@ -120,7 +120,8 @@ export class SoloAssets {
     return this.landmarkViews.get(key);
   }
   // Tap games: the outlines a player chooses between, and each region's own shape for highlighting the one under the pin.
-  // A whole-island town game has too many towns to outline (or download), so it shows county lines and scores by place alone.
+  // A whole-island town game starts from the county lines; each question then asks again for its own county. In expert
+  // games it stays on the island and scores by place alone.
   // bounds: each region's box from the catalogue, so finding the one under a pin walks only a few outlines.
   async tapBoundaries({ challenge, scope, county, town }, bounds = new Map()) {
     const listed = regions => regions.map(({ id, geometry }) => ({ id, geometry, bounds: bounds.get(id) }));

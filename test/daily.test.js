@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { DAILY_KEY, DAILY_START, dailyDays, dailyNumber, dailyPlan, dailyRecord, dailySettings, dailyShareText, dailyStatus, dailyTheme, saveDaily, seededRandom, shiftDate, taipeiDate, weekdayName } from '../public/daily.js';
+import { DAILY_KEY, DAILY_START, dailyDays, dailyKind, dailyNumber, dailyPlan, dailyRecord, dailySettings, dailyShareText, dailyStatus, dailyStreak, dailyTheme, saveDaily, seededRandom, shiftDate, taipeiDate, weekdayName } from '../public/daily.js';
 import { SoloGame, createSoloRecord } from '../public/solo-game.js';
 
 const memory = () => { const values = new Map(); return { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)) }; };
@@ -52,7 +52,7 @@ test('每天只記第一次完成的成績；壞資料或無法儲存都不擋�
   const storage = memory(), plan = dailyPlan(data, '2026-12-14');
   const results = [{ score: 91.234, elapsed: 12345, status: 'ok' }, { score: 0, elapsed: 3000, status: 'skipped' }, null, { score: 55, elapsed: 8000, status: 'ok' }, { score: 76, elapsed: 9000, status: 'ok' }];
   const record = dailyRecord(plan, results, { score: 44.45, time: 32.3 }, 'data-v1', 1000);
-  assert.deepEqual(Object.keys(record), ['date', 'number', 'rules', 'data', 'challenge', 'pool', 'questions', 'results', 'score', 'time', 'finishedAt']);
+  assert.deepEqual(Object.keys(record), ['date', 'number', 'play', 'rules', 'data', 'challenge', 'pool', 'questions', 'results', 'score', 'time', 'finishedAt']);
   assert.deepEqual(record.results[0], { score: 91.23, time: 12.3, status: 'ok' });
   assert.deepEqual(record.results[2], { score: 0, time: 0, status: 'unanswered' });
   assert.equal(record.pool, null);
@@ -100,14 +100,40 @@ test('單人狀態帶出今日五題的日期與期數，首頁、結算與說�
   const [app, html, css, share] = await Promise.all(['../public/app.js', '../public/index.html', '../public/style.css', '../public/share.js'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
   assert.match(app, /data-action="daily-start">開始 →<\/button>/);
   assert.match(app, /data-action="daily-copy">複製成績<\/button>/);
-  assert.match(app, /\$\{mode === 'single' && !tap \? dailyCard\(\) : ''\}\$\{presets\}/, 'the card sits above the one-tap trips');
-  assert.match(app, /await runLocal\(dailyPlan\(defaultData\)\)/);
+  assert.match(app, /\$\{single \? dailyCard\(settings\.play\) : ''\}\$\{presets\}/, 'the card sits above the one-tap trips, for circling and tapping alike');
+  assert.match(app, /await runLocal\(dailyPlan\(defaultData, undefined, settings\.play\)\)/);
   assert.match(app, /if \(plan\) record\.daily = \{ date: plan\.date, number: plan\.number \};/);
   assert.match(app, /if \(state\) \{ if \(!state\.daily\) settings = \{ \.\.\.state\.settings \};/, 'a daily game leaves the itinerary in the form alone');
   assert.match(app, /bootstrapRetry = \(\) => runLocal\(plan\);/, 'retrying a failed load keeps it a daily game');
   assert.match(app, /const daily = state\.daily \? dailyResult\(mine\) : null;/);
   assert.match(app, /saveDaily\(dailyRun\)/);
-  assert.match(html, /<p>今日五題：每天全台同一組五題。/);
   assert.match(css, /\.daily-card \{[^}]*border-left: 4px solid var\(--red\)/);
   assert.match(share, /state\.daily \? `今日五題 No\.\$\{state\.daily\.number\}` : '旅行明信片'/);
+});
+
+test('點一下也有今日五題：主題相同、題目不重複，圈的那一組不受影響', async () => {
+  for (let i = 0; i < 14; i++) {
+    const date = shiftDate('2026-12-14', i), circle = dailyPlan(data, date), tap = dailyPlan(data, date, 'tap');
+    assert.equal(tap.settings.play, 'tap'); assert.equal(circle.settings.play, 'circle');
+    assert.equal(dailyTheme(tap.settings), dailyTheme(circle.settings)); assert.equal(tap.number, circle.number);
+    assert.deepEqual(dailyPlan(data, date, 'tap'), tap);
+    const count = data.regions.filter(r => r.id.startsWith(circle.settings.challenge === 'landmark' ? circle.settings.pool : circle.settings.challenge[0] === 'c' ? 'c' : 't')).length;
+    if (count >= 10) assert.ok(tap.questions.every(id => !circle.questions.includes(id)), `${date} keeps the two sets apart`);
+  }
+});
+
+test('點一下的今日五題：成績分開記、連續天數合計、分享文字說得出玩法', () => {
+  const storage = memory(), counties = dailyPlan(data, '2026-12-14', 'tap'), spots = dailyPlan(data, '2026-12-16', 'tap');
+  const tapped = dailyRecord(counties, [100, 100, 33, 100, 10].map(score => ({ score, elapsed: 900, status: 'valid', tap: { hit: score === 100, distanceM: score === 100 ? 0 : 16700.4 } })), { score: 68.6, time: 4.5 }, null);
+  assert.equal(tapped.play, 'tap'); assert.equal(dailyKind(tapped), 'tap'); assert.deepEqual(tapped.results[2].tap, { hit: false, distanceM: 16700 });
+  assert.equal(saveDaily(tapped, storage), 'saved');
+  assert.deepEqual(dailyDays(storage), {}, 'the circle game of that day is still open');
+  assert.equal(dailyDays(storage, 'tap')['2026-12-14'].score, 68.6);
+  saveDaily(dailyRecord(dailyPlan(data, '2026-12-15'), [], { score: 40, time: 9 }, null), storage);
+  assert.equal(dailyStreak(storage, '2026-12-15').streak, 2, 'a tapped day and a circled day follow each other');
+  assert.equal(dailyStreak(storage, '2026-12-16').streak, 2);
+  assert.match(dailyShareText(tapped, 2, ''), /^圈出台灣｜今日五題 No\.\d+（點一下） · 縣市 · 2026\.12\.14\n🟩🟩🟥🟩⬜\n平均得分 68\.6 分 · 答對 3 \/ 5 題 · 連續 2 天$/);
+  const near = dailyRecord(spots, [{ score: 58.2, elapsed: 1000, status: 'valid', tap: { hit: false, distanceM: 24000 } }, { score: 90, elapsed: 1000, status: 'valid', tap: { hit: true, distanceM: 4000 } }, { score: 0, status: 'skipped' }], { score: 49.4, time: 2 }, null);
+  assert.equal(dailyKind(near), 'pin'); assert.match(dailyShareText(near, 0, ''), /熱門景點[\s\S]*平均得分 49\.4 分 · 平均差 14\.0 km$/);
+  assert.equal(dailyKind({ challenge: 'landmark' }), 'landmark', 'runs kept before tapping had a daily five still read as circles');
 });

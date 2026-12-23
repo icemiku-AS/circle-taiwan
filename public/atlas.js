@@ -1,5 +1,6 @@
 // Home atlas: a quiet map sheet of the island and a strip of postcards that tours real places.
 // The postcards come from the same reviewed catalogue as the questions; a card that later turns up as a question is just luck.
+import { SEAS, WAVE, letters, shoreRings, waveSpots } from './sea.js';
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KM = 1000, GRID = 50 * KM, HEIGHT = 1000, PAD = 28, CARDS = 10, DWELL = 6000;
 
@@ -37,10 +38,12 @@ export class Atlas {
     const km = n => n * KM * this.scale, outline = landPath(data.land, this.project);
     // The south-west and north-west corners of the island's box are open sea: room for the scale bar and the compass.
     root.innerHTML = `<div class="atlas-sheet">
-      <div class="atlas-cartouche"><p class="atlas-title">把記憶<span>圈成一座島</span></p><p class="atlas-lede">看到地名，憑印象把它圈在地圖上。每圈一題，就像從那裡寄出一張明信片，蓋上一枚當地郵戳。</p></div>
+      <div class="atlas-cartouche"><p class="atlas-title">把記憶<span>圈成一座島</span></p><p class="atlas-lede">看到地名，憑印象把它圈在地圖上</p></div>
       <svg class="atlas-svg" role="img" aria-label="臺灣地圖，圖釘標出目前字卡介紹的景點" preserveAspectRatio="xMidYMid meet">
         <defs><filter id="atlas-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs>
         <g class="atlas-grid"></g>
+        <g class="atlas-sea" aria-hidden="true">${waveSpots(shoreRings(data.land)).map(spot => `<path class="atlas-wave" data-at="${this.project(spot.at).map(n => n.toFixed(1)).join(' ')}" d="${WAVE}"/>`).join('')}${SEAS.flatMap(letters).map(l => `<text class="atlas-sea-name" data-at="${this.project(l.at).map(n => n.toFixed(1)).join(' ')}" text-anchor="middle">${l.char}</text>`).join('')}</g>
+        ${[44, 27, 12].map((_, i) => `<path class="atlas-shallow shallow-${i}" d="${outline}"/>`).join('')}
         <path class="atlas-shadow" d="${outline}"/>
         <path class="atlas-halo" d="${outline}" filter="url(#atlas-glow)"/>
         <path class="atlas-land" d="${outline}"/>
@@ -52,7 +55,7 @@ export class Atlas {
       </svg>
     </div>
     <section class="spotlight" aria-labelledby="spotlight-title" hidden>
-      <div class="spotlight-head"><h2 id="spotlight-title">隨機帶你逛台灣</h2><span class="spotlight-tip">每 6 秒換一張，也可以左右滑</span>
+      <div class="spotlight-head"><h2 id="spotlight-title">隨機帶你逛台灣</h2>
         <div class="spotlight-nav"><button type="button" data-spot="prev" aria-label="上一張字卡">‹</button><button type="button" data-spot="pause" aria-pressed="false" aria-label="暫停輪播">❚❚</button><button type="button" data-spot="next" aria-label="下一張字卡">›</button></div></div>
       <div class="spotlight-track" tabindex="0" aria-label="景點字卡，可左右捲動"></div>
       <div class="spotlight-progress" aria-hidden="true"><i></i></div>
@@ -92,6 +95,13 @@ export class Atlas {
     compass.setAttribute('transform', `translate(${Math.max(+compass.dataset.x, left + 34 * u).toFixed(1)} ${Math.max(+compass.dataset.y, top + 46 * u).toFixed(1)}) scale(${u.toFixed(3)})`);
     bar.setAttribute('transform', `translate(${Math.max(+bar.dataset.x, left + 24 * u).toFixed(1)} ${Math.min(+bar.dataset.y, top + span - 34 * u).toFixed(1)})`);
     this.svg.querySelector('.atlas-pin-scale').setAttribute('transform', `scale(${u.toFixed(3)})`);
+    // Waves keep off the title, the compass and the scale bar.
+    const at = el => el.getAttribute('transform').match(/translate\(([^)]*)\)/)[1].split(' ').map(Number), [cx, cy] = at(compass), [bx, by] = at(bar), length = 50 * KM * this.scale;
+    const taken = [[left, top, left + 300 * u, top + 190 * u], [cx - 36 * u, cy - 44 * u, cx + 36 * u, cy + 30 * u], [bx - 30 * u, by - 18 * u, bx + length + 44 * u, by + 36 * u]];
+    for (const mark of this.svg.querySelectorAll('.atlas-sea > *')) {
+      const [x, y] = mark.dataset.at.split(' ').map(Number); mark.setAttribute('transform', `translate(${mark.dataset.at}) scale(${u.toFixed(3)})`);
+      if (mark.classList.contains('atlas-wave')) mark.classList.toggle('is-covered', taken.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]));
+    }
     this.svg.setAttribute('viewBox', `${left.toFixed(1)} ${top.toFixed(1)} ${width.toFixed(1)} ${span.toFixed(1)}`);
     const [x0, y0, , y1] = this.bounds, lines = [];
     const fromX = x0 + (left - PAD) / this.scale, toX = x0 + (left + width - PAD) / this.scale;
@@ -122,9 +132,9 @@ export class Atlas {
   running() { return !this.paused && !this.hovered && !this.reducedMotion() && !document.hidden && this.root.isConnected && this.root.offsetParent !== null; }
   syncPause() {
     const button = this.root.querySelector('[data-spot="pause"]');
-    // With reduced motion there is no autoplay, so the pause button and the 6-second promise go away.
+    // With reduced motion there is no autoplay, so the pause button goes away.
     const still = this.reducedMotion();
-    button.hidden = still; this.root.querySelector('.spotlight-tip').textContent = still ? '左右滑或按箭頭換一張' : '每 6 秒換一張，也可以左右滑';
+    button.hidden = still;
     button.setAttribute('aria-pressed', String(this.paused)); button.setAttribute('aria-label', this.paused ? '繼續輪播' : '暫停輪播'); button.textContent = this.paused ? '▶' : '❚❚';
     this.root.querySelector('.spotlight').classList.toggle('is-still', !this.running());
   }

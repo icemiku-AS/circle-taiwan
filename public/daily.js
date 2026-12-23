@@ -1,11 +1,14 @@
 // Today's five: on a Taiwan date everyone gets the same five questions, one kind per weekday,
 // and this browser keeps the first finished run of each date and the streak of days in a row.
-import { RULES_VERSION, roundScore, roundTime } from '../shared/rules.js';
+// Circling and tapping each have their own five of the same kind, and their own result; either one keeps the streak going.
+import { RULES_VERSION, inPoints, isTap, roundScore, roundTime, scoreKind } from '../shared/rules.js';
 import { selectQuestions } from './solo-game.js';
 import { shareText } from './passport.js';
+import { scoreText } from './share.js';
 import { localStore } from './storage.js';
 
-export const DAILY_KEY = 'circle-daily';
+export const DAILY_KEY = 'circle-daily', DAILY_TAP_KEY = 'circle-daily-tap';
+const keyOf = play => play === 'tap' ? DAILY_TAP_KEY : DAILY_KEY;
 // Day No.1. Move it to the release date if the numbering should start there.
 export const DAILY_START = '2026-12-12';
 export const DAILY_COUNT = 5;
@@ -25,9 +28,9 @@ export const dailyTheme = s => THEMES[s.challenge === 'landmark' ? s.pool : s.ch
 export const dailyDateLabel = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}（${weekdayName(date)}）`;
 
 // Monday counties, Tuesday and Thursday towns, Wednesday the top 100 landmarks, Friday night markets, weekends a theme.
-export function dailySettings(date) {
+export function dailySettings(date, play = 'circle') {
   const weekday = new Date(midnight(date)).getUTCDay();
-  const base = { scope: 'mainland', county: '', town: '', pool: 'popular', count: DAILY_COUNT, seconds: null, capacity: 5, difficulty: 'easy', speedBonus: false };
+  const base = { play, scope: 'mainland', county: '', town: '', pool: 'popular', count: DAILY_COUNT, seconds: null, capacity: 5, difficulty: 'easy', speedBonus: false };
   if (weekday === 1) return { ...base, challenge: 'county' };
   if (weekday === 2 || weekday === 4) return { ...base, challenge: 'town' };
   // Weeks run Monday to Sunday, counted from Monday 1970-01-05.
@@ -50,41 +53,46 @@ export function seededRandom(text) {
 }
 
 // The date seeds the draw and this browser's recent questions are ignored, so every player with the same game data gets the same five.
-export function dailyPlan(data, date = taipeiDate()) {
-  const { settings, questions } = selectQuestions(data, dailySettings(date), seededRandom(`circle-daily:${date}`), 'single', []);
+// The tap five leave out the circle five of that day: finishing one game must not give away the other.
+export function dailyPlan(data, date = taipeiDate(), play = 'circle') {
+  const tap = play === 'tap', taken = tap ? dailyPlan(data, date).questions : [];
+  const { settings, questions } = selectQuestions(data, dailySettings(date, play), seededRandom(`circle-daily:${tap ? 'tap:' : ''}${date}`), 'single', taken);
   return { date, number: dailyNumber(date), settings, questions };
 }
 
 // What a finished run keeps; the fields are what a later leaderboard would need to receive.
 export function dailyRecord(plan, results, standing, dataVersion, now = Date.now()) {
-  const landmark = plan.settings.challenge === 'landmark';
+  const landmark = plan.settings.challenge === 'landmark', tap = isTap(plan.settings);
   return {
-    date: plan.date, number: plan.number, rules: RULES_VERSION, data: dataVersion || null,
+    date: plan.date, number: plan.number, play: tap ? 'tap' : 'circle', rules: RULES_VERSION, data: dataVersion || null,
     challenge: plan.settings.challenge, pool: landmark ? plan.settings.pool : null, questions: plan.questions.slice(),
     results: results.map(r => ({ score: roundScore(Number.isFinite(r?.score) ? r.score : 0), time: roundTime(Number.isFinite(r?.elapsed) ? r.elapsed : 0), status: r?.status || 'unanswered',
-      ...(landmark ? { landmark: { hit: r?.landmark?.hit === true } } : {}) })),
+      ...(tap ? { tap: { hit: r?.tap?.hit === true, distanceM: Number.isFinite(r?.tap?.distanceM) ? Math.round(r.tap.distanceM) : null } } : landmark ? { landmark: { hit: r?.landmark?.hit === true } } : {}) })),
     score: Number.isFinite(standing?.score) ? standing.score : 0, time: Number.isFinite(standing?.time) ? standing.time : 0, finishedAt: now
   };
 }
 
-export function dailyDays(storage = localStore()) {
+export function dailyDays(storage = localStore(), play = 'circle') {
   try {
-    const days = JSON.parse(storage?.getItem(DAILY_KEY) || '{}')?.days;
+    const days = JSON.parse(storage?.getItem(keyOf(play)) || '{}')?.days;
     if (!days || typeof days !== 'object' || Array.isArray(days)) return {};
     return Object.fromEntries(Object.entries(days).filter(([date, r]) => DATE.test(date) && r && typeof r === 'object' && Array.isArray(r.results)));
   } catch { return {}; }
 }
 
+// The streak counts days, whichever game was played.
+export const dailyStreak = (storage = localStore(), today = taipeiDate()) => dailyStatus({ ...dailyDays(storage, 'tap'), ...dailyDays(storage) }, today);
+
 // The first finished run of a date is the one that counts: a second tab or a restart after finishing leaves it alone.
 // Returns 'saved', 'kept' (that date already has a run) or 'failed' (no storage).
 export function saveDaily(record, storage = localStore()) {
-  const days = dailyDays(storage);
+  const days = dailyDays(storage, record.play);
   if (days[record.date]) return 'kept';
   days[record.date] = record;
   const kept = Object.keys(days).sort().slice(-KEEP);
   try {
     if (!storage) return 'failed';
-    storage.setItem(DAILY_KEY, JSON.stringify({ v: 1, days: Object.fromEntries(kept.map(date => [date, days[date]])) }));
+    storage.setItem(keyOf(record.play), JSON.stringify({ v: 1, days: Object.fromEntries(kept.map(date => [date, days[date]])) }));
     return 'saved';
   } catch { return 'failed'; }
 }
@@ -98,10 +106,14 @@ export function dailyStatus(days, today = taipeiDate()) {
   return { today: days[today] || null, streak: days[today] ? run(today) : run(shiftDate(today, -1)), best, total: dates.length };
 }
 
+// How a kept run was scored: the daily five always cover the whole island.
+export const dailyKind = record => scoreKind({ play: record.play, challenge: record.challenge, scope: 'mainland' });
+
 export function dailyShareText(record, streak, url) {
-  const landmark = record.challenge === 'landmark', counted = record.results.filter(r => r.status !== 'calculation_failed');
-  const hits = counted.filter(r => ['valid', 'ok'].includes(r.status) && r.landmark?.hit === true).length;
-  const average = landmark ? `平均得分 ${record.score.toFixed(2)} 分 · 命中 ${hits} / ${counted.length} 題` : `平均吻合度 ${record.score.toFixed(2)}%`;
-  return shareText({ heading: `圈出台灣｜今日五題 No.${record.number} · ${dailyTheme(record)} · ${record.date.replaceAll('-', '.')}`,
-    results: record.results, challenge: record.challenge, summary: `${average}${streak > 1 ? ` · 連續 ${streak} 天` : ''}`, url });
+  const kind = dailyKind(record), counted = record.results.filter(r => r.status !== 'calculation_failed'), answered = counted.filter(r => ['valid', 'ok'].includes(r.status));
+  const hits = key => `${answered.filter(r => r[key]?.hit === true).length} / ${counted.length} 題`, gaps = answered.map(r => r.tap?.distanceM).filter(Number.isFinite);
+  const detail = kind === 'landmark' ? ` · 命中 ${hits('landmark')}` : kind === 'tap' ? ` · 答對 ${hits('tap')}` : kind === 'pin' && gaps.length ? ` · 平均差 ${(gaps.reduce((a, b) => a + b, 0) / gaps.length / 1000).toFixed(1)} km` : '';
+  const average = `${inPoints(kind) ? '平均得分' : '平均吻合度'} ${scoreText(record.score, kind)}${detail}`;
+  return shareText({ heading: `圈出台灣｜今日五題 No.${record.number}${isTap(record) ? '（點一下）' : ''} · ${dailyTheme(record)} · ${record.date.replaceAll('-', '.')}`,
+    results: record.results, challenge: kind, summary: `${average}${streak > 1 ? ` · 連續 ${streak} 天` : ''}`, url });
 }

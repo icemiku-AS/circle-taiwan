@@ -3,13 +3,13 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { Log, LogLevel, Miniflare } from 'miniflare';
-import { COUNTY_TOUR, RULES_VERSION, SURVIVAL, SWEEP, TAP_SECONDS, TIMES, countAllowed, isMiss, questionPool, scoreKind, standings, validateSettings } from '../shared/rules.js';
+import { COUNTY_TOUR, RULES_VERSION, SURVIVAL, extentForQuestion, roams, SWEEP, TAP_SECONDS, TIMES, countAllowed, isMiss, questionPool, scoreKind, standings, validateSettings } from '../shared/rules.js';
 import { prepareTapScorer, regionAt, tapRulesForSettings, tapScore } from '../shared/scoring.js';
 import { loadCatalog } from '../server/catalog.js';
 import { GameMap } from '../public/map.js';
 import { SoloGame, createSoloRecord, selectQuestions } from '../public/solo-game.js';
 import { TIER_EMOJI, stampVerdict } from '../public/passport.js';
-import { challengeScope, multiplayerRulesText, revealBounds, scoreText, tapFeedback, tapSummary } from '../public/share.js';
+import { challengeScope, revealBounds, scoreText, tapFeedback, tapSummary } from '../public/share.js';
 import { TAP_TUTORIAL_KEY, TUTORIAL_KEY, markTutorialSeen, shouldShowTutorial, tutorialSteps } from '../public/tutorial.js';
 import { DAY } from '../public/theme.js';
 
@@ -30,11 +30,11 @@ test('點選是獨立玩法：預設仍是圈選；快手加成不適用；一�
   assert.ok(countAllowed(COUNTY_TOUR, 'single', 'county', { play: 'tap' }));
   for (const c of data.regions.filter(r => r.level === 'county')) assert.ok(questionPool({ play: 'tap', challenge: 'town', scope: 'county', county: c.id }, data.regions).length <= SWEEP, c.name);
   for (const seconds of Object.values(TAP_SECONDS)) assert.ok(TIMES.includes(seconds));
-  assert.deepEqual([{ challenge: 'county' }, { challenge: 'town', scope: 'county' }, { challenge: 'village' }, { challenge: 'town', scope: 'mainland' }, { challenge: 'landmark' }].map(s => scoreKind({ play: 'tap', ...s })), ['tap', 'tap', 'tap', 'pin', 'pin']);
+  assert.deepEqual([{ challenge: 'county' }, { challenge: 'town', scope: 'county' }, { challenge: 'village' }, { challenge: 'town', scope: 'mainland' }, { challenge: 'landmark' }].map(s => scoreKind({ play: 'tap', ...s })), ['tap', 'tap', 'tap', 'tap', 'pin']);
   assert.equal(scoreKind({ challenge: 'landmark' }), 'landmark');
 });
 
-test('點選計分：有輪廓的點對 100、點錯最多 50；景點與全島鄉鎮比距離；標準跟著地圖大小', () => {
+test('點選計分：有輪廓的點對 100、點錯最多 50；景點比距離；標準跟著地圖大小', () => {
   const rules = settings => tapRulesForSettings({ play: 'tap', ...settings }, data.regions, data.bounds);
   assert.equal(tapRulesForSettings({ challenge: 'county' }, data.regions, data.bounds), undefined, 'circle games keep their own rules');
   const county = rules({ challenge: 'county' }), score = prepareTapScorer({ geometry: square(0, 0, 1000) }, county);
@@ -46,11 +46,11 @@ test('點選計分：有輪廓的點對 100、點錯最多 50；景點與全島�
   const spot = prepareTapScorer({ point: [0, 0] }, rules({ challenge: 'landmark', scope: 'mainland' }));
   assert.equal(spot([[900, 0]]).score, 100);
   const at = km => spot([[km * 1000, 0]]).score;
-  assert.ok(at(5) > 90 && at(10) > 75 && at(30) > 50 && at(50) < 40 && at(200) < 2); assert.equal(spot([[10000, 0]]).tap.hit, true); assert.equal(spot([[50000, 0]]).tap.hit, false);
+  assert.ok(at(5) > 85 && at(10) > 70 && at(20) > 50 && at(22) < 50 && at(50) < 20 && at(200) < 1); assert.equal(spot([[10000, 0]]).tap.hit, true); assert.equal(spot([[50000, 0]]).tap.hit, false);
   const local = rules({ challenge: 'landmark', scope: 'county', county: HSINCHU });
   assert.ok(tapScore(10000, local) < 35, 'ten kilometres is a long way inside one county');
-  const loose = prepareTapScorer({ geometry: square(0, 0, 1000) }, rules({ challenge: 'town', scope: 'mainland' }));
-  assert.equal(loose([[1500, 0]]).score, 100); assert.ok(loose([[11000, 0]]).score > 75, 'towns without outlines go by distance');
+  const roaming = prepareTapScorer({ geometry: square(0, 0, 1000) }, rules({ challenge: 'town', scope: 'mainland' })), next = roaming([[1500, 0]]), across = roaming([[30000, 0]]);
+  assert.equal(roaming([[0, 0]]).score, 100); assert.equal(next.tap.hit, false, 'the town next door is a miss'); assert.ok(next.score < 50 && next.score > 40 && across.score < 5, 'and the far side of a county earns next to nothing');
   assert.equal(score([]).status, 'unanswered'); assert.equal(score([[0, 0], [1, 1]]).status, 'invalid');
   assert.throws(() => score([[NaN, 0]]));
 });
@@ -79,7 +79,7 @@ test('多人點選：先比得分，同分比誰先送出；點對最少 6 點�
   assert.deepEqual(tap(2, [round([[100, 2000], [100, 2000]])]), [['0', 10, 1], ['1', 10, 1]], 'an exact tie stays a tie');
   const circle = standings(roster(2), [round([[100, 2000], [100, 1999]])], 20, 'multi', RULES_VERSION);
   assert.deepEqual(circle.map(p => [p.points, p.rank]), [[10, 1], [10, 1]], 'circle games still ignore time');
-  assert.equal(RULES_VERSION, 'circle-taiwan-1.1');
+  assert.equal(RULES_VERSION, 'circle-taiwan-1.2');
 });
 
 test('單人點選：一根圖針就能作答；失誤看對錯；作答過的區域回報給地圖', async () => {
@@ -125,7 +125,7 @@ test('點選的郵戳、分數與文字：分數就能分出對錯，點錯會�
   assert.equal(tapFeedback({ status: 'valid', score: 100, tap: { hit: true, distanceM: 0 } }, 'tap'), '🟢 答對了'); assert.equal(tapFeedback({ status: 'skipped' }, 'tap'), '已跳過');
   const history = [100, 30].map((score, i) => ({ results: { me: { status: 'valid', score, tap: { hit: !i, distanceM: i * 3000 } } } })).concat({ results: { me: { status: 'skipped', score: 0, tap: { hit: null, distanceM: null } } } });
   assert.equal(tapSummary(history, 'me', 'tap'), '🎯 答對：1 / 3 題（33%）'); assert.equal(tapSummary(history, 'me', 'pin'), '🎯 平均差 1.5 km');
-  assert.equal(challengeScope(data, { play: 'tap', challenge: 'town', scope: 'county', county: HSINCHU }), '點鄉鎮市區 · 新竹縣'); assert.match(multiplayerRulesText(RULES_VERSION, 'tap'), /同分比誰先送出/);
+  assert.equal(challengeScope(data, { play: 'tap', challenge: 'town', scope: 'county', county: HSINCHU }), '點鄉鎮市區 · 新竹縣');
   const b = revealBounds([], [[0, 0]], [100, 0], [0, 0, 100000, 100000]); assert.ok(b[2] - b[0] >= 21999, 'a near-perfect pin is not zoomed to nothing');
 });
 
@@ -134,8 +134,8 @@ test('圈與點分開教：先玩哪一種，另一種第一次還是會教', ()
   markTutorialSeen(store, TAP_TUTORIAL_KEY); assert.equal(shouldShowTutorial(store), true); assert.equal(shouldShowTutorial(store, TAP_TUTORIAL_KEY), false);
   markTutorialSeen(store); assert.equal(shouldShowTutorial(store), false); assert.equal(values.get(TUTORIAL_KEY), '1');
   const region = tutorialSteps({ tap: true, touch: true, ink: DAY }), place = tutorialSteps({ tap: true, landmark: true, ink: DAY });
-  assert.deepEqual(region.map(s => s.title), ['點一下地圖', '看不清楚就放大', '按「就是這裡」']); assert.match(region[2].body.join(''), /最多 50 分/); assert.match(place[2].body.join(''), /越近分數越高/);
-  for (const s of [...region, ...place]) assert.doesNotMatch(s.art + s.body.join(''), /undefined|NaN|\$\{|圈/);
+  assert.deepEqual(region.map(s => s.title), ['點一下地圖', '看不清楚就放大', '按「就是這裡」']); assert.equal(region[2].body, '金色是答案'); assert.match(region[2].art, /點對 100 分/); assert.match(place[2].art, /越近分數越高/);
+  for (const s of [...region, ...place]) assert.doesNotMatch(s.art + s.body, /undefined|NaN|\$\{|圈/);
 });
 
 test('多人房間：記住玩法，點選只收一個點、圈選至少三個點，名次用時間分先後', { timeout: 30000 }, async t => {
@@ -164,6 +164,31 @@ test('點選接上畫面：不洩漏不計分的縣市、藏起圈選專用按�
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(app, /\$\('#map-context'\)\.textContent = !tap && q\.neutralNames\?\.length/); assert.match(app, /\$\('#undo'\)\.hidden = tap \|\|/); assert.match(app, /\$\('\.tools'\)\.hidden = !answering \|\| tap;/);
   assert.match(app, /if \(!\[SWEEP, COUNTY_TOUR\]\.includes\(state\.settings\.count\) \|\| !q\.results\?\.\[state\.you\]\?\.tap\?\.hit/);
-  assert.match(html, /<div id="help-tap" hidden>/); assert.match(html, /一縣制霸/);
+  assert.match(app, /helpRows\(\{ kind, tap, multi,/); assert.match(app, /title: '一縣制霸'/);
   for (const [, settings] of app.matchAll(/settings: \{ (play: 'tap'[^}]*) \}/g)) assert.match(settings, /difficulty: 'easy'/);
+});
+
+test('全島鄉鎮：每題的地圖範圍是題目所在的縣市；其他玩法不變', () => {
+  const roam = { play: 'tap', challenge: 'town', scope: 'mainland' }, town = data.regions.find(r => r.level === 'town' && r.county === HSINCHU), county = data.regions.find(r => r.id === HSINCHU);
+  const expert = { ...roam, difficulty: 'hard' }; assert.equal(roams(expert), false, 'the expert question leaves the county out, and so must the map'); assert.equal(scoreKind(expert), 'pin'); assert.equal(scoreKind(roam), 'tap'); assert.deepEqual(extentForQuestion(expert, town, data.regions, data.bounds), data.bounds); assert.equal(tapRulesForSettings(expert, data.regions, data.bounds).byDistance, true);
+  assert.equal(roams(roam), true); assert.equal(roams({ ...roam, play: 'circle' }), false); assert.equal(roams({ ...roam, scope: 'county' }), false);
+  assert.deepEqual(extentForQuestion(roam, town, data.regions, data.bounds), county.bounds); assert.deepEqual(extentForQuestion({ ...roam, play: 'circle' }, town, data.regions, data.bounds), data.bounds);
+  const play = record => new SoloGame(record, { data, engine: { prepare: async () => {}, close() {} } }).view().question;
+  assert.deepEqual(play(createSoloRecord({ ...roam, count: 5 }, [town.id], '玩家')).extent, county.bounds);
+});
+
+test('飛進縣市：先回全島再進去，落地才通知；中途按一下就直接到，不會變成作答', async () => {
+  let clock = 0; const time = globalThis.performance.now; globalThis.performance.now = () => clock; globalThis.matchMedia = () => ({ matches: false });
+  try {
+    const { GameMap } = await import('../public/map.js'), island = [0, 0, 1000, 1000], home = [100, 100, 200, 200], other = [700, 700, 800, 800];
+    const make = () => Object.assign(Object.create(GameMap.prototype), { width: 400, height: 400, data: { bounds: island, playBounds: island }, pointers: new Map(), points: [], input: 'pin', editable: true, mode: 'draw', canvas: { getBoundingClientRect: () => ({ left: 0, top: 0 }), focus() {}, setPointerCapture() {} }, render() {}, onChange() {} });
+    const run = (map, until) => { while (map.glideTo && clock < until) { clock += 16; map.stepGlide(); } };
+    let landed = 0; const map = make(); map.view = map.viewFor(other); map.fly(island, home, () => landed++);
+    clock = 440; map.stepGlide(); clock = 480; map.stepGlide(); assert.ok(map.view.scale < map.viewFor(island).scale * 1.1, 'backs out to the island first');
+    run(map, 4000); await Promise.resolve(); assert.equal(landed, 1); assert.deepEqual(map.view, map.viewFor(home)); assert.ok(clock < 1800, `lands within two seconds: ${clock}`);
+    clock = 5000; const tapped = make(); tapped.view = tapped.viewFor(island); tapped.fly(island, home, () => landed++); clock += 300; tapped.stepGlide();
+    tapped.down({ clientX: 50, clientY: 50, pointerId: 1, pointerType: 'touch', preventDefault() {} }); tapped.up({ pointerId: 1, type: 'pointerup' }); await Promise.resolve();
+    assert.equal(landed, 2); assert.deepEqual(tapped.view, tapped.viewFor(home)); assert.deepEqual(tapped.points, [], 'the tap that hurries the flight is not an answer');
+    globalThis.matchMedia = () => ({ matches: true }); const still = make(); still.view = still.viewFor(island); still.fly(island, home, () => landed++); await Promise.resolve(); assert.equal(landed, 3, 'reduced motion goes straight there'); assert.equal(still.glideTo, undefined);
+  } finally { globalThis.performance.now = time; delete globalThis.matchMedia; }
 });

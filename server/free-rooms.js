@@ -6,7 +6,7 @@ const json = (value, status = 200) => Response.json(value, { status, headers: { 
 const fail = (message, status = 400, code = 'invalid') => Object.assign(new Error(message), { status, code });
 const ident = value => typeof value === 'string' && /^[a-f0-9-]{36}$/.test(value);
 const key = () => crypto.randomUUID();
-const UPDATED = '遊戲已更新，請重新整理後再開房或加入新房。';
+const UPDATED = '遊戲已更新，請重新整理後再開房或加入新房';
 const ROOM_LIMIT = 64;
 function nickname(value) {
   if (typeof value !== 'string' || !value.trim() || [...value.trim()].length > 16 || /[\u0000-\u001f\u007f]/u.test(value)) throw fail('暱稱需為 1～16 個可顯示字元');
@@ -44,8 +44,8 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
     if (Object.keys(expected).some(k => input.versions?.[k] !== expected[k])) throw fail(UPDATED, 409, 'version_mismatch');
   }
   function checkRoom(room) {
-    if (!room || room.expires_at <= now()) throw fail('房間已過期或關閉，請重新開房。', 410, 'room_closed');
-    if (room.versions !== versions) throw fail('這個房間已因遊戲更新而關閉，請重新開房。', 410, 'room_closed');
+    if (!room || room.expires_at <= now()) throw fail('房間已過期或關閉，請重新開房', 410, 'room_closed');
+    if (room.versions !== versions) throw fail('這個房間已因遊戲更新而關閉，請重新開房', 410, 'room_closed');
   }
   const cleanup = async env => env.DB.prepare('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE expires_at <= ? ORDER BY expires_at LIMIT 8)').bind(now()).run();
   function sweep(env, ctx) { const job = cleanup(env).catch(logError); if (ctx?.waitUntil) ctx.waitUntil(job); return job; }
@@ -60,7 +60,7 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
     const r = rs.results[0], players = ps.results;
     checkRoom(r);
     const me = players.find(p => p.token === token && !p.left);
-    if (!me) throw fail('你已離開房間，請重新加入。', 403, 'identity_lost');
+    if (!me) throw fail('你已離開房間，請重新加入', 403, 'identity_lost');
     const summary = { room:r.id, game:r.game_id, round:r.round_id, phase:r.phase, index:r.round_index, start:r.start_at, deadline:r.deadline,
       expires:r.expires_at, now:now(), nextAt:r.phase==='reveal'?r.deadline:null, version:r.version, metadata:r.metadata_version, plan:r.plan_version,
       host:players.find(p=>p.id===r.host_id)?.seat, you:me.seat, players:players.map(p=>[p.seat,p.ready,p.loaded_version===r.plan_version?1:0,p.left,p.answer_status||null]) };
@@ -104,7 +104,7 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
         const collision=await stmt(env,'SELECT 1 FROM rooms WHERE code=? AND (SELECT COUNT(*) FROM rooms WHERE versions=?)<?',code,versions,ROOM_LIMIT).first();
         if (!collision) break;
       }
-      throw fail('目前房間已滿，請稍後再試。',503,'rooms_full');
+      throw fail('目前房間已滿，請稍後再試',503,'rooms_full');
     }
     const code=String(input.code||'').toUpperCase();
     if (!/^[A-Z2-9]{6}$/.test(code)) throw fail('請輸入六碼房號');
@@ -112,20 +112,20 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       checkVersions(input);
       const r=await stmt(env,'SELECT * FROM rooms WHERE code=?',code).first();
       checkRoom(r);
-      if (r.phase!=='lobby') throw fail('本局已開始，請等待下局再加入。',409,'game_started');
+      if (r.phase!=='lobby') throw fail('本局已開始，請等待下局再加入',409,'game_started');
       const name=nickname(input.nickname),id=key(),secret=key()+key(),capacity=JSON.parse(r.settings).capacity;
       await env.DB.batch([
         stmt(env,"INSERT OR IGNORE INTO room_players(room_id,id,token,join_key,name,seat) SELECT ?,?,?,?,?,(SELECT MIN(value) FROM json_each('[0,1,2,3,4,5,6,7]') WHERE value NOT IN(SELECT seat FROM room_players WHERE room_id=?)) WHERE EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby' AND expires_at>? AND plan_version=?) AND (SELECT COUNT(*) FROM room_players WHERE room_id=?)<?",r.id,id,secret,input.requestId,name,r.id,r.id,at,r.plan_version,r.id,capacity),
         stmt(env,'UPDATE rooms SET expires_at=?,metadata_version=metadata_version+1,version=version+1 WHERE id=? AND changes()=1',until,r.id)
       ]);
       const p=await stmt(env,'SELECT id,token FROM room_players WHERE room_id=? AND join_key=?',r.id,input.requestId).first();
-      if (!p) throw fail('房間已開始或人數已滿。',409,'seats_full');
+      if (!p) throw fail('房間已開始或人數已滿',409,'seats_full');
       return { ...(await read(env,code,p.token)).response,session:{code,id:p.id,token:p.token,mode:'multi'} };
     }
     if (type==='resume' || type==='poll') return (await read(env,code,token,input.metadata)).response;
     const initial=await read(env,code,token,input.metadata,false),r=initial.room,p=initial.player;
-    const host=()=>{if(p.id!==r.host_id)throw fail('只有房主可以操作。',403,'host_only');};
-    const round=()=>{if(input.gameId!==r.game_id||input.questionId!==r.round_id)throw fail('回合已更新。',409,'round_changed');};
+    const host=()=>{if(p.id!==r.host_id)throw fail('只有房主可以操作',403,'host_only');};
+    const round=()=>{if(input.gameId!==r.game_id||input.questionId!==r.round_id)throw fail('回合已更新',409,'round_changed');};
     const active="id=? AND expires_at>?";
     if (type==='leave' || type==='kick') {
       if(type==='kick')host();
@@ -139,9 +139,9 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       if(type==='leave')return{closed:true};
     } else if(type==='settings' || type==='replay') {
       host();checkVersions(input);const [settings,questions]=plan(input);
-      if(JSON.parse(settings).capacity<initial.players.filter(player=>!player.left).length)throw fail('人數上限不能少於目前玩家人數。');
-      if(type==='settings' && input.revision!==r.plan_version)throw fail('設定已更新，請重新確認。',409,'state_changed');
-      if(type==='replay' && input.gameId!==r.game_id)throw fail('本局已更新。',409,'round_changed');
+      if(JSON.parse(settings).capacity<initial.players.filter(player=>!player.left).length)throw fail('人數上限不能少於目前玩家人數');
+      if(type==='settings' && input.revision!==r.plan_version)throw fail('設定已更新，請重新確認',409,'state_changed');
+      if(type==='replay' && input.gameId!==r.game_id)throw fail('本局已更新',409,'round_changed');
       const expected=type==='settings'?'lobby':'results';
       const result=await env.DB.batch([
         stmt(env,`UPDATE rooms SET settings=?,questions=?,versions=?,phase='lobby',game_id=NULL,round_id=NULL,round_index=0,start_at=NULL,deadline=NULL,plan_version=plan_version+1,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE ${active} AND phase=? AND version=?`,settings,questions,versions,until,r.id,at,expected,r.version),
@@ -149,9 +149,9 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
         stmt(env,"DELETE FROM room_answers WHERE room_id=? AND EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby' AND plan_version=?)",r.id,r.id,r.plan_version+1),
         stmt(env,"DELETE FROM room_players WHERE room_id=? AND left=1 AND EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby')",r.id,r.id)
       ]);
-      if(!result[0].meta.changes)throw fail('房間狀態已更新，請重新確認。',409,'state_changed');
+      if(!result[0].meta.changes)throw fail('房間狀態已更新，請重新確認',409,'state_changed');
     } else if(type==='loaded' || type==='ready') {
-      if(input.revision!==r.plan_version)throw fail('設定已更新，請重新載入。',409,'state_changed');
+      if(input.revision!==r.plan_version)throw fail('設定已更新，請重新載入',409,'state_changed');
       if(type==='loaded')checkVersions(input);
       await env.DB.batch([
         stmt(env,`UPDATE room_players SET ${type==='loaded'?'loaded_version=?':'ready=?'} WHERE room_id=? AND id=? AND left=0 AND EXISTS(SELECT 1 FROM rooms WHERE ${active} AND phase='lobby' AND plan_version=?) AND ${type==='loaded'?'loaded_version<>?':'loaded_version=? AND ready<>?'}`,
@@ -164,11 +164,11 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
         stmt(env,`UPDATE rooms SET phase='playing',game_id=?,round_id=?,round_index=0,start_at=?,deadline=?,version=version+1,metadata_version=metadata_version+1,expires_at=? WHERE ${active} AND phase='lobby' AND plan_version=? AND (SELECT COUNT(*) FROM room_players WHERE room_id=rooms.id AND left=0)>=2 AND NOT EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND left=0 AND (ready=0 OR loaded_version<>rooms.plan_version))`,game,question,at+BUFFER,deadline,until,r.id,at,input.revision),
         stmt(env,'UPDATE room_players SET in_game=1 WHERE room_id=? AND left=0 AND EXISTS(SELECT 1 FROM rooms WHERE id=? AND game_id=?)',r.id,r.id,game)
       ]);
-      if(!results[0].meta.changes)throw fail('等所有玩家準備好再開始。',409,'not_ready');
+      if(!results[0].meta.changes)throw fail('等所有玩家準備好再開始',409,'not_ready');
     } else if(type==='submit') {
       const a=answer(input,r),points=JSON.stringify(a.points);
       const previous=await stmt(env,'SELECT submission_id,status,score,elapsed FROM room_answers WHERE room_id=? AND game_id=? AND round_id=? AND player_id=?',r.id,input.gameId,input.questionId,p.id).first();
-      if(previous){if(previous.submission_id!==a.submissionId)throw fail('本題已送出。',409,'answer_locked');return{...(await read(env,code,token,input.metadata)).response,receipt:previous};}
+      if(previous){if(previous.submission_id!==a.submissionId)throw fail('本題已送出',409,'answer_locked');return{...(await read(env,code,token,input.metadata)).response,receipt:previous};}
       round();
       const complete="(SELECT COUNT(*) FROM room_answers WHERE room_id=rooms.id AND round_id=rooms.round_id)=(SELECT COUNT(*) FROM room_players WHERE room_id=rooms.id AND in_game=1)";
       const result=await env.DB.batch([
@@ -176,28 +176,28 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
         stmt(env,`UPDATE rooms SET phase=CASE WHEN ${complete} THEN 'reveal' ELSE phase END,deadline=CASE WHEN ${complete} THEN ? ELSE deadline END,metadata_version=metadata_version+CASE WHEN ${complete} THEN 1 ELSE 0 END,version=version+1,expires_at=? WHERE id=? AND changes()=1`,at+REVEAL,until,r.id)
       ]);
       const receipt=await stmt(env,'SELECT submission_id,status,score,elapsed FROM room_answers WHERE room_id=? AND game_id=? AND round_id=? AND player_id=?',r.id,input.gameId,input.questionId,p.id).first();
-      if(!receipt || receipt.submission_id!==a.submissionId)throw fail('本題已結束，無法補交。',409,'round_closed');
+      if(!receipt || receipt.submission_id!==a.submissionId)throw fail('本題已結束，無法補交',409,'round_closed');
       const response=(await read(env,code,token,input.metadata)).response;
       if(result[0].meta.changes && response.summary.phase==='reveal')sweep(env,ctx);
       return{...response,receipt};
     } else if(type==='force-settle') {
-      host();round();if(at<r.deadline+GRACE)throw fail('請等候其他玩家送出。',409,'grace_active');
+      host();round();if(at<r.deadline+GRACE)throw fail('請等候其他玩家送出',409,'grace_active');
       await env.DB.batch([
         stmt(env,"INSERT OR IGNORE INTO room_answers(room_id,game_id,round_id,round_index,player_id,submission_id,status,score,elapsed,points) SELECT r.id,r.game_id,r.round_id,r.round_index,p.id,'forced:'||p.id,'forced_missing',0,?,NULL FROM rooms r JOIN room_players p ON p.room_id=r.id AND p.in_game=1 WHERE r.id=? AND r.game_id=? AND r.round_id=? AND r.phase='playing' AND r.expires_at>? AND r.deadline+10000<=?",JSON.parse(r.settings).seconds*1000,r.id,r.game_id,r.round_id,at,at),
         stmt(env,"UPDATE rooms SET phase='reveal',deadline=?,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='playing' AND expires_at>? AND deadline+10000<=?",at+REVEAL,until,r.id,r.game_id,r.round_id,at,at)
       ]);sweep(env,ctx);
     } else if(type==='next' || type==='force-next') {
       round();
-      if(!p.in_game)throw fail('你不在這一局。',403,'identity_lost');
-      if(p.id!==r.host_id&&r.phase==='reveal'&&at<r.deadline)throw fail('還沒到換題時間。',409,'reveal_active');
+      if(!p.in_game)throw fail('你不在這一局',403,'identity_lost');
+      if(p.id!==r.host_id&&r.phase==='reveal'&&at<r.deadline)throw fail('還沒到換題時間',409,'reveal_active');
       const last=r.round_index+1>=JSON.parse(r.questions).length,question=last?null:key();
       const result=await env.DB.batch([
         stmt(env,"UPDATE rooms SET phase=?,round_id=?,round_index=?,start_at=?,deadline=?,version=version+1,metadata_version=metadata_version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='reveal' AND expires_at>? AND EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND id=? AND in_game=1 AND left=0) AND (host_id=? OR deadline<=?)",last?'results':'playing',question,r.round_index+(last?0:1),last?null:at+BUFFER,last?null:at+BUFFER+JSON.parse(r.settings).seconds*1000,until,r.id,r.game_id,r.round_id,at,p.id,p.id,at),
         stmt(env,'UPDATE room_answers SET points=NULL WHERE room_id=? AND round_id=? AND changes()=1',r.id,r.round_id)
       ]);
-      if(!result[0].meta.changes)throw fail('回合已更新。',409,'round_changed');
+      if(!result[0].meta.changes)throw fail('回合已更新',409,'round_changed');
       if(last)sweep(env,ctx);
-    } else throw fail('不支援這項操作。');
+    } else throw fail('不支援這項操作');
     return (await read(env,code,token,input.metadata)).response;
   }
   return { async fetch(request,env,ctx) {
@@ -218,28 +218,28 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
         ]);
         const r=room.results[0];
         checkRoom(r);
-        if(!r.player_id||r.left)throw fail('你已離開房間，請重新加入。',403,'identity_lost');
-        if(r.game_id!==url.searchParams.get('game')||r.round_id!==url.searchParams.get('question'))throw fail('回合已更新。',409,'round_changed');
-        if(r.phase!=='reveal')throw fail('尚未揭曉。',409,'not_revealed');
-        if(!r.in_game)throw fail('你不在這一局。',403,'identity_lost');
+        if(!r.player_id||r.left)throw fail('你已離開房間，請重新加入',403,'identity_lost');
+        if(r.game_id!==url.searchParams.get('game')||r.round_id!==url.searchParams.get('question'))throw fail('回合已更新',409,'round_changed');
+        if(r.phase!=='reveal')throw fail('尚未揭曉',409,'not_revealed');
+        if(!r.in_game)throw fail('你不在這一局',403,'identity_lost');
         // points is written only by JSON.stringify after answer validation; sealed missing answers use NULL.
         const drawings=answers.results.map(a=>`{"id":${JSON.stringify(a.player_id)},"points":${a.points||'[]'}}`).join(',');
         return new Response(`{"gameId":${JSON.stringify(r.game_id)},"questionId":${JSON.stringify(r.round_id)},"drawings":[${drawings}]}`, {
           headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
         });
       }
-      if(url.pathname!=='/api/room')throw fail('找不到這個入口。',404,'not_found');
+      if(url.pathname!=='/api/room')throw fail('找不到這個入口',404,'not_found');
       if(request.method==='GET')return json((await read(env,url.searchParams.get('code'),token,url.searchParams.get('metadata'))).response);
-      if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))throw fail('請使用 JSON POST。',415);
-      if(request.headers.get('Origin') && request.headers.get('Origin')!==url.origin)throw fail('來源不符。',403);
+      if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))throw fail('請使用 JSON POST',415);
+      if(request.headers.get('Origin') && request.headers.get('Origin')!==url.origin)throw fail('來源不符',403);
       const chunks=[];let size=0;
-      if(request.body)for await(const chunk of request.body){size+=chunk.byteLength;if(size>BODY_LIMIT)throw fail('訊息過大。',413);chunks.push(chunk);}
-      let input;try{input=JSON.parse(await new Blob(chunks).text());}catch{throw fail('JSON 格式錯誤。');}
-      if(!input||typeof input!=='object'||Array.isArray(input))throw fail('訊息格式錯誤。');
+      if(request.body)for await(const chunk of request.body){size+=chunk.byteLength;if(size>BODY_LIMIT)throw fail('訊息過大',413);chunks.push(chunk);}
+      let input;try{input=JSON.parse(await new Blob(chunks).text());}catch{throw fail('JSON 格式錯誤');}
+      if(!input||typeof input!=='object'||Array.isArray(input))throw fail('訊息格式錯誤');
       return json(await command(env,input,token,ctx));
     } catch(error) {
       if(!error.status)logError(error);
-      return json({error:error.code||'unavailable',message:error.status?error.message:'服務暫時無法使用，請稍後重試。'},error.status||503);
+      return json({error:error.code||'unavailable',message:error.status?error.message:'服務暫時無法使用，請稍後重試'},error.status||503);
     }
   } };
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CHALLENGE_SECONDS, COUNTS, RULES_VERSION, TIMES, SURVIVAL, countAllowed, displayName, extentForSettings, isMiss, questionPool, standings, validateSettings } from '../shared/rules.js';
-import { multiplayerRulesText, roundScoreText } from '../public/share.js';
+import { roundScoreText } from '../public/share.js';
 
 const roster = count => Array.from({ length: count }, (_, i) => ({ id: String(i) }));
 const round = scores => ({ results: Object.fromEntries(scores.map((score, i) => [String(i), { score, elapsed: (i + 1) * 1000, status: 'ok' }])) });
@@ -98,7 +98,7 @@ test('單人仍按吻合度與時間排序，原始分數嚴格大於 50 才計�
 });
 
 test('既有 0.5 房間保留舊積分；圈選的 1.1 與 0.6～1.0 共用名次規則', () => {
-  assert.equal(RULES_VERSION, 'circle-taiwan-1.1');
+  assert.equal(RULES_VERSION, 'circle-taiwan-1.2');
   for (const version of ['circle-taiwan-0.6', 'circle-taiwan-0.7', 'circle-taiwan-0.8', 'circle-taiwan-0.9', 'circle-taiwan-1.0']) assert.deepEqual(
     standings(roster(2), [round([95, 95])], 20, 'multi', RULES_VERSION),
     standings(roster(2), [round([95, 95])], 20, 'multi', version));
@@ -148,8 +148,6 @@ test('逐題文字支援動態點數，保留缺件與作廢回饋', () => {
   assert.equal(roundScoreText({ points: 0, score: 0, status: 'forced_missing' }), '0 點 · 0.00%（未交卷）');
   assert.equal(roundScoreText({ voided: true, score: null, status: 'calculation_failed' }), '本題作廢（計分失敗）');
   assert.equal(roundScoreText(null), '—');
-  assert.match(multiplayerRulesText(RULES_VERSION), /同分依平均吻合度排序，相同則並列/);
-  assert.match(multiplayerRulesText('circle-taiwan-0.5'), /總時間排序/);
 });
 
 test('單人最少 5 題；多人保留 1 與 3 題；多人各挑戰預設秒數都在可選時間內', () => {

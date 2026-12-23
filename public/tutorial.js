@@ -24,16 +24,16 @@ function art(kind, { ink, landmark, touch, motion, tap }) {
   const land = `<path d="${BLOB}" fill="${ink.land}" stroke="${ink.coast}" stroke-width="1.5"/>`;
   const pin = `<path d="${PIN}" fill="${ink.pin}"/><circle cx="100" cy="56" r="4" fill="${ink.land}"/>`;
   // Tap games: the pin drops onto the place, or onto the region it lights up.
-  const player = (x, y, size = 1) => `<g transform="translate(${x} ${y}) scale(${size})"><path d="M0 0 c-4 -6 -11 -12 -11 -20 a11 11 0 0 1 22 0 c0 8 -7 14 -11 20Z" fill="${ink.stroke}" stroke="${ink.halo}" stroke-width="2"/><circle cx="0" cy="-20" r="3.5" fill="${ink.halo}"/></g>`;
+  const player = (x, y, size = 1) => `<g transform="translate(${x} ${y}) scale(${size})"><path d="M0 0 c-4 -6 -11 -12 -11 -20 a11 11 0 0 1 22 0 c0 8 -7 14 -11 20Z" fill="${ink.mine}" stroke="${ink.halo}" stroke-width="2"/><circle cx="0" cy="-20" r="3.5" fill="${ink.halo}"/></g>`;
   if (tap && kind === 'draw') {
     const fall = motion ? '<animateTransform attributeName="transform" type="translate" values="0 -34;0 0;0 0;0 -34" keyTimes="0;.25;.9;1" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.2;.9;1" dur="2.4s" repeatCount="indefinite"/>' : '';
     const split = `<path d="M96 22 C92 46 104 66 98 96" fill="none" stroke="${ink.coast}" stroke-width="1.2"/>`;
-    return `${land}${landmark ? '' : `<path d="M96 21 C92 46 104 66 98 96 C118 100 142 92 146 72 C150 52 134 47 118 34 C112 29 104 24 96 21Z" fill="${ink.stroke}" fill-opacity=".28"/>${split}`}<g>${fall}${player(122, 70)}</g>`;
+    return `${land}${landmark ? '' : `<path d="M96 21 C92 46 104 66 98 96 C118 100 142 92 146 72 C150 52 134 47 118 34 C112 29 104 24 96 21Z" fill="${ink.mine}" fill-opacity=".32"/>${split}`}<g>${fall}${player(122, 70)}</g>`;
   }
   if (tap && kind === 'score') {
     const far = player(60, 92, .8), line = `<path d="M60 92L128 62" stroke="${ink.gap}" stroke-width="1.8" stroke-dasharray="5 4"/>`;
-    if (landmark) return `${land}${line}<g transform="translate(28 -14)"><path d="${PIN}" fill="${ink.pin}"/><circle cx="100" cy="56" r="4" fill="${ink.land}"/></g>${far}<text x="194" y="118" font-size="11" font-weight="700" text-anchor="end" fill="${ink.ink}">越近分數越高</text>`;
-    return `${land}<path d="M96 21 C92 46 104 66 98 96 C118 100 142 92 146 72 C150 52 134 47 118 34 C112 29 104 24 96 21Z" fill="${ink.hit}" stroke="${ink.target}" stroke-width="1.8"/>${player(122, 74)}<text x="194" y="118" font-size="11" font-weight="700" text-anchor="end" fill="${ink.ink}">點對 100 分</text>`;
+    if (landmark) return `${land}${line}<g transform="translate(28 -14)"><path d="${PIN}" fill="${ink.answer}" stroke="${ink.answerRim}" stroke-width="1.4"/><circle cx="100" cy="56" r="4" fill="${ink.land}"/></g>${far}<text x="194" y="118" font-size="11" font-weight="700" text-anchor="end" fill="${ink.ink}">越近分數越高</text>`;
+    return `${land}<path d="M96 21 C92 46 104 66 98 96 C118 100 142 92 146 72 C150 52 134 47 118 34 C112 29 104 24 96 21Z" fill="${ink.hit}" stroke="${ink.answerLine}" stroke-width="1.8"/>${player(122, 74)}<text x="194" y="118" font-size="11" font-weight="700" text-anchor="end" fill="${ink.ink}">點對 100 分</text>`;
   }
   if (kind === 'draw') {
     const loop = landmark ? 'M100 28 C124 28 132 46 130 60 C128 78 114 88 100 88 C84 88 70 78 70 60 C70 42 80 28 100 28' : LOOP;
@@ -62,25 +62,38 @@ function art(kind, { ink, landmark, touch, motion, tap }) {
     + `<g font-size="12" text-anchor="middle" fill="${ink.ink}"><text x="62" y="66">多圈</text><text x="100" y="66" font-weight="700">圈對</text><text x="138" y="66">漏圈</text></g>`;
 }
 
-// touch: a phone or tablet; single: solo games are untimed, so the first card says there is no hurry;
-// clues: terrain, rivers and roads are on the map (expert games strip them); tap: answers are one pin instead of a circle,
-// and near says that place games go by distance.
-export function tutorialSteps({ touch = false, landmark = false, single = true, clues = true, tap = false, near = landmark, ink, motion = true }) {
-  const finger = touch ? '用單指按住拖曳' : '按住滑鼠左鍵拖曳';
+// The help dialog: a few lines picked for the game and the device in hand. Play teaches the rest.
+export function helpRows({ kind, tap, multi, touch, night }) {
+  const landmark = kind === 'landmark';
+  return [
+    ['作答', tap ? '點一下地圖，再按「就是這裡」' : `${landmark ? '把景點圈進去' : '圈出範圍'}，再按「寄出」`],
+    ['移動', touch ? tap ? '單指拖曳，雙指縮放，點兩下放大' : '雙指移動與縮放，點兩下放大' : `${tap ? '' : '右鍵'}拖曳移動，滾輪縮放`],
+    ...(touch && !tap ? [['圈不準', '切到「點點」，一下一下點出邊界']] : []),
+    ['計分', { tap: '點對 100 分，點錯最多 50 分', pin: '離正確位置越近越高分', landmark: '圈到才有分，圈越小越高分' }[kind] || '和正確邊界越吻合越高分'],
+    ['顏色', tap ? `${multi ? '' : '紅色是你，'}金色是答案` : landmark ? `${night ? '金色' : '紅色'}圖針是答案` : `金色圈對、${night ? '青色' : '綠色'}多圈、${night ? '珊瑚色' : '紅色'}漏圈`],
+    ...(multi ? [['名次', `分數越高點數越多${tap ? '，同分比誰先送出' : ''}`]] : [])
+  ];
+}
+// The numbers behind the score, folded away for whoever wants them.
+export function helpNotes({ kind, tap, multi, speedBonus }) {
+  const unit = tap || kind === 'landmark' ? '分' : '%';
+  return [
+    { tap: '點錯時，離答案越近分數越高', pin: '1 km 內 100 分，10 km 約 73 分，20 km 約 50 分', landmark: '圈選約 3 km² 以內 100 分，圈到至少 10 分' }[kind] || '吻合度是圈對的面積 ÷ 兩塊合起來的面積',
+    ...(multi ? [`名次最高 8 點，75${unit} 起加 1 點，90${unit} 起加 2 點`, ...(speedBonus ? ['快手加成：最早送出再加 1 點'] : []), '時間到沒送出，這題 0 分', '房主離開，房間就關閉'] : ['跳過 0 分；生存模式失誤 3 次結束', '今日五題只記每天第一次的成績'])
+  ];
+}
+// touch: a phone or tablet; tap: answers are one pin instead of a circle, and near says that place games go by distance.
+// One line a card: the picture shows the rest.
+export function tutorialSteps({ touch = false, landmark = false, tap = false, near = landmark, ink, motion = true }) {
   const picture = kind => `<svg viewBox="0 0 200 124" aria-hidden="true" focusable="false">${art(kind, { ink, landmark: tap ? near : landmark, touch, motion, tap })}</svg>`;
   if (tap) return [
-    { title: '點一下地圖', art: picture('draw'), body: [`看上方的${landmark ? '景點' : '地名'}，在地圖上點它的位置，會放下一根圖針。`, `點錯了再點一次就會移過去。${single ? '單人不限時，但會記下用時。' : '同分時，先送出的人名次在前。'}`] },
-    { title: touch ? '看不清楚就放大' : '移動與縮放', art: picture('zoom'), body: touch ? ['單指拖曳移動地圖，雙指縮放，點兩下也能放大。'] : ['拖曳移動地圖，滾輪縮放。地圖上的 ＋、−、⌂ 也能用。'] },
-    { title: '按「就是這裡」', art: picture('score'), body: near ? ['按下去才算作答，答案會馬上揭曉。', '離正確位置越近分數越高，差太遠就沒什麼分。'] : ['按下去才算作答，答案會馬上揭曉。', '點對 100 分；點錯看離正解多遠，最多 50 分。'] }
+    { title: '點一下地圖', art: picture('draw'), body: '看到地名，點它的位置' },
+    { title: touch ? '看不清楚就放大' : '移動與縮放', art: picture('zoom'), body: touch ? '單指拖曳，雙指縮放' : '拖曳移動，滾輪縮放' },
+    { title: '按「就是這裡」', art: picture('score'), body: '金色是答案' }
   ];
   return [
-    { title: landmark ? '把景點圈起來' : '把題目圈起來', art: picture('draw'),
-      body: [`看上方的${landmark ? '景點' : '地名'}，${finger}，${landmark ? '把它的位置圈在裡面' : '沿著它的邊界繞一圈'}，放開就自動封閉。`, `再畫一次會取代原本的圈，「復原」可以回到上一次。${single ? '單人不限時，慢慢來。' : ''}`] },
-    { title: touch ? '先放大，再圈' : '移動與縮放', art: picture('zoom'),
-      body: touch ? ['雙指移動、縮放地圖，點兩下也能放大。放大後再圈，邊界比較準。', '手指圈不準時，可以切到下方的「點點」，一下一下點出邊界。']
-        : ['滾輪縮放，右鍵拖曳移動地圖。地圖上的 ＋、−、⌂ 也能縮放或回到題目範圍。', clues ? '地圖上有地形、河川與道路可以對照，但沒有地名。' : '高手模式的地圖只留輪廓，全憑記憶。'] },
-    { title: '寄出，蓋郵戳', art: picture('score'),
-      body: landmark ? ['圈好按「寄出」，答案揭曉並蓋上郵戳。', '景點在圈裡就算命中，圈越小分數越高；沒圈到是 0 分。']
-        : ['圈好按「寄出」，答案揭曉並蓋上郵戳。', '吻合度看「圈對」占全部的比例：多圈、漏圈都會扣分，圈得剛剛好才高分。'] }
+    { title: landmark ? '把景點圈起來' : '把題目圈起來', art: picture('draw'), body: touch ? '用手指圈一圈，放開就好' : '按住左鍵圈一圈，放開就好' },
+    { title: touch ? '先放大，再圈' : '移動與縮放', art: picture('zoom'), body: touch ? '雙指縮放；圈不準就切到「點點」' : '右鍵拖曳移動，滾輪縮放' },
+    { title: '寄出，蓋郵戳', art: picture('score'), body: landmark ? '圈到才有分，圈越小越高分' : '圈得越剛好，分數越高' }
   ];
 }
