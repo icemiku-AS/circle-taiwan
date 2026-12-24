@@ -1,38 +1,9 @@
 {
   "schemaVersion": 3,
-  "version": "landmarks-2026-12-11-02",
+  "version": "landmarks-2026-12-24-01",
   "crs": "EPSG:3826",
   "projection": "+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +units=m +no_defs",
   "landmarks": [
-    {
-      "id": "lm-345040000g-000001",
-      "name": "太平山",
-      "county": "10002",
-      "anchorLabel": "官方代表點",
-      "wgs84": [
-        121.49949962026885,
-        24.5574676798311
-      ],
-      "point": [
-        300598.99999304477,
-        2716855.0019192216
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_345040000G_000001",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-12-11T00:20:09+08:00"
-      },
-      "reviewedAt": "2026-12-11",
-      "officialName": "太平山國家森林遊樂區",
-      "packs": [
-        "popular",
-        "trip"
-      ],
-      "countyPick": true
-    },
     {
       "id": "lm-345040000g-000002",
       "name": "滿月圓國家森林遊樂區",
@@ -1324,7 +1295,7 @@
     },
     {
       "id": "lm-376420000a-000233",
-      "name": "東門夜市",
+      "name": "宜蘭東門夜市",
       "county": "10002",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -2271,7 +2242,7 @@
     },
     {
       "id": "lm-376430000a-000314",
-      "name": "永安漁港",
+      "name": "桃園永安漁港",
       "county": "68000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -3331,7 +3302,7 @@
     },
     {
       "id": "lm-376430000a-001009",
-      "name": "虎頭山公園",
+      "name": "桃園虎頭山公園",
       "county": "68000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -3351,32 +3322,6 @@
         "updatedAt": "2026-11-20T10:20:06+08:00"
       },
       "officialName": "虎頭山公園",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-376430000a-001011",
-      "name": "小烏來風景特定區",
-      "county": "68000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.37517,
-        24.79064
-      ],
-      "point": [
-        287933.75336425944,
-        2742640.872558612
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_376430000A_001011",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-12-08T16:06:18+08:00"
-      },
-      "officialName": "小烏來風景特定區",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -4088,32 +4033,6 @@
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
-    },
-    {
-      "id": "lm-376440000a-000037",
-      "name": "六福水樂園",
-      "county": "10004",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.180608836298,
-        24.8252349036845
-      ],
-      "point": [
-        268256.3776209484,
-        2746432.573296673
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_376440000A_000037",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-08-03T03:37:16+08:00"
-      },
-      "officialName": "六福水樂園",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": true
     },
     {
       "id": "lm-376440000a-000056",
@@ -5063,7 +4982,7 @@
       "officialName": "竹北蓮華寺",
       "reviewedAt": "2026-12-11",
       "packs": [],
-      "countyPick": false
+      "countyPick": true
     },
     {
       "id": "lm-376440000a-000352",
@@ -5481,32 +5400,6 @@
         "updatedAt": "2026-07-22T06:40:56+08:00"
       },
       "officialName": "三毛夢屋",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-376440000a-000426",
-      "name": "清泉風景特定區",
-      "county": "10004",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.105242147,
-        24.5753562175053
-      ],
-      "point": [
-        260659.36579335088,
-        2718748.6583286226
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_376440000A_000426",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-07-22T06:39:12+08:00"
-      },
-      "officialName": "清泉風景特定區",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -6152,32 +6045,6 @@
         "trip"
       ],
       "countyPick": true
-    },
-    {
-      "id": "lm-376450000a-000079",
-      "name": "雪霸國家公園",
-      "county": "10005",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.8795,
-        24.44948
-      ],
-      "point": [
-        237783.08870503597,
-        2704808.5336565413
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_376450000A_000079",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-12-10T12:00:07+08:00"
-      },
-      "officialName": "雪霸國家公園",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
     },
     {
       "id": "lm-376450000a-000081",
@@ -6948,7 +6815,7 @@
     },
     {
       "id": "lm-376470000a-000076",
-      "name": "聖王廟",
+      "name": "彰化聖王廟",
       "county": "10007",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -7862,7 +7729,7 @@
     },
     {
       "id": "lm-376470000a-000156",
-      "name": "新祖宮",
+      "name": "鹿港新祖宮",
       "county": "10007",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -7888,7 +7755,7 @@
     },
     {
       "id": "lm-376470000a-000229",
-      "name": "西門福德祠",
+      "name": "彰化西門福德祠",
       "county": "10007",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -8741,32 +8608,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-376480000a-000384",
-      "name": "猴探井遊憩區",
-      "county": "10008",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.63212,
-        23.90879
-      ],
-      "point": [
-        212544.7937667031,
-        2644970.671450674
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_376480000A_000384",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2023-06-30T17:30:00+08:00"
-      },
-      "officialName": "猴探井遊憩區",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
       "id": "lm-376480000a-000427",
       "name": "清境高空觀景步道",
       "county": "10008",
@@ -8846,7 +8687,7 @@
     },
     {
       "id": "lm-376490000a-000006",
-      "name": "太平老街",
+      "name": "斗六太平老街",
       "county": "10009",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -9004,7 +8845,7 @@
       "packs": [
         "rail"
       ],
-      "countyPick": false
+      "countyPick": true
     },
     {
       "id": "lm-376490000a-000020",
@@ -9034,7 +8875,7 @@
     },
     {
       "id": "lm-376490000a-000021",
-      "name": "合同廳舍",
+      "name": "虎尾合同廳舍",
       "county": "10009",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -10110,32 +9951,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-376490000a-000252",
-      "name": "六房天上聖母",
-      "county": "10009",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.3961,
-        23.69948
-      ],
-      "point": [
-        188415.63500801157,
-        2621872.496546942
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_376490000A_000252",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-12-01T13:52:51+08:00"
-      },
-      "officialName": "六房天上聖母",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": true
-    },
-    {
       "id": "lm-376490000a-000276",
       "name": "北港登記所",
       "county": "10009",
@@ -10457,7 +10272,7 @@
     },
     {
       "id": "lm-376500000a-000002",
-      "name": "配天宮",
+      "name": "朴子配天宮",
       "county": "10010",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -10560,32 +10375,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-376500000a-000025",
-      "name": "國立故宮博物院南部院區",
-      "county": "10010",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.2927,
-        23.47278
-      ],
-      "point": [
-        177746.7789672747,
-        2596814.654734622
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_376500000A_000025",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2022-02-08T16:30:08+08:00"
-      },
-      "officialName": "國立故宮博物院南部院區",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": true
-    },
-    {
       "id": "lm-376500000a-000028",
       "name": "蔗埕文化園區",
       "county": "10010",
@@ -10633,32 +10422,6 @@
         "updatedAt": "2023-12-20T18:02:00+08:00"
       },
       "officialName": "布袋鹽場(布袋鹽山)",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": true
-    },
-    {
-      "id": "lm-376500000a-000037",
-      "name": "眠月石猴",
-      "county": "10010",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.8021,
-        23.5089
-      ],
-      "point": [
-        229789.64061912344,
-        2600650.8578367657
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_376500000A_000037",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2023-10-18T17:06:00+08:00"
-      },
-      "officialName": "眠月石猴(目前封閉中)",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": true
@@ -10769,7 +10532,7 @@
     },
     {
       "id": "lm-376500000a-000065",
-      "name": "北回歸線標誌公園",
+      "name": "嘉義北回歸線標誌",
       "county": "10010",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -10817,7 +10580,7 @@
       "officialName": "璿宿上天宮 （水上媽祖廟）",
       "reviewedAt": "2026-12-11",
       "packs": [],
-      "countyPick": false
+      "countyPick": true
     },
     {
       "id": "lm-376500000a-000071",
@@ -11215,7 +10978,7 @@
     },
     {
       "id": "lm-376530000a-000023",
-      "name": "慈鳳宮",
+      "name": "屏東慈鳳宮",
       "county": "10013",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -11771,7 +11534,7 @@
     },
     {
       "id": "lm-376540000a-000308",
-      "name": "海濱公園",
+      "name": "臺東海濱公園",
       "county": "10014",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -11797,7 +11560,7 @@
     },
     {
       "id": "lm-376540000a-000309",
-      "name": "國立臺灣史前文化博物館",
+      "name": "臺東史前文化博物館",
       "county": "10014",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -11849,7 +11612,7 @@
     },
     {
       "id": "lm-376540000a-000312",
-      "name": "鯉魚山公園",
+      "name": "臺東鯉魚山公園",
       "county": "10014",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -12637,7 +12400,7 @@
     },
     {
       "id": "lm-376550000a-000034",
-      "name": "大陳故事館",
+      "name": "花蓮大陳故事館",
       "county": "10015",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -12847,7 +12610,7 @@
     },
     {
       "id": "lm-376550000a-000145",
-      "name": "勝安宮",
+      "name": "花蓮勝安宮",
       "county": "10015",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -13135,7 +12898,7 @@
     },
     {
       "id": "lm-376550000a-000333",
-      "name": "北回歸線標誌",
+      "name": "瑞穗北回歸線標誌",
       "county": "10015",
       "anchorLabel": "官方代表點",
       "wgs84": [
@@ -13154,7 +12917,7 @@
         "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
         "updatedAt": "2022-11-28T16:59:35+08:00"
       },
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "officialName": "北回歸線標誌公園",
       "packs": [
         "trip"
@@ -13619,7 +13382,7 @@
     },
     {
       "id": "lm-376550000a-001463",
-      "name": "鯉魚潭",
+      "name": "花蓮鯉魚潭",
       "county": "10015",
       "anchorLabel": "官方代表點",
       "wgs84": [
@@ -13638,7 +13401,7 @@
         "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
         "updatedAt": "2026-05-22T17:44:27+08:00"
       },
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "officialName": "鯉魚潭",
       "packs": [
         "popular",
@@ -13915,7 +13678,7 @@
     },
     {
       "id": "lm-376550000a-003210",
-      "name": "靜思堂",
+      "name": "花蓮靜思堂",
       "county": "10015",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -14127,7 +13890,7 @@
     },
     {
       "id": "lm-376570000a-000076",
-      "name": "中正公園",
+      "name": "基隆中正公園",
       "county": "10017",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -14335,7 +14098,7 @@
     },
     {
       "id": "lm-376570000a-000116",
-      "name": "海洋廣場",
+      "name": "基隆海洋廣場",
       "county": "10017",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -14387,7 +14150,7 @@
     },
     {
       "id": "lm-376570000a-000124",
-      "name": "城隍廟",
+      "name": "基隆城隍廟",
       "county": "10017",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -15197,7 +14960,7 @@
     },
     {
       "id": "lm-376580000a-000042",
-      "name": "護城河",
+      "name": "新竹護城河",
       "county": "10018",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -15275,7 +15038,7 @@
     },
     {
       "id": "lm-376580000a-000053",
-      "name": "南寮漁港",
+      "name": "新竹南寮漁港",
       "county": "10018",
       "anchorLabel": "官方代表點",
       "wgs84": [
@@ -15294,7 +15057,7 @@
         "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
         "updatedAt": "2026-05-14T00:00:00+08:00"
       },
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "officialName": "新竹漁港",
       "packs": [
         "popular"
@@ -15617,7 +15380,7 @@
     },
     {
       "id": "lm-376600000a-000031",
-      "name": "中央噴水池",
+      "name": "嘉義中央噴水池",
       "county": "10020",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -15643,7 +15406,7 @@
     },
     {
       "id": "lm-376600000a-000032",
-      "name": "文化路夜市",
+      "name": "嘉義文化路夜市",
       "county": "10020",
       "anchorLabel": "官方代表點",
       "wgs84": [
@@ -15662,7 +15425,7 @@
         "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
         "updatedAt": "2026-03-25T17:50:19+08:00"
       },
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "officialName": "文化路夜市",
       "packs": [
         "popular",
@@ -15906,7 +15669,7 @@
     },
     {
       "id": "lm-376600000a-000055",
-      "name": "二二八紀念碑",
+      "name": "嘉義二二八紀念碑",
       "county": "10020",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -16434,7 +16197,7 @@
     },
     {
       "id": "lm-379000000a-000031",
-      "name": "二二八和平公園",
+      "name": "臺北二二八和平公園",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -17292,7 +17055,7 @@
     },
     {
       "id": "lm-379000000a-000092",
-      "name": "小南門",
+      "name": "臺北小南門",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -17682,7 +17445,7 @@
     },
     {
       "id": "lm-379000000a-000198",
-      "name": "大湖公園",
+      "name": "內湖大湖公園",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -17970,7 +17733,7 @@
     },
     {
       "id": "lm-379000000a-000225",
-      "name": "郭元益糕餅博物館",
+      "name": "士林郭元益糕餅博物館",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -18022,7 +17785,7 @@
     },
     {
       "id": "lm-379000000a-000228",
-      "name": "新生公園",
+      "name": "臺北新生公園",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -18518,7 +18281,7 @@
     },
     {
       "id": "lm-379000000a-000319",
-      "name": "青年公園",
+      "name": "臺北青年公園",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -19222,7 +18985,7 @@
     },
     {
       "id": "lm-379000000a-000414",
-      "name": "陽明公園",
+      "name": "陽明山陽明公園",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -19823,7 +19586,7 @@
     },
     {
       "id": "lm-379000000a-001582",
-      "name": "東區地下街",
+      "name": "臺北東區地下街",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -19875,7 +19638,7 @@
     },
     {
       "id": "lm-379000000a-001585",
-      "name": "永樂市場",
+      "name": "臺北永樂市場",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -20325,7 +20088,7 @@
     },
     {
       "id": "lm-379000000a-001981",
-      "name": "東區商圈",
+      "name": "臺北東區商圈",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -20377,7 +20140,7 @@
     },
     {
       "id": "lm-379000000a-002165",
-      "name": "樂活公園",
+      "name": "東湖樂活公園",
       "county": "63000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -21690,32 +21453,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-382000000a-109639",
-      "name": "北海岸及觀音山國家風景區",
-      "county": "65000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.51913,
-        25.28331
-      ],
-      "point": [
-        302280.64014833805,
-        2797259.247942493
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_382000000A_109639",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-05-11T03:23:10+08:00"
-      },
-      "officialName": "北海岸及觀音山國家風景區",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
       "id": "lm-382000000a-109642",
       "name": "富貴角",
       "county": "65000",
@@ -21737,32 +21474,6 @@
         "updatedAt": "2024-09-24T07:47:08+08:00"
       },
       "officialName": "富貴角",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-382000000a-109644",
-      "name": "東北角及宜蘭海岸國家風景區",
-      "county": "65000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.94255,
-        25.01718
-      ],
-      "point": [
-        345130.5343100225,
-        2768011.3754684282
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_382000000A_109644",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2024-09-24T07:49:52+08:00"
-      },
-      "officialName": "東北角及宜蘭海岸國家風景區",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -22675,7 +22386,7 @@
     },
     {
       "id": "lm-382000000a-109836",
-      "name": "宏德宮",
+      "name": "鶯歌宏德宮",
       "county": "65000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -23451,7 +23162,7 @@
     },
     {
       "id": "lm-382000000a-110100",
-      "name": "太平宮",
+      "name": "新店太平宮",
       "county": "65000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -23635,7 +23346,7 @@
     },
     {
       "id": "lm-382000000a-110227",
-      "name": "八二三紀念公園",
+      "name": "中和八二三紀念公園",
       "county": "65000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -24497,7 +24208,7 @@
     },
     {
       "id": "lm-382000000a-110657",
-      "name": "天元宮",
+      "name": "淡水天元宮",
       "county": "65000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -24789,32 +24500,6 @@
         "updatedAt": "2025-11-25T09:41:32+08:00"
       },
       "officialName": "猴硐貓村",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-382000000a-110819",
-      "name": "烏來觀光台車",
-      "county": "65000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.55109,
-        24.86131
-      ],
-      "point": [
-        305689.8612640281,
-        2750528.752230125
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_382000000A_110819",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2024-12-02T09:18:58+08:00"
-      },
-      "officialName": "烏來觀光台車",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -26511,7 +26196,7 @@
     },
     {
       "id": "lm-387000000a-000036",
-      "name": "中華路夜市",
+      "name": "臺中中華路夜市",
       "county": "66000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -26810,7 +26495,7 @@
     },
     {
       "id": "lm-387000000a-000070",
-      "name": "第二市場",
+      "name": "臺中第二市場",
       "county": "66000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -27122,7 +26807,7 @@
     },
     {
       "id": "lm-387000000a-000122",
-      "name": "忠孝路觀光夜市",
+      "name": "臺中忠孝路觀光夜市",
       "county": "66000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -27672,7 +27357,7 @@
     },
     {
       "id": "lm-387000000a-000349",
-      "name": "成功車站",
+      "name": "烏日成功車站",
       "county": "66000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -27800,32 +27485,6 @@
         "updatedAt": "2026-04-02T18:54:27+08:00"
       },
       "officialName": "一中商圈",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-387000000a-000419",
-      "name": "大坑風景區",
-      "county": "66000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.7337,
-        24.1802
-      ],
-      "point": [
-        222944.00716842385,
-        2675005.7495200103
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_387000000A_000419",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-04-02T18:55:56+08:00"
-      },
-      "officialName": "大坑風景區",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -29066,7 +28725,7 @@
     },
     {
       "id": "lm-387000000a-000969",
-      "name": "坪林森林公園",
+      "name": "太平坪林森林公園",
       "county": "66000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -30036,7 +29695,7 @@
     },
     {
       "id": "lm-387000000a-001679",
-      "name": "蔣公路觀光夜市",
+      "name": "大甲蔣公路觀光夜市",
       "county": "66000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -30322,34 +29981,6 @@
       "officialName": "大肚萬興宮",
       "reviewedAt": "2026-12-11",
       "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-387000000a-001837",
-      "name": "臺中驛鐵道文化園區",
-      "county": "66000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.68501,
-        24.13678
-      ],
-      "point": [
-        217986.26862096894,
-        2670207.23918305
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_387000000A_001837",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-08-21T12:15:53+08:00"
-      },
-      "officialName": "臺中驛鐵道文化園區",
-      "reviewedAt": "2026-12-11",
-      "packs": [
-        "rail"
-      ],
       "countyPick": false
     },
     {
@@ -31990,32 +31621,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-395000000a-000641",
-      "name": "曾文水庫",
-      "county": "67000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.49687,
-        23.20958
-      ],
-      "point": [
-        198502.50664372562,
-        2567579.9501309716
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_395000000A_000641",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-01-14T18:10:31+08:00"
-      },
-      "officialName": "曾文水庫",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
       "id": "lm-395000000a-000645",
       "name": "方圓美術館",
       "county": "67000",
@@ -32069,7 +31674,7 @@
     },
     {
       "id": "lm-395000000a-000655",
-      "name": "永康公園",
+      "name": "臺南永康公園",
       "county": "67000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -32903,7 +32508,7 @@
     },
     {
       "id": "lm-395000000a-000721",
-      "name": "大東門",
+      "name": "臺南大東門",
       "county": "67000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -33607,7 +33212,7 @@
     },
     {
       "id": "lm-395000000a-000790",
-      "name": "重慶寺",
+      "name": "臺南重慶寺",
       "county": "67000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -33659,7 +33264,7 @@
     },
     {
       "id": "lm-395000000a-000805",
-      "name": "黃金海岸",
+      "name": "臺南黃金海岸",
       "county": "67000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -35544,7 +35149,7 @@
     },
     {
       "id": "lm-397000000a-000022",
-      "name": "佛光緣美術館",
+      "name": "佛光山佛光緣美術館",
       "county": "64000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -35908,7 +35513,7 @@
     },
     {
       "id": "lm-397000000a-000077",
-      "name": "永安老街",
+      "name": "美濃永安老街",
       "county": "64000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -36144,7 +35749,7 @@
     },
     {
       "id": "lm-397000000a-000171",
-      "name": "鼓山公園",
+      "name": "旗山鼓山公園",
       "county": "64000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -36458,7 +36063,7 @@
     },
     {
       "id": "lm-397000000a-000203",
-      "name": "市民廣場",
+      "name": "鹽埕市民廣場",
       "county": "64000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -36931,32 +36536,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-397000000a-000584",
-      "name": "茂林國家風景區",
-      "county": "64000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.62001,
-        22.88812
-      ],
-      "point": [
-        211014.12690319598,
-        2531944.6926427768
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_397000000A_000584",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2025-03-28T12:02:18+08:00"
-      },
-      "officialName": "茂林國家風景區",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
       "id": "lm-397000000a-000585",
       "name": "香蕉碼頭",
       "county": "64000",
@@ -37056,32 +36635,6 @@
         "updatedAt": "2024-05-09T15:16:40+08:00"
       },
       "officialName": "高雄市立歷史博物館",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-397000000a-000604",
-      "name": "黃蝶翠谷",
-      "county": "64000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.57739,
-        22.88405
-      ],
-      "point": [
-        206640.0926815784,
-        2531505.9193887743
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_397000000A_000604",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2023-11-29T19:22:15+08:00"
-      },
-      "officialName": "黃蝶翠谷",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -37770,7 +37323,7 @@
     },
     {
       "id": "lm-397000000a-001054",
-      "name": "明德新村",
+      "name": "左營明德新村",
       "county": "64000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -37819,35 +37372,6 @@
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
-    },
-    {
-      "id": "lm-397000000a-001214",
-      "name": "西子灣",
-      "county": "64000",
-      "anchorLabel": "官方代表點",
-      "wgs84": [
-        120.26591,
-        22.61769
-      ],
-      "point": [
-        174535.0337702198,
-        2502135.761640714
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_397000000A_001214",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2023-02-05T00:11:30+08:00"
-      },
-      "reviewedAt": "2026-12-11",
-      "officialName": "西子灣觀景台（觀海平台）",
-      "packs": [
-        "popular",
-        "trip"
-      ],
-      "countyPick": true
     },
     {
       "id": "lm-397000000a-001215",
@@ -37959,7 +37483,7 @@
     },
     {
       "id": "lm-397000000a-001460",
-      "name": "南華觀光夜市",
+      "name": "高雄南華觀光夜市",
       "county": "64000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -38013,7 +37537,7 @@
     },
     {
       "id": "lm-397000000a-001496",
-      "name": "中央公園",
+      "name": "高雄中央公園",
       "county": "64000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -38039,7 +37563,7 @@
     },
     {
       "id": "lm-397000000a-001609",
-      "name": "吉林夜市",
+      "name": "高雄吉林夜市",
       "county": "64000",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -38191,32 +37715,6 @@
         "updatedAt": "2026-05-14T17:06:16+08:00"
       },
       "officialName": "都蘭",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-a15010100h-000035",
-      "name": "成功新港漁港",
-      "county": "10014",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.37685,
-        23.1032
-      ],
-      "point": [
-        288602.5171368979,
-        2555760.652224248
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15010100H_000035",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-04-20T10:32:49+08:00"
-      },
-      "officialName": "成功新港漁港",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -38402,32 +37900,6 @@
         "updatedAt": "2025-05-06T18:11:17+08:00"
       },
       "officialName": "成功海濱公園",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-a15010100h-000284",
-      "name": "泰源幽谷",
-      "county": "10014",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.323438,
-        23.019805
-      ],
-      "point": [
-        283151.6518308965,
-        2546512.7846395764
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15010100H_000284",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2025-05-06T18:15:45+08:00"
-      },
-      "officialName": "泰源幽谷",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -38619,32 +38091,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-a15010300h-000203",
-      "name": "霧鹿砲台",
-      "county": "10014",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.04046,
-        23.17007
-      ],
-      "point": [
-        254142.43281749758,
-        2563116.252956568
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15010300H_000203",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2024-12-31T15:12:54+08:00"
-      },
-      "officialName": "霧鹿砲台",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
       "id": "lm-a15010300h-000253",
       "name": "羅山瀑布",
       "county": "10015",
@@ -38672,7 +38118,7 @@
     },
     {
       "id": "lm-a15010400h-000427",
-      "name": "東隆宮",
+      "name": "東港東隆宮",
       "county": "10013",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -39200,7 +38646,7 @@
     },
     {
       "id": "lm-a15010600h-000068",
-      "name": "武昌宮",
+      "name": "集集武昌宮",
       "county": "10008",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -39619,32 +39065,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-a15010700h-000074",
-      "name": "八仙山森林遊樂區",
-      "county": "66000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.0025,
-        24.18056
-      ],
-      "point": [
-        250253.99785724966,
-        2675019.8672479577
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15010700H_000074",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-03-20T11:49:31+08:00"
-      },
-      "officialName": "八仙山森林遊樂區",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
       "id": "lm-a15010700h-000080",
       "name": "猴探井天空之橋",
       "county": "10008",
@@ -39671,34 +39091,8 @@
       "countyPick": false
     },
     {
-      "id": "lm-a15010700h-000084",
-      "name": "虎山岩",
-      "county": "10007",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.55852,
-        24.04349
-      ],
-      "point": [
-        205097.92723135947,
-        2659910.0147442557
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15010700H_000084",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-10-30T16:23:58+08:00"
-      },
-      "officialName": "虎山岩",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
       "id": "lm-a15010700h-000088",
-      "name": "受天宮",
+      "name": "松柏嶺受天宮",
       "county": "10008",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -39928,32 +39322,6 @@
         "updatedAt": "2026-03-27T16:50:19+08:00"
       },
       "officialName": "田中氣象站",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-a15010700h-000831",
-      "name": "谷關風景區",
-      "county": "66000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.00279,
-        24.20247
-      ],
-      "point": [
-        250283.41318851235,
-        2677446.3984908178
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15010700H_000831",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-07-02T15:05:01+08:00"
-      },
-      "officialName": "谷關風景區",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -40329,7 +39697,7 @@
     },
     {
       "id": "lm-a15010800h-000219",
-      "name": "綠色隧道",
+      "name": "瑞里綠色隧道",
       "county": "10010",
       "anchorLabel": "官方登錄代表點",
       "wgs84": [
@@ -40746,32 +40114,6 @@
       "countyPick": false
     },
     {
-      "id": "lm-a15011000h-000014",
-      "name": "白沙灣水域遊憩區",
-      "county": "65000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.5179,
-        25.28422
-      ],
-      "point": [
-        302156.37776201614,
-        2797359.568885359
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15011000H_000014",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-12-11T00:00:02+08:00"
-      },
-      "officialName": "白沙灣水域遊憩區",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
       "id": "lm-a15011000h-000023",
       "name": "石門洞",
       "county": "65000",
@@ -40927,7 +40269,7 @@
       "officialName": "東石漁人碼頭",
       "reviewedAt": "2026-12-11",
       "packs": [],
-      "countyPick": false
+      "countyPick": true
     },
     {
       "id": "lm-a15011100h-000036",
@@ -41317,32 +40659,6 @@
         "updatedAt": "2026-10-08T15:01:31+08:00"
       },
       "officialName": "水火同源",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-a15011200h-000025",
-      "name": "虎頭埤水庫風景區",
-      "county": "67000",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        120.33603,
-        23.02712
-      ],
-      "point": [
-        181947.46012928925,
-        2547440.453652666
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15011200H_000025",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-03-26T10:06:45+08:00"
-      },
-      "officialName": "虎頭埤水庫風景區",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -41837,32 +41153,6 @@
         "updatedAt": "2026-12-10T23:10:04+08:00"
       },
       "officialName": "蘇澳港",
-      "reviewedAt": "2026-12-11",
-      "packs": [],
-      "countyPick": false
-    },
-    {
-      "id": "lm-a15011300h-010090",
-      "name": "豆腐岬遊憩區",
-      "county": "10002",
-      "anchorLabel": "官方登錄代表點",
-      "wgs84": [
-        121.872,
-        24.58512
-      ],
-      "point": [
-        338315.1812369076,
-        2720105.5962503483
-      ],
-      "source": {
-        "datasetUrl": "https://data.gov.tw/dataset/7777",
-        "recordId": "Attraction_A15011300H_010090",
-        "licenseUrl": "https://data.gov.tw/license",
-        "retrievedAt": "2026-12-11T05:59:07.530Z",
-        "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-        "updatedAt": "2026-12-10T23:10:04+08:00"
-      },
-      "officialName": "豆腐岬遊憩區",
       "reviewedAt": "2026-12-11",
       "packs": [],
       "countyPick": false
@@ -42945,7 +42235,7 @@
     },
     {
       "id": "lm-national-palace-museum",
-      "name": "故宮博物院",
+      "name": "故宮北院",
       "county": "63000",
       "anchorLabel": "正館",
       "wgs84": [
@@ -42964,7 +42254,7 @@
         "snapshotSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
         "updatedAt": "2026-05-20T11:55:06+08:00"
       },
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "officialName": "國立故宮博物院",
       "packs": [
         "popular",
@@ -43164,7 +42454,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "車城福安宮",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular"
       ],
@@ -43189,7 +42479,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "船帆石",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "trip"
       ],
@@ -43214,7 +42504,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "大龍峒保安宮",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43237,7 +42527,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "蓮池潭龍虎塔",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular",
         "trip"
@@ -43263,7 +42553,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "鵝鑾鼻燈塔",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular",
         "trip"
@@ -43289,7 +42579,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "芳苑燈塔",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43312,7 +42602,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "鳳凰谷鳥園",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43335,7 +42625,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "漢神巨蛋",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43358,7 +42648,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "恆春古城",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "trip"
       ],
@@ -43383,7 +42673,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "後壁湖",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43406,7 +42696,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "新竹巨城購物中心",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular"
       ],
@@ -43431,7 +42721,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "惠蓀林場",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43454,7 +42744,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "佳樂水",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43477,7 +42767,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "高雄流行音樂中心",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43500,7 +42790,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "墾丁大街",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular",
         "trip"
@@ -43526,7 +42816,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "六合夜市",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "night"
       ],
@@ -43551,7 +42841,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "龍磐公園",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43574,15 +42864,38 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "貓鼻頭",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "trip"
       ],
       "countyPick": true
     },
     {
+      "id": "lm-x-mianyue-stone-monkey",
+      "name": "眠月石猴",
+      "county": "10010",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.811000171,
+        23.555530496
+      ],
+      "point": [
+        230705.36598766336,
+        2605813.5345595535
+      ],
+      "source": {
+        "datasetUrl": "https://www.wikidata.org/wiki/Q118696570",
+        "recordId": "wikidata:Q118696570",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "officialName": "眠月石猴",
+      "reviewedAt": "2026-12-24",
+      "packs": [],
+      "countyPick": false
+    },
+    {
       "id": "lm-x-nanwan",
-      "name": "南灣",
+      "name": "墾丁南灣",
       "county": "10013",
       "anchorLabel": "OpenStreetMap 標示位置",
       "wgs84": [
@@ -43598,8 +42911,8 @@
         "recordId": "osm:node/4252468395",
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
-      "officialName": "南灣",
-      "reviewedAt": "2026-12-11",
+      "officialName": "墾丁南灣",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43622,7 +42935,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "海洋生物博物館",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular",
         "trip"
@@ -43648,7 +42961,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "科學工藝博物館",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "trip"
       ],
@@ -43673,7 +42986,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "駁二藝術特區",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular",
         "trip"
@@ -43699,7 +43012,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "埔心牧場",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43722,7 +43035,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "旗山老街",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "oldstreet"
       ],
@@ -43747,7 +43060,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "瑞豐夜市",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "night"
       ],
@@ -43772,7 +43085,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "杉林溪",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "trip"
       ],
@@ -43797,7 +43110,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "社頂自然公園",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43820,7 +43133,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "壽山動物園",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43843,7 +43156,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "四草大眾廟",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43866,11 +43179,37 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "四重溪溫泉",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "spring"
       ],
       "countyPick": false
+    },
+    {
+      "id": "lm-x-sizihwan",
+      "name": "西子灣",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.26277778,
+        22.62916667
+      ],
+      "point": [
+        174219.31734571012,
+        2503408.2116781627
+      ],
+      "source": {
+        "datasetUrl": "https://www.wikidata.org/wiki/Q697968",
+        "recordId": "wikidata:Q697968",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "officialName": "西子灣",
+      "reviewedAt": "2026-12-24",
+      "packs": [
+        "popular",
+        "trip"
+      ],
+      "countyPick": true
     },
     {
       "id": "lm-x-tainan-dadong-night-market",
@@ -43891,7 +43230,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "大東夜市",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "night"
       ],
@@ -43916,7 +43255,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "花園夜市",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "night"
       ],
@@ -43941,7 +43280,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "國華街",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43964,7 +43303,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "南紡購物中心",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular"
       ],
@@ -43989,7 +43328,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "正興街",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -43997,27 +43336,76 @@
       "id": "lm-x-taipei-zoo",
       "name": "臺北市立動物園",
       "county": "63000",
-      "anchorLabel": "Wikidata 登錄座標",
+      "anchorLabel": "OpenStreetMap 標示範圍中心",
       "wgs84": [
-        121.582,
-        25.0026
+        121.5858949,
+        24.9954926
       ],
       "point": [
-        308746.49482329545,
-        2766191.655357141
+        309143.0531595598,
+        2765406.093976354
       ],
       "source": {
-        "datasetUrl": "https://www.wikidata.org/wiki/Q591131",
-        "recordId": "wikidata:Q591131",
-        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        "datasetUrl": "https://www.openstreetmap.org/way/135913533",
+        "recordId": "osm:way/135913533",
+        "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "臺北市立動物園",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular",
         "trip"
       ],
       "countyPick": true
+    },
+    {
+      "id": "lm-x-taipingshan",
+      "name": "太平山",
+      "county": "10002",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.5350318,
+        24.497724
+      ],
+      "point": [
+        304224.1063863874,
+        2710251.4165507564
+      ],
+      "source": {
+        "datasetUrl": "https://www.wikidata.org/wiki/Q10941333",
+        "recordId": "wikidata:Q10941333",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "officialName": "太平山",
+      "reviewedAt": "2026-12-24",
+      "packs": [
+        "popular",
+        "trip"
+      ],
+      "countyPick": true
+    },
+    {
+      "id": "lm-x-taiyuan-valley",
+      "name": "泰源幽谷",
+      "county": "10014",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.29694366,
+        22.99311066
+      ],
+      "point": [
+        280442.0126534526,
+        2543551.062597301
+      ],
+      "source": {
+        "datasetUrl": "https://www.wikidata.org/wiki/Q18165266",
+        "recordId": "wikidata:Q18165266",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "officialName": "泰源幽谷",
+      "reviewedAt": "2026-12-24",
+      "packs": [],
+      "countyPick": false
     },
     {
       "id": "lm-x-takao-british-consulate",
@@ -44038,7 +43426,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "打狗英國領事館",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -44061,7 +43449,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "塔塔加",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -44084,7 +43472,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "鐵花村",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -44107,7 +43495,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "萬金聖母聖殿",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -44130,7 +43518,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "武嶺",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "trip"
       ],
@@ -44155,7 +43543,7 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "溪頭妖怪村",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -44178,7 +43566,30 @@
         "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/"
       },
       "officialName": "旭海",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
+      "packs": [],
+      "countyPick": false
+    },
+    {
+      "id": "lm-x-yellow-butterfly-valley",
+      "name": "黃蝶翠谷",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.595555555,
+        22.933611111
+      ],
+      "point": [
+        208518.98638586767,
+        2536988.7684649415
+      ],
+      "source": {
+        "datasetUrl": "https://www.wikidata.org/wiki/Q34710954",
+        "recordId": "wikidata:Q34710954",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "officialName": "黃蝶翠谷",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -44201,7 +43612,30 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "漁光島",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
+      "packs": [],
+      "countyPick": false
+    },
+    {
+      "id": "lm-x-zengwen-reservoir",
+      "name": "曾文水庫",
+      "county": "10010",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.536389,
+        23.248056
+      ],
+      "point": [
+        202561.10599304605,
+        2571827.2818445335
+      ],
+      "source": {
+        "datasetUrl": "https://www.wikidata.org/wiki/Q101096742",
+        "recordId": "wikidata:Q101096742",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "officialName": "曾文水庫",
+      "reviewedAt": "2026-12-24",
       "packs": [],
       "countyPick": false
     },
@@ -44224,7 +43658,7 @@
         "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
       },
       "officialName": "正濱漁港彩色屋",
-      "reviewedAt": "2026-12-11",
+      "reviewedAt": "2026-12-24",
       "packs": [
         "popular"
       ],

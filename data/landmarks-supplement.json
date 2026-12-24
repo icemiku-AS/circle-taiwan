@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-11",
+  "reviewedAt": "2026-12-24",
   "landmarks": [
     {
       "id": "lm-x-taipei-zoo",
       "name": "臺北市立動物園",
       "county": "63000",
-      "anchorLabel": "Wikidata 登錄座標",
+      "anchorLabel": "OpenStreetMap 標示範圍中心",
       "wgs84": [
-        121.582,
-        25.0026
+        121.5858949,
+        24.9954926
       ],
       "source": {
-        "kind": "wikidata",
-        "ref": "Q591131"
+        "kind": "osm",
+        "ref": "way/135913533"
       }
     },
     {
@@ -452,7 +452,7 @@
     },
     {
       "id": "lm-x-nanwan",
-      "name": "南灣",
+      "name": "墾丁南灣",
       "county": "10013",
       "anchorLabel": "OpenStreetMap 標示位置",
       "wgs84": [
@@ -630,6 +630,90 @@
       "source": {
         "kind": "wikidata",
         "ref": "Q10925292"
+      }
+    },
+    {
+      "id": "lm-x-taipingshan",
+      "name": "太平山",
+      "county": "10002",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.5350318,
+        24.497724
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q10941333"
+      }
+    },
+    {
+      "id": "lm-x-sizihwan",
+      "name": "西子灣",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.26277778,
+        22.62916667
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q697968"
+      }
+    },
+    {
+      "id": "lm-x-mianyue-stone-monkey",
+      "name": "眠月石猴",
+      "county": "10010",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.811000171,
+        23.555530496
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q118696570"
+      }
+    },
+    {
+      "id": "lm-x-zengwen-reservoir",
+      "name": "曾文水庫",
+      "county": "10010",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.536389,
+        23.248056
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q101096742"
+      }
+    },
+    {
+      "id": "lm-x-yellow-butterfly-valley",
+      "name": "黃蝶翠谷",
+      "county": "64000",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        120.595555555,
+        22.933611111
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q34710954"
+      }
+    },
+    {
+      "id": "lm-x-taiyuan-valley",
+      "name": "泰源幽谷",
+      "county": "10014",
+      "anchorLabel": "Wikidata 登錄座標",
+      "wgs84": [
+        121.29694366,
+        22.99311066
+      ],
+      "source": {
+        "kind": "wikidata",
+        "ref": "Q18165266"
       }
     }
   ]

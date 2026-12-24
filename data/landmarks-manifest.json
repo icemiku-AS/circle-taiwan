@@ -1,17 +1,17 @@
 {
   "schemaVersion": 3,
-  "version": "landmarks-2026-12-11-02",
-  "count": 1683,
+  "version": "landmarks-2026-12-24-01",
+  "count": 1662,
   "crs": "EPSG:3826",
   "sourceUrl": "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Attraction-json.zip",
   "retrievedAt": "2026-12-11T05:59:07.530Z",
   "sourceSha256": "61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba",
-  "selectionSha256": "c673d75b158c0a84f0a07b2736deb75c41113bd15dbbacfbe6aab8dd71df9870",
-  "poolSha256": "176067ae2f64b4cefb76225a71209d525326619c91fa2e0e89472e7b347ca3ee",
-  "supplementSha256": "4eae2d76e64ca06847b5d8c8eb13284ae55b4d54465df4a6aa4c03ec519a8419",
+  "selectionSha256": "2454cbf515c27932ede3199d61091b3c88ab57e5dd37cf4f81e7f0ba564aa15b",
+  "poolSha256": "e29f5fc7a707e452570f67f0a0bd44628d31968af2047aa32500e1f9066211bc",
+  "supplementSha256": "7e983ffe5df81d7896a6465368668e1556b1fbd5fd13aefc4fa806d8e721692a",
   "projectionSha256": "127a4b9e98d24eef4679f27f50244fb1fea52c54a0ebb80b2b0dba9b9a68bbd3",
   "scriptSha256": "7d9ff6049f73491baf42e2b6f3d4d0d49519d66c47f352a063718d7380c6bca4",
-  "outputSha256": "06b1a1f02d689c1d44951331eaed8e4c3b6413d8ca68133d25d0868f613ebf8c",
+  "outputSha256": "bd498813076faa6debc06d6da9ddcc4195d0330364cc11cc94835837bb7277eb",
   "licenseUrl": "https://data.gov.tw/license",
   "sourceCount": 5945,
   "excludedCounts": {
@@ -19,44 +19,44 @@
     "invalidRequiredFields": 0,
     "outsideBounds": 0,
     "offLand": 0,
-    "notReviewed": 3855
+    "notReviewed": 3882
   },
   "reassignedCounty": 4,
   "poolUnavailable": [],
-  "supplementCount": 45,
+  "supplementCount": 51,
   "poolCounts": {
-    "all": 1683,
+    "all": 1662,
     "popular": 100,
     "trip": 91,
     "night": 44,
     "oldstreet": 60,
-    "rail": 49,
+    "rail": 48,
     "spring": 24,
     "countyPick": 380
   },
   "countyCounts": {
     "10002": {
-      "all": 62,
+      "all": 61,
       "pick": 20
     },
     "10004": {
-      "all": 77,
+      "all": 75,
       "pick": 20
     },
     "10005": {
-      "all": 42,
+      "all": 41,
       "pick": 20
     },
     "10007": {
-      "all": 73,
+      "all": 72,
       "pick": 20
     },
     "10008": {
-      "all": 52,
+      "all": 51,
       "pick": 20
     },
     "10009": {
-      "all": 65,
+      "all": 64,
       "pick": 20
     },
     "10010": {
@@ -68,7 +68,7 @@
       "pick": 20
     },
     "10014": {
-      "all": 65,
+      "all": 63,
       "pick": 20
     },
     "10015": {
@@ -92,23 +92,23 @@
       "pick": 20
     },
     "64000": {
-      "all": 119,
+      "all": 118,
       "pick": 20
     },
     "65000": {
-      "all": 205,
+      "all": 201,
       "pick": 20
     },
     "66000": {
-      "all": 187,
+      "all": 183,
       "pick": 20
     },
     "67000": {
-      "all": 202,
+      "all": 200,
       "pick": 20
     },
     "68000": {
-      "all": 78,
+      "all": 77,
       "pick": 20
     }
   }

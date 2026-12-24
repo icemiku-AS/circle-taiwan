@@ -133,11 +133,11 @@ test('全量題庫：熱門 100、題包、縣市各 20 題、補充點、陸地
   assert.equal(sha(await readFile(new URL('../scripts/prepare-landmarks.js', import.meta.url))), manifest.scriptSha256);
   assert.equal(result.summary.sourceCount, 5945);
   // Only reviewed records enter the game; four border records count for the county they sit in on the map.
-  assert.deepEqual(result.summary.excludedCounts, { nonMainlandCounty: 452, invalidRequiredFields: 0, outsideBounds: 0, offLand: 0, notReviewed: 3855 });
+  assert.deepEqual(result.summary.excludedCounts, { nonMainlandCounty: 452, invalidRequiredFields: 0, outsideBounds: 0, offLand: 0, notReviewed: 3882 });
   assert.equal(result.summary.reassignedCounty, 4); assert.deepEqual(result.summary.poolUnavailable, []);
-  assert.deepEqual(result.summary.poolCounts, { all: 1683, popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 49, spring: 24, countyPick: 380 });
+  assert.deepEqual(result.summary.poolCounts, { all: 1662, popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 48, spring: 24, countyPick: 380 });
   const all = result.catalog.landmarks, byId = new Map(all.map(r => [r.id, r]));
-  assert.equal(byId.size, 1683);
+  assert.equal(byId.size, 1662);
   for (const choice of selection.landmarks) {
     const item = byId.get(choice.id);
     for (const key of ['name', 'anchorLabel', 'reviewedAt']) assert.equal(item[key], choice[key]);
@@ -175,7 +175,7 @@ test('全量題庫：熱門 100、題包、縣市各 20 題、補充點、陸地
   const reordered = build({ rows: [bad, malformed, noCounty, outside, sea, unreviewed, ...records.toReversed()],
     choices: { ...selection, landmarks: selection.landmarks.toReversed() }, reviewed });
   assert.deepEqual(reordered.catalog, stored);
-  assert.deepEqual(reordered.summary.excludedCounts, { nonMainlandCounty: 453, invalidRequiredFields: 2, outsideBounds: 1, offLand: 1, notReviewed: 3856 });
+  assert.deepEqual(reordered.summary.excludedCounts, { nonMainlandCounty: 453, invalidRequiredFields: 2, outsideBounds: 1, offLand: 1, notReviewed: 3883 });
   assert.deepEqual(reordered.summary.poolUnavailable, ['Attraction_test_4', 'Attraction_test_5']);
   const curated = selection.landmarks[0], atSea = records.map(r => r.AttractionID === curated.recordId ? { ...r, PositionLon: 120.4, PositionLat: 24.3 } : r);
   const packs = patch => ({ ...selection, packs: { ...selection.packs, ...patch } });

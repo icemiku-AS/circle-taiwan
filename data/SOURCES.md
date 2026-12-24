@@ -4,9 +4,9 @@
 
 主要來源為交通部觀光署的[景點－觀光資訊資料庫](https://data.gov.tw/dataset/7777)，依[政府資料開放授權條款第 1 版](https://data.gov.tw/license)使用。繁體中文下載為 [Attraction-json.zip](https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Attraction-json.zip)。先保存來源快照，再離線轉檔，不在遊玩時呼叫觀光 API。
 
-官方資料沒有收錄的知名地點，以及新快照代表點落在海面或明顯偏離（與同一地點的 Wikidata 座標相差超過 1 公里，而舊快照原本正確）的少數景點，另從 [Wikidata](https://www.wikidata.org/)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)）或 [OpenStreetMap](https://www.openstreetmap.org/)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，署名 **© OpenStreetMap contributors**）各取一個代表點，記錄在 [landmarks-supplement.json](landmarks-supplement.json)：目前 45 筆，Wikidata 31 筆、OpenStreetMap 14 筆；其中正濱漁港彩色屋（官方點落在港內水面）與四草大眾廟（官方點偏離 1.3 公里）是替換官方點。每筆保存項目編號（`Q…` 或 `node/…`、`way/…`）與原始經緯度；Wikidata 座標明顯錯誤或缺少時才改用 OpenStreetMap。轉檔時逐筆確認落在所屬縣市的陸地上，否則停止。
+官方資料沒有收錄的知名地點，以及新快照代表點落在海面或明顯偏離（與同一地點的 Wikidata 座標相差超過 1 公里，經核對確認是官方點有誤，或標在管理處、入口而不是景點本身）的少數景點，另從 [Wikidata](https://www.wikidata.org/)（[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)）或 [OpenStreetMap](https://www.openstreetmap.org/)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，署名 **© OpenStreetMap contributors**）各取一個代表點，記錄在 [landmarks-supplement.json](landmarks-supplement.json)：目前 51 筆，Wikidata 36 筆、OpenStreetMap 15 筆；其中 8 筆是替換官方點：正濱漁港彩色屋（落在港內水面）、四草大眾廟（偏離 1.3 公里）、太平山（標在山下，離遊樂區 7.5 公里）、西子灣（標在打狗英國領事館旁）、眠月石猴（標在阿里山遊樂區）、曾文水庫（標在大壩下游 5.9 公里）、黃蝶翠谷（偏離 5.8 公里）與泰源幽谷（標到隔壁的成功鎮）。每筆保存項目編號（`Q…` 或 `node/…`、`way/…`）與原始經緯度；Wikidata 座標明顯錯誤或缺少時才改用 OpenStreetMap。轉檔時逐筆確認落在所屬縣市的陸地上，否則停止。
 
-`scripts/prepare-landmarks.js` 讀取 ZIP 內的 `AttractionList.json`，或已解開的同格式 JSON；根物件須含非空 `Attractions` 陣列。每筆來源紀錄依 [landmarks-source.schema.json](landmarks-source.schema.json) 的必要欄位驗證，經緯度必須為 JSON number。輸出格式見 [landmarks.schema.json](landmarks.schema.json)。正式題庫 [landmarks.json](landmarks.json) 為 `landmarks-2026-12-11-02`，收錄本島 19 縣市共 1,683 題。
+`scripts/prepare-landmarks.js` 讀取 ZIP 內的 `AttractionList.json`，或已解開的同格式 JSON；根物件須含非空 `Attractions` 陣列。每筆來源紀錄依 [landmarks-source.schema.json](landmarks-source.schema.json) 的必要欄位驗證，經緯度必須為 JSON number。輸出格式見 [landmarks.schema.json](landmarks.schema.json)。正式題庫 [landmarks.json](landmarks.json) 為 `landmarks-2026-12-24-01`，收錄本島 19 縣市共 1,662 題。
 
 正式來源快照為 [landmarks-source.zip](landmarks-source.zip)，2026-12-11 取得（ZIP 內 `AttractionList.json` 產生於同日 02:30），3,015,798 bytes、5,945 筆 Attractions；SHA-256 為 `61f378913cde89c9f895203ed5b817eaeba78c27842d18174754a5f362478aba`。前一版題庫使用 2026-10-26 快照（6,182 筆）；換快照時官方有重新編號的紀錄，依名稱與縣市對回原審查結果，再檢查代表點移動超過 1 公里者。來源資訊保存於 [landmarks-source-info.json](landmarks-source-info.json)。新批次先在 `.cache/landmarks/` 保存並核對。來源資訊格式如下，時間與雜湊須填入該次快照的實際值；若輸入已解開的 JSON，雜湊也須改為該 JSON 的雜湊。
 
@@ -21,7 +21,7 @@
 題庫由三份人工審查檔決定：
 
 - [landmarks-selection.json](landmarks-selection.json)：題包。`landmarks` 是逐筆核對題名與代表點的精選題（官方紀錄 ID、顯示名稱、定位對象、審查日期），`packs` 列出各題包的景點 ID：`popular`（熱門 100，必須剛好 100 題）、`trip`（畢旅回憶）、`night`（夜市）、`oldstreet`（老街）、`rail`（鐵道車站）、`spring`（溫泉）。題包可引用精選題、全部題庫或補充點。
-- [landmarks-pool.json](landmarks-pool.json)：全部題庫收錄的官方紀錄與整理後的顯示名稱，順序就是縣市精選的補題順序。審查以中文維基百科條目是否存在與條目長度分級，再逐縣人工撈回漏掉的知名地點；冷門點、行政設施、遊客中心、同一地點的重複紀錄，以及自行車道、公路、高爾夫球場等不是定點的紀錄不收。
+- [landmarks-pool.json](landmarks-pool.json)：全部題庫收錄的官方紀錄與整理後的顯示名稱，順序就是縣市精選的補題順序。審查以中文維基百科條目是否存在與條目長度分級，再逐縣人工撈回漏掉的知名地點；冷門點、行政設施、遊客中心、同一地點的重複紀錄，以及自行車道、公路、高爾夫球場、整個國家風景區等不是定點的紀錄不收。台灣不只一處的名稱要加上地名（故宮北院、花蓮鯉魚潭、基隆城隍廟）；2026-12-24 以 Wikidata 與 OpenStreetMap 的同名地點逐題比對過。
 - [landmarks-supplement.json](landmarks-supplement.json)：上述 Wikidata／OpenStreetMap 補充點。
 - [spotlight.json](spotlight.json)：首頁「隨機帶你逛台灣」的 81 張字卡。每句依上述官方快照的景點說明（`Description`）節錄改寫，只寫原文提到的事實，不用照片；景點名稱、縣市與代表點在建置時取自 landmarks.json，不另存座標。
 
@@ -39,10 +39,10 @@
 在專案根目錄執行：
 
 ```sh
-npm run data:landmarks -- --source data/landmarks-source.zip --selection data/landmarks-selection.json --pool data/landmarks-pool.json --supplement data/landmarks-supplement.json --source-info data/landmarks-source-info.json --version landmarks-2026-12-11-02
+npm run data:landmarks -- --source data/landmarks-source.zip --selection data/landmarks-selection.json --pool data/landmarks-pool.json --supplement data/landmarks-supplement.json --source-info data/landmarks-source-info.json --version landmarks-2026-12-24-01
 ```
 
-工具驗證來源與行政圖資雜湊，沿用 `data/manifest.json` 的投影，把經緯度轉為 EPSG:3826 公尺座標，不另外四捨五入。精選題缺漏、不合格或不在陸地上時停止，不靜默遺失題目。官方紀錄依序排除：非 19 縣市、必要欄位無效、未列入審查清單、超出圖資範圍、不在地圖陸地上。此快照從 5,945 筆排除非 19 縣市 452 筆、未列入審查清單 3,855 筆，其餘欄位、範圍與陸地檢查皆為 0 筆，加上 45 個補充點，共 1,683 題。
+工具驗證來源與行政圖資雜湊，沿用 `data/manifest.json` 的投影，把經緯度轉為 EPSG:3826 公尺座標，不另外四捨五入。精選題缺漏、不合格或不在陸地上時停止，不靜默遺失題目。官方紀錄依序排除：非 19 縣市、必要欄位無效、未列入審查清單、超出圖資範圍、不在地圖陸地上。此快照從 5,945 筆排除非 19 縣市 452 筆、未列入審查清單 3,882 筆，其餘欄位、範圍與陸地檢查皆為 0 筆，加上 51 個補充點，共 1,662 題。
 
 「陸地」指地圖畫出的本島與六組近岸島塊（見下方遊戲範圍），所以旗津、和平島、布袋等地的景點可以出題；綠島、蘭嶼、小琉球、龜山島與落在海面上的代表點不收。縣市以代表點在地圖上實際所在的縣市為準：此快照有 4 筆跟著地圖改屬鄰縣（獅頭山、西螺大橋、福山植物園、思源埡口）。
 

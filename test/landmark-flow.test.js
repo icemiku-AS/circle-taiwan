@@ -25,10 +25,10 @@ const json = async path => JSON.parse(await read(path));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const catalog = loadCatalog(), data = catalog.publicData();
 const { prepareLandmarkScorer } = createScoring(clipping);
-const PACK_SIZES = { popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 49, spring: 24 };
+const PACK_SIZES = { popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 48, spring: 24 };
 const square = ([x, y], radius = 100) => [[x - radius, y - radius], [x + radius, y - radius], [x + radius, y + radius], [x - radius, y + radius]];
 
-test('正式題庫：審過的 1683 題、熱門 100 與題包、縣市各 20 題，來源版本一致', async () => {
+test('正式題庫：審過的 1662 題、熱門 100 與題包、縣市各 20 題，來源版本一致', async () => {
   const landmarks = await json('data/landmarks.json'), manifest = await json('data/landmarks-manifest.json');
   const bytes = await read('data/landmarks-source.zip'), info = await json('data/landmarks-source-info.json');
   const selection = await json('data/landmarks-selection.json');
@@ -38,13 +38,13 @@ test('正式題庫：審過的 1683 題、熱門 100 與題包、縣市各 20 �
   assert.equal(sha(await read('data/landmarks-supplement.json')), manifest.supplementSha256);
   assert.equal(sha(await read('scripts/prepare-landmarks.js')), manifest.scriptSha256);
   assert.equal(sha(await read('data/landmarks.json')), manifest.outputSha256);
-  assert.equal(landmarks.landmarks.length, 1683);
-  assert.equal(new Set(landmarks.landmarks.map(r => r.id)).size, 1683);
+  assert.equal(landmarks.landmarks.length, 1662);
+  assert.equal(new Set(landmarks.landmarks.map(r => r.id)).size, 1662);
   assert.equal(new Set(landmarks.landmarks.map(r => r.county)).size, 19);
   for (const pack of LANDMARK_PACKS) assert.deepEqual(landmarks.landmarks.filter(r => r.packs.includes(pack)).map(r => r.id).sort(), selection.packs[pack].toSorted(), pack);
   assert.equal(selection.packs.popular.length, 100);
   const supplement = landmarks.landmarks.filter(r => r.id.startsWith('lm-x-'));
-  assert.equal(supplement.length, 45);
+  assert.equal(supplement.length, 51);
   assert.ok(supplement.every(r => /^(wikidata:Q\d+|osm:(node|way|relation)\/\d+)$/.test(r.source.recordId)));
   for (const county of data.regions.filter(r => r.level === 'county')) {
     const picks = landmarks.landmarks.filter(r => r.county === county.id && r.countyPick);
@@ -60,12 +60,24 @@ test('正式題庫：審過的 1683 題、熱門 100 與題包、縣市各 20 �
   }
 });
 
+test('題名分得出是哪一個地方，同一個地方也不出兩題', async () => {
+  const { landmarks } = await json('data/landmarks.json'), plain = name => name.replaceAll('臺', '台'), names = landmarks.map(r => plain(r.name));
+  assert.equal(new Set(names).size, names.length, 'no two questions share a name');
+  // 「城隍廟」 next to 「台中城隍廟」 leaves the player guessing which city is meant, so the short one needs its place too.
+  for (const a of landmarks) for (const b of landmarks) assert.ok(a.county === b.county || !plain(b.name).endsWith(plain(a.name)), `${a.name} / ${b.name}`);
+  // Places known to have a namesake elsewhere in Taiwan, or a second branch.
+  const alone = ['故宮', '故宮博物院', '鯉魚潭', '北回歸線標誌', '北回歸線標誌公園', '中正公園', '中山公園', '中央公園', '青年公園', '永康公園', '海濱公園', '城隍廟', '孔廟', '天后宮', '龍山寺', '東隆宮', '慈鳳宮', '受天宮', '天元宮', '靜思堂', '二二八紀念碑', '太平老街', '永安老街', '永安漁港', '南寮漁港', '永樂市場', '文化路夜市', '中華路夜市', '東門夜市', '綠色隧道', '市民廣場', '成功車站'];
+  assert.deepEqual(landmarks.filter(r => alone.map(plain).includes(plain(r.name))).map(r => r.name), []);
+  assert.deepEqual(landmarks.filter(r => /故宮/.test(r.name)).map(r => r.name).sort(), ['故宮北院', '故宮南院']);
+  const officials = new Map(); for (const r of landmarks) { const key = `${r.county}:${plain(r.officialName)}`; assert.ok(!officials.has(key), key); officials.set(key, r); }
+});
+
 test('設定與題庫：Scope／Pool／Difficulty 獨立，單人多人與行政區相容', () => {
   for (const difficulty of ['easy', 'hard']) for (const mode of ['single', 'multi']) for (const scope of ['mainland', 'county']) for (const pool of scope === 'county' ? COUNTY_POOLS : POOLS) {
     const { settings, questions } = selectQuestions(data, { challenge: 'landmark', difficulty, pool, count: 5, scope, county: '65000', town: 'old' }, () => .5, mode);
     assert.equal(settings.difficulty, difficulty);
     assert.deepEqual([settings.scope, settings.county, settings.town], [scope, scope === 'county' ? '65000' : '', '']);
-    assert.equal(questionPool(settings, data.regions).length, scope === 'county' ? pool === 'all' ? 205 : 20 : pool === 'all' ? 1683 : PACK_SIZES[pool]);
+    assert.equal(questionPool(settings, data.regions).length, scope === 'county' ? pool === 'all' ? 201 : 20 : pool === 'all' ? 1662 : PACK_SIZES[pool]);
     assert.equal(questions.length, 5);
     assert.equal(new Set(questions).size, 5);
     assert.ok(questions.every(id => catalog.byId.get(id).kind === 'landmark'));
@@ -268,7 +280,7 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   const built = await buildFreeLocal(out), manifest = JSON.parse(await readFile(join(built.client, 'assets/current.json')));
   const unpack = async asset => JSON.parse(gunzipSync(await readFile(join(built.client, asset.url))));
   const points = await unpack(manifest.answerPacks.landmark), counties = (await Promise.all(data.regions.filter(r => r.level === 'county').map(r => unpack(manifest.answerPacks[packKey(r)])))).flat();
-  assert.equal(points.length, 1683);
+  assert.equal(points.length, 1662);
   for (const r of points) {
     assert.deepEqual(Object.keys(r).sort(), ['id', 'kind', 'point']);
     assert.equal(r.kind, 'landmark'); assert.equal(packKey(catalog.byId.get(r.id)), 'landmark');

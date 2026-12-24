@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "reviewedAt": "2026-12-11",
+  "reviewedAt": "2026-12-24",
   "packs": {
     "popular": [
       "lm-taipei-101",
@@ -75,7 +75,7 @@
       "lm-x-tainan-nanfang-mall",
       "lm-x-pier2",
       "lm-397000000a-001219",
-      "lm-397000000a-001214",
+      "lm-x-sizihwan",
       "lm-397000000a-000637",
       "lm-x-dragon-tiger-pagodas",
       "lm-buddha-museum",
@@ -88,7 +88,7 @@
       "lm-x-checheng-fuan-temple",
       "lm-yilan-traditional-arts",
       "lm-376420000a-000097",
-      "lm-345040000g-000001",
+      "lm-x-taipingshan",
       "lm-376420000a-000246",
       "lm-lanyang-museum",
       "lm-376550000a-003072",
@@ -139,7 +139,7 @@
       "lm-376480000a-000319",
       "lm-345040000g-000012",
       "lm-a15010800h-000157",
-      "lm-345040000g-000001",
+      "lm-x-taipingshan",
       "lm-yilan-traditional-arts",
       "lm-lanyang-museum",
       "lm-376420000a-000097",
@@ -173,7 +173,7 @@
       "lm-395000000a-000806",
       "lm-buddha-museum",
       "lm-397000000a-001219",
-      "lm-397000000a-001214",
+      "lm-x-sizihwan",
       "lm-x-pier2",
       "lm-x-dragon-tiger-pagodas",
       "lm-397000000a-000228",
@@ -340,7 +340,6 @@
       "lm-376420000a-000249",
       "lm-376490000a-000019",
       "lm-376550000a-001471",
-      "lm-387000000a-001837",
       "lm-376580000a-000008",
       "lm-376470000a-000529",
       "lm-376470000a-000521",
@@ -401,9 +400,9 @@
     {
       "id": "lm-national-palace-museum",
       "recordId": "Attraction_379000000A_000019",
-      "name": "故宮博物院",
+      "name": "故宮北院",
       "anchorLabel": "正館",
-      "reviewedAt": "2026-12-11"
+      "reviewedAt": "2026-12-24"
     },
     {
       "id": "lm-longshan-temple",
@@ -562,9 +561,9 @@
     {
       "id": "lm-376580000a-000053",
       "recordId": "Attraction_376580000A_000053",
-      "name": "南寮漁港",
+      "name": "新竹南寮漁港",
       "anchorLabel": "官方代表點",
-      "reviewedAt": "2026-12-11"
+      "reviewedAt": "2026-12-24"
     },
     {
       "id": "lm-leofoo-village",
@@ -786,9 +785,9 @@
     {
       "id": "lm-376600000a-000032",
       "recordId": "Attraction_376600000A_000032",
-      "name": "文化路夜市",
+      "name": "嘉義文化路夜市",
       "anchorLabel": "官方代表點",
-      "reviewedAt": "2026-12-11"
+      "reviewedAt": "2026-12-24"
     },
     {
       "id": "lm-hinoki-village",
@@ -854,13 +853,6 @@
       "reviewedAt": "2026-12-11"
     },
     {
-      "id": "lm-397000000a-001214",
-      "recordId": "Attraction_397000000A_001214",
-      "name": "西子灣",
-      "anchorLabel": "官方代表點",
-      "reviewedAt": "2026-12-11"
-    },
-    {
       "id": "lm-397000000a-000637",
       "recordId": "Attraction_397000000A_000637",
       "name": "愛河",
@@ -906,13 +898,6 @@
       "id": "lm-376420000a-000097",
       "recordId": "Attraction_376420000A_000097",
       "name": "礁溪溫泉公園",
-      "anchorLabel": "官方代表點",
-      "reviewedAt": "2026-12-11"
-    },
-    {
-      "id": "lm-345040000g-000001",
-      "recordId": "Attraction_345040000G_000001",
-      "name": "太平山",
       "anchorLabel": "官方代表點",
       "reviewedAt": "2026-12-11"
     },
@@ -968,9 +953,9 @@
     {
       "id": "lm-376550000a-001463",
       "recordId": "Attraction_A15010300H_000001",
-      "name": "鯉魚潭",
+      "name": "花蓮鯉魚潭",
       "anchorLabel": "官方代表點",
-      "reviewedAt": "2026-12-11"
+      "reviewedAt": "2026-12-24"
     },
     {
       "id": "lm-345040000g-000010",
@@ -1227,9 +1212,9 @@
     {
       "id": "lm-376550000a-000333",
       "recordId": "Attraction_A15010300H_000032",
-      "name": "北回歸線標誌",
+      "name": "瑞穗北回歸線標誌",
       "anchorLabel": "官方代表點",
-      "reviewedAt": "2026-12-11"
+      "reviewedAt": "2026-12-24"
     },
     {
       "id": "lm-345040000g-000016",

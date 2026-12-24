@@ -40,9 +40,6 @@
       "recordId": "Attraction_379000000A_000086"
     },
     {
-      "recordId": "Attraction_376500000A_000025"
-    },
-    {
       "recordId": "Attraction_379000000A_003812"
     },
     {
@@ -64,7 +61,8 @@
       "recordId": "Attraction_395000000A_000726"
     },
     {
-      "recordId": "Attraction_379000000A_000031"
+      "recordId": "Attraction_379000000A_000031",
+      "name": "臺北二二八和平公園"
     },
     {
       "recordId": "Attraction_379000000A_002653"
@@ -152,9 +150,6 @@
     },
     {
       "recordId": "Attraction_A15010900H_000013"
-    },
-    {
-      "recordId": "Attraction_376490000A_000252"
     },
     {
       "recordId": "Attraction_382000000A_112146"
@@ -246,9 +241,6 @@
       "recordId": "Attraction_387000000A_000041"
     },
     {
-      "recordId": "Attraction_376440000A_000037"
-    },
-    {
       "recordId": "Attraction_379000000A_000024"
     },
     {
@@ -302,7 +294,8 @@
       "recordId": "Attraction_395000000A_000475"
     },
     {
-      "recordId": "Attraction_387000000A_000349"
+      "recordId": "Attraction_387000000A_000349",
+      "name": "烏日成功車站"
     },
     {
       "recordId": "Attraction_395000000A_000480"
@@ -474,9 +467,6 @@
       "recordId": "Attraction_376450000A_000499"
     },
     {
-      "recordId": "Attraction_A15010700H_000831"
-    },
-    {
       "recordId": "Attraction_382000000A_110309",
       "name": "金瓜石神社"
     },
@@ -537,7 +527,8 @@
       "recordId": "Attraction_379000000A_000358"
     },
     {
-      "recordId": "Attraction_A15010700H_000088"
+      "recordId": "Attraction_A15010700H_000088",
+      "name": "松柏嶺受天宮"
     },
     {
       "recordId": "Attraction_382000000A_109685"
@@ -605,9 +596,6 @@
       "name": "西市場"
     },
     {
-      "recordId": "Attraction_395000000A_000641"
-    },
-    {
       "recordId": "Attraction_382000000A_402791"
     },
     {
@@ -630,7 +618,8 @@
       "recordId": "Attraction_379000000A_000193"
     },
     {
-      "recordId": "Attraction_376600000A_000031"
+      "recordId": "Attraction_376600000A_000031",
+      "name": "嘉義中央噴水池"
     },
     {
       "recordId": "Attraction_387000000A_000268"
@@ -809,7 +798,7 @@
     },
     {
       "recordId": "Attraction_379000000A_000092",
-      "name": "小南門"
+      "name": "臺北小南門"
     },
     {
       "recordId": "Attraction_A15010800H_000256"
@@ -833,10 +822,8 @@
       "recordId": "Attraction_376470000A_000409"
     },
     {
-      "recordId": "Attraction_376490000A_000021"
-    },
-    {
-      "recordId": "Attraction_387000000A_000419"
+      "recordId": "Attraction_376490000A_000021",
+      "name": "虎尾合同廳舍"
     },
     {
       "recordId": "Attraction_397000000A_000353",
@@ -934,7 +921,8 @@
       "recordId": "Attraction_397000000A_000070"
     },
     {
-      "recordId": "Attraction_376540000A_000309"
+      "recordId": "Attraction_376540000A_000309",
+      "name": "臺東史前文化博物館"
     },
     {
       "recordId": "Attraction_387000000A_000146"
@@ -984,10 +972,11 @@
     },
     {
       "recordId": "Attraction_382000000A_110227",
-      "name": "八二三紀念公園"
+      "name": "中和八二三紀念公園"
     },
     {
-      "recordId": "Attraction_376500000A_000002"
+      "recordId": "Attraction_376500000A_000002",
+      "name": "朴子配天宮"
     },
     {
       "recordId": "Attraction_379000000A_002216"
@@ -1166,7 +1155,8 @@
       "recordId": "Attraction_379000000A_000099"
     },
     {
-      "recordId": "Attraction_397000000A_000203"
+      "recordId": "Attraction_397000000A_000203",
+      "name": "鹽埕市民廣場"
     },
     {
       "recordId": "Attraction_376570000A_000260"
@@ -1184,7 +1174,8 @@
       "recordId": "Attraction_395000000A_001349"
     },
     {
-      "recordId": "Attraction_379000000A_001981"
+      "recordId": "Attraction_379000000A_001981",
+      "name": "臺北東區商圈"
     },
     {
       "recordId": "Attraction_376440000A_000354"
@@ -1217,7 +1208,8 @@
       "recordId": "Attraction_376490000A_000187"
     },
     {
-      "recordId": "Attraction_376550000A_000145"
+      "recordId": "Attraction_376550000A_000145",
+      "name": "花蓮勝安宮"
     },
     {
       "recordId": "Attraction_395000000A_001321"
@@ -1286,7 +1278,8 @@
       "recordId": "Attraction_376570000A_000099"
     },
     {
-      "recordId": "Attraction_379000000A_000198"
+      "recordId": "Attraction_379000000A_000198",
+      "name": "內湖大湖公園"
     },
     {
       "recordId": "Attraction_387000000A_001074"
@@ -1399,9 +1392,6 @@
       "recordId": "Attraction_376420000A_000002"
     },
     {
-      "recordId": "Attraction_A15011300H_010090"
-    },
-    {
       "recordId": "Attraction_376430000A_000979"
     },
     {
@@ -1477,7 +1467,7 @@
     },
     {
       "recordId": "Attraction_397000000A_001054",
-      "name": "明德新村"
+      "name": "左營明德新村"
     },
     {
       "recordId": "Attraction_376440000A_000189"
@@ -1535,7 +1525,8 @@
       "recordId": "Attraction_395000000A_000484"
     },
     {
-      "recordId": "Attraction_379000000A_002165"
+      "recordId": "Attraction_379000000A_002165",
+      "name": "東湖樂活公園"
     },
     {
       "recordId": "Attraction_395000000A_004252"
@@ -1792,10 +1783,6 @@
       "recordId": "Attraction_395000000A_000477"
     },
     {
-      "recordId": "Attraction_376500000A_000037",
-      "name": "眠月石猴"
-    },
-    {
       "recordId": "Attraction_382000000A_109672",
       "name": "紅毛城園區"
     },
@@ -1970,7 +1957,8 @@
       "recordId": "Attraction_376420000A_000247"
     },
     {
-      "recordId": "Attraction_376430000A_000314"
+      "recordId": "Attraction_376430000A_000314",
+      "name": "桃園永安漁港"
     },
     {
       "recordId": "Attraction_387000000A_001512"
@@ -1995,9 +1983,6 @@
     },
     {
       "recordId": "Attraction_376440000A_000425"
-    },
-    {
-      "recordId": "Attraction_A15010300H_000203"
     },
     {
       "recordId": "Attraction_376580000A_000010"
@@ -2027,7 +2012,8 @@
       "recordId": "Attraction_395000000A_004261"
     },
     {
-      "recordId": "Attraction_376570000A_000116"
+      "recordId": "Attraction_376570000A_000116",
+      "name": "基隆海洋廣場"
     },
     {
       "recordId": "Attraction_379000000A_000212"
@@ -2119,9 +2105,6 @@
       "recordId": "Attraction_387000000A_001503"
     },
     {
-      "recordId": "Attraction_387000000A_001837"
-    },
-    {
       "recordId": "Attraction_376440000A_000421"
     },
     {
@@ -2152,7 +2135,8 @@
       "recordId": "Attraction_376540000A_000349"
     },
     {
-      "recordId": "Attraction_376600000A_000055"
+      "recordId": "Attraction_376600000A_000055",
+      "name": "嘉義二二八紀念碑"
     },
     {
       "recordId": "Attraction_395000000A_000768",
@@ -2199,7 +2183,8 @@
       "recordId": "Attraction_387000000A_000337"
     },
     {
-      "recordId": "Attraction_387000000A_000070"
+      "recordId": "Attraction_387000000A_000070",
+      "name": "臺中第二市場"
     },
     {
       "recordId": "Attraction_387000000A_000081"
@@ -2266,12 +2251,6 @@
       "recordId": "Attraction_382000000A_107161"
     },
     {
-      "recordId": "Attraction_382000000A_109644"
-    },
-    {
-      "recordId": "Attraction_A15010100H_000284"
-    },
-    {
       "recordId": "Attraction_376440000A_000360"
     },
     {
@@ -2293,9 +2272,6 @@
       "recordId": "Attraction_376430000A_000188"
     },
     {
-      "recordId": "Attraction_382000000A_109639"
-    },
-    {
       "recordId": "Attraction_395000000A_004307"
     },
     {
@@ -2305,7 +2281,8 @@
       "recordId": "Attraction_395000000A_000532"
     },
     {
-      "recordId": "Attraction_395000000A_000790"
+      "recordId": "Attraction_395000000A_000790",
+      "name": "臺南重慶寺"
     },
     {
       "recordId": "Attraction_382000000A_110400"
@@ -2323,7 +2300,7 @@
     },
     {
       "recordId": "Attraction_397000000A_000022",
-      "name": "佛光緣美術館"
+      "name": "佛光山佛光緣美術館"
     },
     {
       "recordId": "Attraction_397000000A_000243"
@@ -2347,7 +2324,8 @@
       "recordId": "Attraction_379000000A_001983"
     },
     {
-      "recordId": "Attraction_387000000A_000969"
+      "recordId": "Attraction_387000000A_000969",
+      "name": "太平坪林森林公園"
     },
     {
       "recordId": "Attraction_379000000A_000357"
@@ -2356,7 +2334,8 @@
       "recordId": "Attraction_379000000A_000294"
     },
     {
-      "recordId": "Attraction_387000000A_000036"
+      "recordId": "Attraction_387000000A_000036",
+      "name": "臺中中華路夜市"
     },
     {
       "recordId": "Attraction_382000000A_110434"
@@ -2421,7 +2400,8 @@
       "recordId": "Attraction_387000000A_000939"
     },
     {
-      "recordId": "Attraction_397000000A_000171"
+      "recordId": "Attraction_397000000A_000171",
+      "name": "旗山鼓山公園"
     },
     {
       "recordId": "Attraction_379000000A_001730"
@@ -2624,10 +2604,8 @@
       "recordId": "Attraction_345040000G_000008"
     },
     {
-      "recordId": "Attraction_A15010700H_000074"
-    },
-    {
-      "recordId": "Attraction_A15010600H_000068"
+      "recordId": "Attraction_A15010600H_000068",
+      "name": "集集武昌宮"
     },
     {
       "recordId": "Attraction_397000000A_000039"
@@ -2642,10 +2620,8 @@
       "recordId": "Attraction_395000000A_000562"
     },
     {
-      "recordId": "Attraction_A15011200H_000025"
-    },
-    {
-      "recordId": "Attraction_379000000A_001582"
+      "recordId": "Attraction_379000000A_001582",
+      "name": "臺北東區地下街"
     },
     {
       "recordId": "Attraction_376430000A_001418"
@@ -2693,7 +2669,8 @@
       "recordId": "Attraction_376440000A_000152"
     },
     {
-      "recordId": "Attraction_382000000A_110100"
+      "recordId": "Attraction_382000000A_110100",
+      "name": "新店太平宮"
     },
     {
       "recordId": "Attraction_387000000A_001500"
@@ -2706,9 +2683,6 @@
     },
     {
       "recordId": "Attraction_376540000A_000337"
-    },
-    {
-      "recordId": "Attraction_A15010100H_000035"
     },
     {
       "recordId": "Attraction_397000000A_000192"
@@ -2801,7 +2775,8 @@
       "recordId": "Attraction_376470000A_000136"
     },
     {
-      "recordId": "Attraction_395000000A_000655"
+      "recordId": "Attraction_395000000A_000655",
+      "name": "臺南永康公園"
     },
     {
       "recordId": "Attraction_A15010900H_000037"
@@ -2857,7 +2832,8 @@
       "recordId": "Attraction_376430000A_001382"
     },
     {
-      "recordId": "Attraction_382000000A_109836"
+      "recordId": "Attraction_382000000A_109836",
+      "name": "鶯歌宏德宮"
     },
     {
       "recordId": "Attraction_382000000A_109666"
@@ -2900,7 +2876,8 @@
       "recordId": "Attraction_A15011100H_000035"
     },
     {
-      "recordId": "Attraction_376470000A_000076"
+      "recordId": "Attraction_376470000A_000076",
+      "name": "彰化聖王廟"
     },
     {
       "recordId": "Attraction_A15010900H_000046"
@@ -3026,7 +3003,8 @@
       "recordId": "Attraction_397000000A_000586"
     },
     {
-      "recordId": "Attraction_376470000A_000156"
+      "recordId": "Attraction_376470000A_000156",
+      "name": "鹿港新祖宮"
     },
     {
       "recordId": "Attraction_A15010600H_000016"
@@ -3047,7 +3025,8 @@
       "recordId": "Attraction_345040000G_000005"
     },
     {
-      "recordId": "Attraction_387000000A_000122"
+      "recordId": "Attraction_387000000A_000122",
+      "name": "臺中忠孝路觀光夜市"
     },
     {
       "recordId": "Attraction_345040000G_000017"
@@ -3124,7 +3103,7 @@
     },
     {
       "recordId": "Attraction_379000000A_000228",
-      "name": "新生公園"
+      "name": "臺北新生公園"
     },
     {
       "recordId": "Attraction_A15011200H_000003"
@@ -3207,7 +3186,8 @@
       "recordId": "Attraction_376490000A_000246"
     },
     {
-      "recordId": "Attraction_376470000A_000229"
+      "recordId": "Attraction_376470000A_000229",
+      "name": "彰化西門福德祠"
     },
     {
       "recordId": "Attraction_A15010400H_000441"
@@ -3306,7 +3286,8 @@
       "recordId": "Attraction_382000000A_109853"
     },
     {
-      "recordId": "Attraction_379000000A_000225"
+      "recordId": "Attraction_379000000A_000225",
+      "name": "士林郭元益糕餅博物館"
     },
     {
       "recordId": "Attraction_A15011300H_010064"
@@ -3371,9 +3352,6 @@
     },
     {
       "recordId": "Attraction_382000000A_112381"
-    },
-    {
-      "recordId": "Attraction_397000000A_000604"
     },
     {
       "recordId": "Attraction_376580000A_000034"
@@ -3464,7 +3442,8 @@
       "recordId": "Attraction_376490000A_000248"
     },
     {
-      "recordId": "Attraction_376550000A_000034"
+      "recordId": "Attraction_376550000A_000034",
+      "name": "花蓮大陳故事館"
     },
     {
       "recordId": "Attraction_387000000A_001734"
@@ -3501,9 +3480,6 @@
     },
     {
       "recordId": "Attraction_387000000A_001735"
-    },
-    {
-      "recordId": "Attraction_376480000A_000384"
     },
     {
       "recordId": "Attraction_376470000A_000099"
@@ -3570,7 +3546,8 @@
       "recordId": "Attraction_379000000A_001729"
     },
     {
-      "recordId": "Attraction_A15010800H_000219"
+      "recordId": "Attraction_A15010800H_000219",
+      "name": "瑞里綠色隧道"
     },
     {
       "recordId": "Attraction_387000000A_001440"
@@ -3750,7 +3727,8 @@
       "recordId": "Attraction_382000000A_110075"
     },
     {
-      "recordId": "Attraction_376540000A_000308"
+      "recordId": "Attraction_376540000A_000308",
+      "name": "臺東海濱公園"
     },
     {
       "recordId": "Attraction_376550000A_000146"
@@ -3772,7 +3750,8 @@
       "recordId": "Attraction_376420000A_000096"
     },
     {
-      "recordId": "Attraction_376420000A_000233"
+      "recordId": "Attraction_376420000A_000233",
+      "name": "宜蘭東門夜市"
     },
     {
       "recordId": "Attraction_376420000A_000462"
@@ -3822,9 +3801,6 @@
       "recordId": "Attraction_376440000A_000585"
     },
     {
-      "recordId": "Attraction_376450000A_000079"
-    },
-    {
       "recordId": "Attraction_376450000A_000875"
     },
     {
@@ -3834,7 +3810,8 @@
       "recordId": "Attraction_376470000A_000256"
     },
     {
-      "recordId": "Attraction_376490000A_000006"
+      "recordId": "Attraction_376490000A_000006",
+      "name": "斗六太平老街"
     },
     {
       "recordId": "Attraction_376490000A_000122",
@@ -3880,7 +3857,8 @@
       "recordId": "Attraction_376550000A_003128"
     },
     {
-      "recordId": "Attraction_376570000A_000124"
+      "recordId": "Attraction_376570000A_000124",
+      "name": "基隆城隍廟"
     },
     {
       "recordId": "Attraction_376570000A_000161"
@@ -3969,7 +3947,8 @@
       "recordId": "Attraction_387000000A_001625"
     },
     {
-      "recordId": "Attraction_387000000A_001679"
+      "recordId": "Attraction_387000000A_001679",
+      "name": "大甲蔣公路觀光夜市"
     },
     {
       "recordId": "Attraction_387000000A_001811"
@@ -4000,7 +3979,8 @@
       "recordId": "Attraction_397000000A_000045"
     },
     {
-      "recordId": "Attraction_397000000A_000077"
+      "recordId": "Attraction_397000000A_000077",
+      "name": "美濃永安老街"
     },
     {
       "recordId": "Attraction_397000000A_000194",
@@ -4014,11 +3994,11 @@
     },
     {
       "recordId": "Attraction_397000000A_001460",
-      "name": "南華觀光夜市"
+      "name": "高雄南華觀光夜市"
     },
     {
       "recordId": "Attraction_397000000A_001609",
-      "name": "吉林夜市"
+      "name": "高雄吉林夜市"
     },
     {
       "recordId": "Attraction_A15010300H_000170"
@@ -4080,10 +4060,8 @@
       "recordId": "Attraction_376430000A_000973"
     },
     {
-      "recordId": "Attraction_376430000A_001009"
-    },
-    {
-      "recordId": "Attraction_376430000A_001011"
+      "recordId": "Attraction_376430000A_001009",
+      "name": "桃園虎頭山公園"
     },
     {
       "recordId": "Attraction_376430000A_001442"
@@ -4099,9 +4077,6 @@
     },
     {
       "recordId": "Attraction_376440000A_000417"
-    },
-    {
-      "recordId": "Attraction_376440000A_000426"
     },
     {
       "recordId": "Attraction_376440000A_000447"
@@ -4179,7 +4154,7 @@
     },
     {
       "recordId": "Attraction_376500000A_000065",
-      "name": "北回歸線標誌公園"
+      "name": "嘉義北回歸線標誌"
     },
     {
       "recordId": "Attraction_376500000A_000073"
@@ -4192,7 +4167,8 @@
       "recordId": "Attraction_376530000A_000012"
     },
     {
-      "recordId": "Attraction_376530000A_000023"
+      "recordId": "Attraction_376530000A_000023",
+      "name": "屏東慈鳳宮"
     },
     {
       "recordId": "Attraction_376530000A_000030"
@@ -4204,7 +4180,8 @@
       "recordId": "Attraction_376540000A_000304"
     },
     {
-      "recordId": "Attraction_376540000A_000312"
+      "recordId": "Attraction_376540000A_000312",
+      "name": "臺東鯉魚山公園"
     },
     {
       "recordId": "Attraction_376540000A_000319"
@@ -4240,7 +4217,8 @@
       "recordId": "Attraction_376550000A_001455"
     },
     {
-      "recordId": "Attraction_376550000A_003210"
+      "recordId": "Attraction_376550000A_003210",
+      "name": "花蓮靜思堂"
     },
     {
       "recordId": "Attraction_376550000A_009385"
@@ -4255,7 +4233,8 @@
       "recordId": "Attraction_376570000A_000012"
     },
     {
-      "recordId": "Attraction_376570000A_000076"
+      "recordId": "Attraction_376570000A_000076",
+      "name": "基隆中正公園"
     },
     {
       "recordId": "Attraction_376570000A_000084"
@@ -4267,7 +4246,8 @@
       "recordId": "Attraction_A15011000H_000151"
     },
     {
-      "recordId": "Attraction_376580000A_000042"
+      "recordId": "Attraction_376580000A_000042",
+      "name": "新竹護城河"
     },
     {
       "recordId": "Attraction_376580000A_000048"
@@ -4322,7 +4302,8 @@
       "recordId": "Attraction_379000000A_000273"
     },
     {
-      "recordId": "Attraction_379000000A_000319"
+      "recordId": "Attraction_379000000A_000319",
+      "name": "臺北青年公園"
     },
     {
       "recordId": "Attraction_379000000A_000356"
@@ -4335,7 +4316,8 @@
       "name": "農禪寺"
     },
     {
-      "recordId": "Attraction_379000000A_000414"
+      "recordId": "Attraction_379000000A_000414",
+      "name": "陽明山陽明公園"
     },
     {
       "recordId": "Attraction_379000000A_001540",
@@ -4350,7 +4332,7 @@
     },
     {
       "recordId": "Attraction_379000000A_001585",
-      "name": "永樂市場"
+      "name": "臺北永樂市場"
     },
     {
       "recordId": "Attraction_379000000A_001587"
@@ -4418,10 +4400,7 @@
     },
     {
       "recordId": "Attraction_382000000A_110657",
-      "name": "天元宮"
-    },
-    {
-      "recordId": "Attraction_382000000A_110819"
+      "name": "淡水天元宮"
     },
     {
       "recordId": "Attraction_382000000A_110901"
@@ -4477,10 +4456,12 @@
       "recordId": "Attraction_395000000A_000710"
     },
     {
-      "recordId": "Attraction_395000000A_000721"
+      "recordId": "Attraction_395000000A_000721",
+      "name": "臺南大東門"
     },
     {
-      "recordId": "Attraction_395000000A_000805"
+      "recordId": "Attraction_395000000A_000805",
+      "name": "臺南黃金海岸"
     },
     {
       "recordId": "Attraction_395000000A_000816"
@@ -4522,14 +4503,12 @@
       "recordId": "Attraction_397000000A_000563"
     },
     {
-      "recordId": "Attraction_397000000A_000584"
-    },
-    {
       "recordId": "Attraction_397000000A_000614",
       "name": "旗山車站"
     },
     {
-      "recordId": "Attraction_397000000A_001496"
+      "recordId": "Attraction_397000000A_001496",
+      "name": "高雄中央公園"
     },
     {
       "recordId": "Attraction_A15010100H_000014"
@@ -4550,7 +4529,8 @@
       "recordId": "Attraction_A15010300H_000169"
     },
     {
-      "recordId": "Attraction_A15010400H_000427"
+      "recordId": "Attraction_A15010400H_000427",
+      "name": "東港東隆宮"
     },
     {
       "recordId": "Attraction_A15010600H_000043"
@@ -4569,9 +4549,6 @@
     },
     {
       "recordId": "Attraction_A15010700H_000080"
-    },
-    {
-      "recordId": "Attraction_A15010700H_000084"
     },
     {
       "recordId": "Attraction_A15010700H_000903"
@@ -4594,9 +4571,6 @@
     },
     {
       "recordId": "Attraction_A15010900H_000147"
-    },
-    {
-      "recordId": "Attraction_A15011000H_000014"
     },
     {
       "recordId": "Attraction_A15011000H_000023"
