@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import clipping from 'polygon-clipping';
 import { area, createScoring } from '../shared/scoring.js';
-import { leavePrompt, matchControl, playerLabel, removePrompt } from '../public/controls.js';
+import { latestOnly, leavePrompt, matchControl, playerLabel, removePrompt } from '../public/controls.js';
 import { StrokeAreas, shownArea } from '../public/estimate.js';
 import { GameMap } from '../public/map.js';
 import { helpNotes } from '../public/tutorial.js';
@@ -26,6 +26,17 @@ test('多人大廳：重畫後焦點留在同一位玩家的移除鈕，玩家�
   assert.equal(removePrompt(players[1], players), '確定要移除「小明 bbbb」嗎？', 'same nicknames carry the short id');
   assert.equal(playerLabel(players[2], players), '阿華');
   assert.equal(playerLabel(players[0], [players[0], { ...players[1], left: true }]), '小明', 'players who left do not count');
+});
+
+test('房主連點設定：每個選擇馬上算數，一次只送一個，中間點的合成最後一個；被拒絕就回到房間的設定，離開房間不留下東西', async () => {
+  const sent = [], answers = []; let shown = 0; const changes = latestOnly(value => { sent.push(value); return new Promise(resolve => answers.push(resolve)); }, () => { shown++; }), answer = async ok => { answers.shift()(ok); await flush(); };
+  // As the lobby does it: every pick starts from what is wanted by now.
+  const pick = more => changes.push({ ...(changes.wanted || { count: 5, play: 'circle', seconds: 20 }), ...more });
+  pick({ count: 1 }); assert.deepEqual(changes.wanted, { count: 1, play: 'circle', seconds: 20 }, 'counts before the room has answered');
+  pick({ play: 'tap' }); pick({ seconds: 45 }); assert.equal(sent.length, 1); await answer(true); assert.deepEqual(sent[1], { count: 1, play: 'tap', seconds: 45 }, 'nothing picked meanwhile is lost'); assert.ok(changes.wanted);
+  const before = shown; await answer(true); assert.equal(sent.length, 2); assert.equal(changes.wanted, null); assert.equal(shown, before + 1, 'then the lobby shows the room itself again');
+  pick({ count: 3 }); await answer(false); assert.equal(changes.wanted, null, 'a refused change is not kept');
+  pick({ count: 10 }); changes.reset(); assert.equal(changes.wanted, null); pick({ count: 1 }); assert.equal(sent.length, 5, 'the next room does not wait for the last one'); await answer(true); assert.deepEqual(changes.wanted?.count, 1, 'an answer from the last room settles nothing here'); await answer(true); assert.equal(changes.wanted, null);
 });
 
 test('房主離開會關閉整個房間，所以先問一聲；其他人、只剩自己與單人都不問', () => {

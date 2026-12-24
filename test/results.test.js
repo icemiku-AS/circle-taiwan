@@ -112,7 +112,7 @@ test('景點知道自己在哪個鄉鎮，揭曉可以寫到鄉鎮', () => {
 test('多人：大廳用玩法圖卡，離開房間在開始鈕旁邊；排名每人一列，每題都看得到，加入的人也看得到這局要玩什麼', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), part = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
   assert.match(part('function settingsFields(', '\n}'), /step\('玩法', playCards\(s\.play\)/); assert.doesNotMatch(app, /play-switch/);
-  const lobby = part('function renderLobby()', '\nfunction renderState()'); assert.match(lobby, /class="lobby-actions"><button data-action="leave">離開房間<\/button>\$\{host \? /); assert.match(lobby, /\$\{tripTicket\(state\.settings\)\}/);
+  const lobby = part('function renderLobby()', '\nfunction renderState()'); assert.match(lobby, /class="lobby-actions"><button data-action="leave">離開房間<\/button>\$\{host \? /); assert.match(lobby, /\$\{tripTicket\(chosen\)\}/);
   const standings = part('function standingsHTML(', '\n}'); assert.match(standings, /medal-\$\{p\.rank\}/); assert.match(standings, /p\.perQuestion\.map/); assert.match(standings, /playerIdentity\(p\)/, 'names are escaped there');
 });
 

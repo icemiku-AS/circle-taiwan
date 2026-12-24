@@ -158,8 +158,10 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       if(type==='settings' && input.revision!==r.plan_version)throw fail('設定已更新，請重新確認',409,'state_changed');
       if(type==='replay' && input.gameId!==r.game_id)throw fail('本局已更新',409,'round_changed');
       const expected=type==='settings'?'lobby':'results';
+      // Others join, load, get ready or leave at any moment, also between the read above and this write. Only what the change
+      // depends on is checked again: the same plan, the same game, and a limit that still holds everyone.
       const result=await env.DB.batch([
-        stmt(env,`UPDATE rooms SET settings=?,questions=?,versions=?,phase='lobby',game_id=NULL,round_id=NULL,round_index=0,start_at=NULL,deadline=NULL,plan_version=plan_version+1,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE ${active} AND phase=? AND version=?`,settings,questions,versions,until,r.id,at,expected,r.version),
+        stmt(env,`UPDATE rooms SET settings=?,questions=?,versions=?,phase='lobby',game_id=NULL,round_id=NULL,round_index=0,start_at=NULL,deadline=NULL,plan_version=plan_version+1,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE ${active} AND phase=? AND plan_version=? AND game_id IS ? AND (SELECT COUNT(*) FROM room_players WHERE room_id=rooms.id AND left=0)<=?`,settings,questions,versions,until,r.id,at,expected,r.plan_version,r.game_id,JSON.parse(settings).capacity),
         stmt(env,'UPDATE room_players SET ready=0,loaded_version=0,in_game=0 WHERE room_id=? AND changes()>0',r.id),
         stmt(env,"DELETE FROM room_answers WHERE room_id=? AND EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby' AND plan_version=?)",r.id,r.id,r.plan_version+1),
         stmt(env,"DELETE FROM room_players WHERE room_id=? AND left=1 AND EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby')",r.id,r.id)

@@ -15,7 +15,7 @@ import { NAME_LIMIT, challengeHash, challengeable, cleanName, parseChallenge, re
 import { qrMatrix, qrPath } from './qr.js';
 import { INK, applyInk, tone, THEME_KEY, THEME_BAR, releaseNightTile } from './theme.js';
 import { Atlas } from './atlas.js';
-import { matchControl, playerLabel, leavePrompt, removePrompt } from './controls.js';
+import { latestOnly, leavePrompt, matchControl, playerLabel, removePrompt } from './controls.js';
 import { StrokeAreas, shownArea } from './estimate.js';
 import { HAPTIC_MS, externalUrl, initialTouchInput, isLineApp } from './touch.js';
 import { Sound, stampSound } from './sound.js';
@@ -603,25 +603,28 @@ function leaveHome() {
   autoStart = false; roomLoadKey = null; roomLoadReady = false; roomLoadError = ''; resetAssets(); resetReviews(); vectorController?.abort(); vectorView = null; vectorViewport = null; clearTimeout(vectorTimer);
   if (socket) { socket.intentional = true; socket.close(); }
   clearTimeout(reconnectTimer); clearTimeout(draftTimer); persistSession(null); session = null;
+  roomChanges.reset();
   if (state) { if (!state.daily) settings = { ...state.settings }; mode = state.mode; } state = null; lastQuestion = null; lastPhase = null; $('#connection').textContent = ''; renderHome();
 }
+const roomChanges = latestOnly(settings => send({ type: 'settings', settings }), () => { if (state?.mode === 'multi' && state.phase === 'lobby') renderLobby(); });
 function renderLobby() {
   show('lobby'); const me = state.players.find(p => p.id === state.you), host = state.hostId === state.you;
   $('#lobby').setAttribute('aria-label', state.mode === 'single' ? '單人地圖準備' : '多人房間');
-  const loaded = me.loaded && ((state.mode === 'multi' && !state.free) || roomLoadReady);
+  // The host sees each pick at once; the others see it when the room has it.
+  const chosen = roomChanges.wanted || state.settings, loaded = me.loaded && ((state.mode === 'multi' && !state.free) || roomLoadReady);
   const participants = state.players.filter(p => !p.spectator && !p.left), ready = participants.filter(p => p.online && p.loaded && p.ready).length;
   const othersReady = participants.every(p => p.online && p.loaded && (p.ready || (host && p.id === state.you && loaded)));
-  const canStart = loaded && participants.length >= (state.mode === 'single' ? 1 : 2) && (ready === participants.length || (host && !me.spectator && othersReady));
+  const canStart = loaded && !roomChanges.wanted && participants.length >= (state.mode === 'single' ? 1 : 2) && (ready === participants.length || (host && !me.spectator && othersReady));
   const pending = participants.filter(p => p.id !== state.hostId && (!p.online || !p.loaded || !p.ready)).length;
   const status = roomLoadError || (!loaded ? '載入地圖中…' : host ? participants.length < 2 ? '至少需要 2 人' : !canStart ? `還差 ${pending} 人準備` : '都準備好了' : me.ready ? '已準備，等待房主開始' : '');
   const lobbyMarkup = state.mode === 'single' ? `<div class="card"><h1>準備單人挑戰</h1><p role="status">${roomLoadError ? esc(roomLoadError) : loaded ? '地圖已就緒，即將開始' : '載入地圖中…'}</p>${roomLoadError ? `<button data-action="retry-load">重試載入</button><form id="room-settings"><div class="settings-fields">${settingsFields(state.settings, 'single')}</div></form>` : ''}<button data-action="leave">返回設定</button></div>` : `<div class="lobby-grid${host ? '' : ' is-guest'}"><div class="card lobby-room"><div class="invite-row"><div><h1>多人房間・房號</h1><code class="room-code">${esc(state.code)}</code><button data-action="copy-invite">複製邀請連結</button></div>${inviteQr(state.code)}</div><span id="invite-status" class="sr-only" role="status"></span><p id="manual-invite" hidden><label>邀請連結（請選取複製）<input id="invite-url" type="url" readonly></label></p>
-    <div class="seats-head"><h2>旅伴 <small>${participants.length}／${state.settings.capacity} 人</small></h2><p class="load-status" role="status">${esc(status)}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}</div>
+    <div class="seats-head"><h2>旅伴 <small>${participants.length}／${chosen.capacity} 人</small></h2><p class="load-status" role="status">${esc(status)}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}</div>
     <ul class="seats">${state.players.filter(p => !p.left).map(p => {
       const isHost = p.id === state.hostId, loading = !p.loaded || (p.id === state.you && !loaded), [tone, label] = !p.online ? ['off', '離線'] : loading ? ['wait', '載入中'] : p.spectator ? ['off', '觀戰'] : isHost ? ['host', '房主'] : p.ready ? ['ready', '已準備'] : ['wait', '未準備'];
       return `<li class="seat is-${tone}"><span class="seat-face" data-color="${p.color}" aria-hidden="true">${esc([...p.name][0] || '')}</span><span class="seat-who"><strong class="player-name">${playerIdentity(p)}</strong><small class="seat-state">${label}</small></span>${host && p.id !== state.you ? `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(playerLabel(p, state.players))}" title="移除">✕</button>` : p.id === state.you ? `<button data-action="rename" aria-label="改名字" title="改名字">${PEN}</button>` : ''}</li>`;
-    }).join('')}${Array.from({ length: Math.max(0, state.settings.capacity - participants.length) }, () => '<li class="seat is-empty">等待加入</li>').join('')}</ul>
-    ${tripTicket(state.settings)}
-    <div class="lobby-actions"><button data-action="leave">離開房間</button>${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>` : `<button class="primary" data-action="ready" ${me.spectator || !loaded ? 'disabled' : ''}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div>${notices()}</div>${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(state.settings, state.mode)}</div></form>` : ''}</div>`;
+    }).join('')}${Array.from({ length: Math.max(0, chosen.capacity - participants.length) }, () => '<li class="seat is-empty">等待加入</li>').join('')}</ul>
+    ${tripTicket(chosen)}
+    <div class="lobby-actions"><button data-action="leave">離開房間</button>${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>` : `<button class="primary" data-action="ready" ${me.spectator || !loaded ? 'disabled' : ''}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div>${notices()}</div>${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(chosen, state.mode)}</div></form>` : ''}</div>`;
   // Polling re-renders the lobby every few seconds; rebuilding unchanged markup would steal focus from the settings form.
   const lobby = $('#lobby');
   if (lobbyMarkup !== lobbyRender.markup || lobby.firstElementChild !== lobbyRender.node) {
@@ -1283,7 +1286,7 @@ document.addEventListener('change', e => {
   if (!e.target.matches('[data-setting]')) return;
   clearMessage(); const form = e.target.closest('form');
   if (form.id === 'setup') { nickname = form.elements.nickname.value; settings = formSettings(form, settings); renderHome(); }
-  else if (form.id === 'room-settings') send({ type: 'settings', settings: formSettings(form, state.settings) });
+  else if (form.id === 'room-settings') roomChanges.push(formSettings(form, roomChanges.wanted || state.settings));
 });
 document.addEventListener('click', async e => {
   const button = e.target.closest('[data-action]'); if (!button) return;
@@ -1360,13 +1363,13 @@ document.addEventListener('click', async e => {
       $(`[data-action="${action}"]`).focus();
     } else if (action === 'choose-setting') {
       const form = button.closest('form'), key = button.dataset.settingKey, whichMode = state?.mode || mode;
-      const next = { ...formSettings(form, form.id === 'setup' ? settings : state.settings), [key]: key === 'count' ? Number(button.dataset.value) : button.dataset.value };
+      const next = { ...formSettings(form, form.id === 'setup' ? settings : roomChanges.wanted || state.settings), [key]: key === 'count' ? Number(button.dataset.value) : button.dataset.value };
       if (next.challenge === 'village') { await needVillages(); if (!form.isConnected) return; }
       // A new challenge type starts from its own suggested time; the host can still change it afterwards.
       if (['challenge', 'play'].includes(key) && whichMode === 'multi') next.seconds = (isTap(next) ? TAP_SECONDS : CHALLENGE_SECONDS)[next.challenge] || next.seconds;
       const s = fixSelection(next, whichMode);
       if (form.id === 'setup') { nickname = form.elements.nickname.value; settings = s; renderHome(); }
-      else send({ type: 'settings', settings: s });
+      else roomChanges.push(s);
     } else if (action.endsWith('-mode')) { nickname = $('#setup')?.elements.nickname.value || nickname; mode = action === 'single-mode' ? 'single' : 'multi'; if (mode === 'multi') { data = defaultData; map.data = data; } renderHome(); }
     else if (action === 'reload-page') location.reload();
     else if (action === 'join-room') joinRoom($('#join').elements.code.value, false);

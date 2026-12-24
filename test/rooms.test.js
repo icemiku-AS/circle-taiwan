@@ -32,6 +32,25 @@ test('房間 API：等待時可以改名字，只改到自己、大家下次同�
   await command({ type: 'start', revision: 1 }, host); assert.equal((await command({ type: 'rename', nickname: '丁' }, guest, 409)).error, 'game_started'); assert.deepEqual(names(await command({ type: 'poll' }, host)), ['房主', '阿乙']);
 });
 
+test('房間 API：房主改設定或返回大廳時，剛好有人加入、載入好、準備、改名或離開都不受影響；人數上限仍然守得住', { timeout: 30000 }, async t => {
+  const mf = new Miniflare({ script: 'export default { fetch() { return new Response(); } }', modules: true, compatibilityDate: '2026-05-15', cf: false, port: 0, d1Databases: { DB: 'test-race' }, log: new Log(LogLevel.ERROR) }); t.after(() => mf.dispose());
+  const db = await mf.getD1Database('DB'), schema = await readFile(new URL('../server/free-schema.sql', import.meta.url), 'utf8'); await db.batch(schema.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
+  // meanwhile runs after the host's command has read the room and right before it writes: the moment the other request arrives.
+  let meanwhile = null, armed = false; const worker = createFreeWorker(config), env = { DB: { prepare(sql) { if (sql.startsWith('UPDATE rooms SET settings=?')) armed = true; return db.prepare(sql); }, async batch(list) { if (armed) { armed = false; const act = meanwhile; meanwhile = null; await act?.(); } return db.batch(list); } } };
+  const command = async (input, session, expected = 200) => { const response = await worker.fetch(new Request('http://localhost/api/room', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.token}` } : {}) }, body: JSON.stringify({ requestId: crypto.randomUUID(), code: session?.code, ...input }) }), env, { waitUntil() {} }), value = await response.json(); assert.equal(response.status, expected, JSON.stringify(value)); return value; };
+  const settings = { challenge: 'county', difficulty: 'easy', scope: 'mainland', count: 1, seconds: 20, capacity: 4 }, questions = ['county-a'], created = await command({ type: 'create', nickname: '甲', settings, questions, versions }), host = created.session, join = nickname => command({ type: 'join', code: created.details.code, nickname, versions }).then(value => value.session);
+  const guest = await join('乙'); let third, plan = 1; const change = (more, expected) => command({ type: 'settings', revision: plan, settings: { ...settings, ...more }, questions, versions }, host, expected);
+  for (const act of [() => command({ type: 'loaded', revision: plan, versions }, guest), async () => { third = await join('丙'); }, () => command({ type: 'rename', nickname: '小丙' }, third), () => command({ type: 'leave' }, third)]) { meanwhile = act; const value = await change({ seconds: plan % 2 ? 30 : 45 }); assert.equal(value.summary.plan, ++plan, 'the change goes through'); assert.equal(meanwhile, null, 'something did happen in between'); }
+  // Somebody takes the last seat while the host is lowering the limit: then the limit has to give way.
+  meanwhile = async () => { third = await join('丁'); }; assert.equal((await change({ capacity: 2 }, 409)).error, 'state_changed'); assert.equal((await command({ type: 'poll' }, host)).details.settings.capacity, 4);
+  // Two changes from the same page state: the second one is told to look again.
+  meanwhile = () => change({ seconds: 60 }); assert.equal((await change({ seconds: 10 }, 409)).error, 'state_changed'); plan++;
+  for (const session of [host, guest, third]) { await command({ type: 'loaded', revision: plan, versions }, session); await command({ type: 'ready', revision: plan, ready: true }, session); }
+  const started = await command({ type: 'start', revision: plan }, host), game = started.summary.game; await db.prepare("UPDATE rooms SET phase='results' WHERE code=?").bind(created.details.code).run();
+  meanwhile = () => command({ type: 'leave' }, third); const replay = { type: 'replay', gameId: game, settings, questions, versions }, back = await command(replay, host);
+  assert.equal(back.summary.phase, 'lobby', 'the host gets back although somebody just left'); assert.deepEqual(back.details.players.map(p => p.name), ['甲', '乙']); assert.equal((await command(replay, host, 409)).error, 'round_changed', 'a game is only left once');
+});
+
 test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局版本', { timeout: 30000 }, async t => {
   const bundle = await build({ stdin: { contents: `import { createFreeWorker } from './server/free-rooms.js'; export default createFreeWorker(${JSON.stringify(config)});`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' });
   const mf = new Miniflare({ script: bundle.outputFiles[0].text, modules: true, compatibilityDate: '2026-05-15', cf: false, port: 0, d1Databases: { DB: 'test-rooms' }, log: new Log(LogLevel.ERROR) });
