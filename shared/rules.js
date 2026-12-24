@@ -1,4 +1,4 @@
-export const RULES_VERSION = 'circle-taiwan-1.2';
+export const RULES_VERSION = 'circle-taiwan-1.3';
 export const TIMES = [10, 20, 30, 45, 60];
 export const COUNTS = { single: [5, 10], multi: [1, 3, 5, 10] };
 // Multiplayer default per challenge: finer regions and landmarks need more time to find.
@@ -9,10 +9,11 @@ export const TAP_SECONDS = { county: 10, town: 20, village: 20, landmark: 20 };
 export const isTap = s => s?.play === 'tap';
 // How a round's score reads: an overlap percentage for circled regions, points for everything else.
 // 'tap' is a tapped region (right or wrong), 'pin' a tapped place (nearer is better).
-// Tapping towns of the whole island: 349 of them, most a few pixels wide on a phone. So every question is played inside its
-// own county, which the question names anyway: the map flies there and only that county's towns are drawn. Expert questions
-// leave the county out, so flying there would give half the answer away: they stay on the bare island and go by distance.
-const islandTowns = s => isTap(s) && s.challenge === 'town' && s.scope === 'mainland';
+// Towns of the whole island: 349 of them, most a few pixels wide on a phone. So every question is played inside its own
+// county, which the question names anyway: the map flies there. Tap games draw that county's towns; circle games only the
+// county's own outline. Expert questions leave the county out, so flying there would give half the answer away: they stay on
+// the bare island, where a tap goes by distance.
+const islandTowns = s => s?.challenge === 'town' && s.scope === 'mainland';
 export const roams = s => islandTowns(s) && s.difficulty !== 'hard';
 export const scoreKind = s => !isTap(s) ? s?.challenge : s.challenge === 'landmark' || (islandTowns(s) && s.difficulty === 'hard') ? 'pin' : 'tap';
 export const inPoints = kind => ['landmark', 'tap', 'pin'].includes(kind);
@@ -24,6 +25,8 @@ export const SURVIVAL_LIVES = 3;
 // Single-player sweep of one county: tap every town in it, timed in total. The largest county has 38.
 export const SWEEP = 40;
 export const sweepAllowed = s => isTap(s) && s.challenge === 'town' && s.scope === 'county';
+// Runs over a whole set of places, played against the clock.
+export const isTimed = s => [COUNTY_TOUR, SWEEP].includes(s?.count);
 export const countAllowed = (count, mode, challenge, s = {}) => COUNTS[mode]?.includes(count) ||
   (mode === 'single' && ((challenge === 'county' && count === COUNTY_TOUR) || count === SURVIVAL || (count === SWEEP && sweepAllowed({ ...s, challenge }))));
 // A miss: a landmark circle that does not contain the point, a region at 50% or less, or a tap that is wrong or too far;
@@ -118,8 +121,9 @@ export const roundScore = n => Math.round((n + Number.EPSILON * Math.max(1, Math
 export const roundTime = milliseconds => Math.round(milliseconds / 100) / 10;
 
 // Speed bonus (room option): the earliest answer scoring at least 50 earns one extra point; exact ties share it.
-// Tap games (byTime) rank equal scores by who answered first; circle games leave them tied. Being right must outweigh being
-// quick, so a tapped score also guarantees one rank point per 25: a slow right answer still earns 6 of the 10.
+// Tap games (byTime) rank equal scores by who answered first; circle games leave them tied. A wrong region scores 0 and so
+// earns nothing. Being right must outweigh being quick, so a tapped score also guarantees one rank point per 25: a slow right
+// answer still earns 6 of the 10.
 function multiplayerRoundPoints(roster, round, speedBonus = false, byTime = false) {
   if (roster.length < 2 || roster.length > 8) throw new Error('多人計分需保留開局的 2～8 位參賽者');
   const scores = new Map(roster.filter(p => round.results[p.id]?.status === 'ok').map(p => [p.id, roundScore(round.results[p.id].score)]));

@@ -80,7 +80,7 @@ test('新手教學三步：圈、放大、寄出；手機、滑鼠、景點各�
   const touch = tutorialSteps({ touch: true, ink: DAY }), mouse = tutorialSteps({ touch: false, ink: DAY });
   assert.deepEqual(touch.map(s => s.title), ['把題目圈起來', '先放大，再圈', '寄出，蓋郵戳']);
   assert.deepEqual(mouse.map(s => s.title), ['把題目圈起來', '移動與縮放', '寄出，蓋郵戳']);
-  assert.match(touch[0].body, /手指/); assert.match(mouse[0].body, /左鍵/); assert.match(touch[1].body, /「點點」/); assert.match(mouse[1].body, /滾輪/);
+  assert.match(touch[0].body, /手指/); assert.match(mouse[0].body, /左鍵/); assert.match(touch[1].body, /「描點」/); assert.match(mouse[1].body, /滾輪/);
   const landmark = tutorialSteps({ landmark: true, ink: DAY });
   assert.equal(landmark[0].title, '把景點圈起來'); assert.match(landmark[2].body, /圈越小越高分/); assert.match(touch[2].body, /分數越高/);
   for (const tap of [true, false]) for (const touch of [true, false]) for (const place of [true, false]) for (const { body } of tutorialSteps({ tap, touch, landmark: place, ink: DAY })) assert.ok(body.length <= 18 && !body.endsWith('。'), `one short line a card: ${body}`);
@@ -110,9 +110,9 @@ test('教學蓋住第一題時不計時：關掉後第一題重新起算，已�
   let clock = 1000;
   const data = { bounds: [0, 0, 1, 1], playBounds: [0, 0, 1, 1], regions: [{ id: 'r1', level: 'county', name: '甲', bounds: [0, 0, 1, 1] }] };
   const engine = { prepare: async () => {}, close() {} };
-  const game = new SoloGame(createSoloRecord({ challenge: 'county', count: 1 }, ['r1'], '玩家', clock), { data, engine, now: () => clock });
+  let shown; const game = new SoloGame(createSoloRecord({ challenge: 'county', count: 1 }, ['r1'], '玩家', clock), { data, engine, now: () => clock, onChange: view => { shown = view; } });
   clock = 13000; game.restartClock();
-  assert.equal(game.current.start, 13000);
+  assert.equal(game.current.start, 13000); assert.equal(shown.question.start, 13000, 'the clock on screen restarts too');
   game.draft([[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]]); clock = 20000; game.restartClock();
   assert.equal(game.current.start, 13000, 'a drawn answer keeps its clock');
   game.current.points = []; game.current.submittedAt = 21000; clock = 22000; game.restartClock();
@@ -139,8 +139,8 @@ test('教學、音效與震動接上遊戲：第一局第一題、蓋章、倒�
 test('玩法說明：只給幾行短句，依玩法、裝置與主題不同；數字收在計分細節', async () => {
   const text = o => helpRows({ kind: 'county', tap: false, multi: false, touch: true, night: false, ...o }).map(r => r.join('：')).join('\n');
   for (const kind of ['county', 'town', 'village', 'landmark']) assert.match(text({ kind }), kind === 'landmark' ? /把景點圈進去[\s\S]*圈越小越高分[\s\S]*紅色圖針/ : /圈出範圍[\s\S]*越吻合越高分[\s\S]*金色圈對、綠色多圈/);
-  assert.match(text({ kind: 'tap', tap: true }), /就是這裡[\s\S]*點對 100 分[\s\S]*紅色是你，金色是答案/); assert.match(text({ kind: 'pin', tap: true }), /越近越高分/);
-  assert.match(text({}), /點點/); assert.doesNotMatch(text({ touch: false }), /點點/); assert.match(text({ touch: false }), /右鍵拖曳移動，滾輪縮放/);
+  assert.match(text({ kind: 'tap', tap: true }), /就是這裡[\s\S]*點對 100 分，點錯 0 分[\s\S]*紅色是你，金色是答案/); assert.match(text({ kind: 'pin', tap: true }), /越近越高分/);
+  assert.match(text({}), /描點/); assert.doesNotMatch(text({ touch: false }), /描點/); assert.match(text({ touch: false }), /右鍵拖曳移動，滾輪縮放/);
   assert.match(text({ kind: 'tap', tap: true, multi: true }), /同分比誰先送出/); assert.doesNotMatch(text({ kind: 'tap', tap: true, multi: true }), /紅色是你/, 'in a room your pin has your own colour'); assert.doesNotMatch(text({ multi: true }), /先送出/);
   for (const kind of ['county', 'landmark', 'tap', 'pin']) for (const multi of [true, false]) for (const speedBonus of [true, false]) {
     const o = { kind, tap: ['tap', 'pin'].includes(kind), multi, touch: true, night: false, speedBonus }, rows = helpRows(o).map(r => r[1]), notes = helpNotes(o);

@@ -68,8 +68,8 @@ export function helpRows({ kind, tap, multi, touch, night }) {
   return [
     ['作答', tap ? '點一下地圖，再按「就是這裡」' : `${landmark ? '把景點圈進去' : '圈出範圍'}，再按「寄出」`],
     ['移動', touch ? tap ? '單指拖曳，雙指縮放，點兩下放大' : '雙指移動與縮放，點兩下放大' : `${tap ? '' : '右鍵'}拖曳移動，滾輪縮放`],
-    ...(touch && !tap ? [['圈不準', '切到「點點」，一下一下點出邊界']] : []),
-    ['計分', { tap: '點對 100 分，點錯最多 50 分', pin: '離正確位置越近越高分', landmark: '圈到才有分，圈越小越高分' }[kind] || '和正確邊界越吻合越高分'],
+    ...(touch && !tap ? [['圈不準', '切到「描點」，一下一下點出邊界']] : []),
+    ['計分', { tap: '點對 100 分，點錯 0 分', pin: '離正確位置越近越高分', landmark: '圈到才有分，圈越小越高分' }[kind] || '和正確邊界越吻合越高分'],
     ['顏色', tap ? `${multi ? '' : '紅色是你，'}金色是答案` : landmark ? `${night ? '金色' : '紅色'}圖針是答案` : `金色圈對、${night ? '青色' : '綠色'}多圈、${night ? '珊瑚色' : '紅色'}漏圈`],
     ...(multi ? [['名次', `分數越高點數越多${tap ? '，同分比誰先送出' : ''}`]] : [])
   ];
@@ -78,7 +78,7 @@ export function helpRows({ kind, tap, multi, touch, night }) {
 export function helpNotes({ kind, tap, multi, speedBonus }) {
   const unit = tap || kind === 'landmark' ? '分' : '%';
   return [
-    { tap: '點錯時，離答案越近分數越高', pin: '1 km 內 100 分，10 km 約 73 分，20 km 約 50 分', landmark: '圈選約 3 km² 以內 100 分，圈到至少 10 分' }[kind] || '吻合度是圈對的面積 ÷ 兩塊合起來的面積',
+    { tap: '點錯會寫出你點到哪裡、差幾公里', pin: '1 km 內 100 分，10 km 約 73 分，20 km 約 50 分', landmark: '圈選約 3 km² 以內 100 分，圈到至少 10 分' }[kind] || '吻合度是圈對的面積 ÷ 兩塊合起來的面積',
     ...(multi ? [`名次最高 8 點，75${unit} 起加 1 點，90${unit} 起加 2 點`, ...(speedBonus ? ['快手加成：最早送出再加 1 點'] : []), '時間到沒送出，這題 0 分', '房主離開，房間就關閉'] : ['跳過 0 分；生存模式失誤 3 次結束', '今日五題只記每天第一次的成績'])
   ];
 }
@@ -93,7 +93,7 @@ export function tutorialSteps({ touch = false, landmark = false, tap = false, ne
   ];
   return [
     { title: landmark ? '把景點圈起來' : '把題目圈起來', art: picture('draw'), body: touch ? '用手指圈一圈，放開就好' : '按住左鍵圈一圈，放開就好' },
-    { title: touch ? '先放大，再圈' : '移動與縮放', art: picture('zoom'), body: touch ? '雙指縮放；圈不準就切到「點點」' : '右鍵拖曳移動，滾輪縮放' },
+    { title: touch ? '先放大，再圈' : '移動與縮放', art: picture('zoom'), body: touch ? '雙指縮放；圈不準就切到「描點」' : '右鍵拖曳移動，滾輪縮放' },
     { title: '寄出，蓋郵戳', art: picture('score'), body: landmark ? '圈到才有分，圈越小越高分' : '圈得越剛好，分數越高' }
   ];
 }

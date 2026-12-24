@@ -93,7 +93,8 @@ export class Atlas {
     // On small sheets the compass and the scale labels keep clear of the frame.
     const compass = this.svg.querySelector('.atlas-compass'), bar = this.svg.querySelector('.atlas-scale');
     compass.setAttribute('transform', `translate(${Math.max(+compass.dataset.x, left + 34 * u).toFixed(1)} ${Math.max(+compass.dataset.y, top + 46 * u).toFixed(1)}) scale(${u.toFixed(3)})`);
-    bar.setAttribute('transform', `translate(${Math.max(+bar.dataset.x, left + 24 * u).toFixed(1)} ${Math.min(+bar.dataset.y, top + span - 34 * u).toFixed(1)})`);
+    // The label keeps west of the south tip, which reaches down beside it.
+    bar.setAttribute('transform', `translate(${Math.max(Math.min(+bar.dataset.x, PAD + 6 * KM * this.scale - 22 * u), left + 24 * u).toFixed(1)} ${Math.min(+bar.dataset.y, top + span - 34 * u).toFixed(1)})`);
     this.svg.querySelector('.atlas-pin-scale').setAttribute('transform', `scale(${u.toFixed(3)})`);
     // Waves keep off the title, the compass and the scale bar.
     const at = el => el.getAttribute('transform').match(/translate\(([^)]*)\)/)[1].split(' ').map(Number), [cx, cy] = at(compass), [bx, by] = at(bar), length = 50 * KM * this.scale;

@@ -57,7 +57,7 @@ export class SoloGame {
   get misses() { return this.record.rounds.filter(q => q.result && isMiss(q.result, this.record.settings.challenge)).length; }
   publish() { if (this.active) this.onChange(this.view()); }
   // The first-game tutorial covers the map; the first question's clock starts once it closes.
-  restartClock() { const q = this.current; if (this.active && this.record.phase === 'answering' && !q.submittedAt && !q.points.length) q.start = this.now(); }
+  restartClock() { const q = this.current; if (this.active && this.record.phase === 'answering' && !q.submittedAt && !q.points.length) { q.start = this.now(); this.publish(); } }
   draft(points, closed = true) {
     if (!this.active || this.record.phase !== 'answering') return;
     this.current.points = validatePoints(points, this.data.playBounds); this.current.closed = closed; this.current.revision++;
@@ -130,11 +130,13 @@ export class SoloGame {
       serverNow: this.now(), error: this.tap ? '計分失敗，圖針已保留，請重試' : '計分失敗，圈選已保留，請重試或重畫', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
       question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, county: region.county,
         number: r.index + 1, count: this.survival ? null : r.questions.length, left: r.questions.length - r.rounds.length, start: q.start, deadline: null,
-        points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null,
+        points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, town: region.town, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null,
         // Tap games colour in what is already answered; the question on screen shows its own reveal.
         ...(this.tap ? { done: r.rounds.filter(round => round !== q && round.result).map(round => [round.regionId, round.result.tap?.hit === true]) } : {}) },
+      // Answering time of the questions already sent, for the running clock; one still being scored counts too.
+      spent: r.rounds.reduce((sum, round) => sum + (round.result?.elapsed ?? (round.submittedAt ? round.submittedAt - round.start : 0)), 0), rival: r.rival || null,
       history: r.phase === 'results' ? r.rounds.map(q => { const region = this.byId.get(q.regionId); return {
-        id: q.id, regionId: q.regionId, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, results: { solo: q.result } }; }) : null,
+        id: q.id, regionId: q.regionId, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, neutralNames: region.neutralNames || [], results: { solo: q.result } }; }) : null,
       standings: r.phase === 'results' ? standings([player], r.rounds.map(q => ({ results: { solo: q.result } })), 0, 'single') : null };
   }
   stop() { this.active = false; this.reviews.clear(); this.engine.close(); }

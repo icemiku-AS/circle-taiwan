@@ -15,7 +15,10 @@ flowchart LR
 | `public/solo-game.js`、`solo-engine.js`、`solo-worker.js` | 單人狀態與瀏覽器計分；Worker 也替即時估分算交叉筆畫的聯集面積 |
 | `public/sea.js` | 海面裝飾：沿岸淺海、海名與波紋的位置和畫法，作答地圖與首頁地圖共用 |
 | `public/daily.js` | 今日五題：以台灣日期當種子抽題、依星期決定題型；圈與點各抽一組不重複的五題；每天第一次完成的成績存在瀏覽器（`circle-daily`、`circle-daily-tap`），連續天數兩邊合計，不經伺服器 |
-| `public/touch.js` | 手機作答：辨識 LINE 內建瀏覽器、外開瀏覽器的網址參數、「徒手／點點」預設與震動長度 |
+| `public/touch.js` | 手機作答：辨識 LINE 內建瀏覽器、外開瀏覽器的網址參數、「徒手／描點」預設與震動長度 |
+| `public/outcome.js` | 單人結算看什麼（生存看題數、環島與制霸看總時間、其他看平均）、輸贏比法，以及存在瀏覽器的最佳紀錄（`circle-best`，規則版本不同就不算） |
+| `public/challenge.js` | 挑戰朋友的連結：題目 ID、設定、名字與成績編在網址 `#c=` 之後，不經伺服器；`theme-boot.js` 一開頁就把它移出網址，開局前再核對題庫與規則版本 |
+| `public/play-cards.js` | 首頁兩種玩法的圖卡 |
 | `public/tutorial.js` | 新手教學：三張卡的文字與插圖（依手機／滑鼠、景點／行政區、主題色切換）；看過的紀錄存在瀏覽器（`circle-tutorial`） |
 | `public/outlines.js` | 畫面用的精簡線條：建置時依容許誤差減點、以整公尺差分編碼，瀏覽器還原。計分不使用 |
 | `public/storage.js` | 取得瀏覽器儲存空間；使用者封鎖網站資料時回傳 null，遊戲照常進行、只是不記錄 |
@@ -41,6 +44,8 @@ flowchart LR
 `circle-taiwan-1.1` 加入玩法 `play`（`circle` 圈選、`tap` 點選），存在房間設定 JSON，不改資料表。點選的答案是一個座標點，由瀏覽器依 `tapRulesForSettings()` 計分；伺服器只檢查點數（點選剛好一個、圈選至少三個），排名時同分比作答時間。
 
 `circle-taiwan-1.2` 起，點選的全島鄉鎮（`roams()`）每題在題目所在的縣市裡作答：`extentForQuestion()` 給縣市範圍，`GameMap.fly()` 從全島飛進去，落地後才換上該縣市的鄉鎮界並開放作答，計分與指定縣市相同；高手模式題目不寫縣市，不飛，仍依距離計分。依距離計分時，50 分的距離由全島約 30 km 改為約 20 km。
+
+`circle-taiwan-1.3` 起，點選的縣市、鄉鎮與村里點錯一律 0 分，也沒有名次點數；景點與高手模式的全島鄉鎮仍依距離計分。圈選的全島鄉鎮也用 `roams()` 飛進縣市，只畫該縣市的外框（`outlinesCounty()`），計分公式不變。
 
 `circle-taiwan-1.0` 加入房間選項 `speedBonus`（快手加成），只存在房間設定 JSON 並在算名次分時套用，不新增欄位。生存模式只在單人：生存把題數設為 `SURVIVAL`（50），第三次失誤就結算。v2.0.1 的單人提示已在 v2.1.0 拿掉。
 

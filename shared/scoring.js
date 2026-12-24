@@ -1,4 +1,4 @@
-import { MAX_POINTS, LANDMARK_RULES, extentForSettings, isTap, roams, scoreKind } from './rules.js';
+import { MAX_POINTS, LANDMARK_RULES, extentForSettings, isTap, scoreKind } from './rules.js';
 
 export function area(geometry) {
   return geometry.reduce((sum, polygon) => sum + polygon.reduce((a, ring, index) => {
@@ -45,21 +45,18 @@ export function landmarkScoreForArea(areaM2, rules = LANDMARK_RULES) {
   return Math.max(rules.minScore, Math.min(100, rules.minScore + (100 - rules.minScore) * (1 - smooth)));
 }
 
-// Tap games score one pin. A tapped region is right (100) or wrong; a wrong tap still earns up to 50 for being close.
-// Landmarks go by distance alone: 100 at the place or within a short way of it, 50 about 20 km off on the whole island. How
-// fast it fades follows the size of the map in play; a game that roams from county to county goes by a middling county.
-export const TAP_WRONG_MAX = 50;
+// Tap games score one pin. A tapped region is right (100) or wrong (0). Landmarks go by distance alone: 100 at the place or
+// within a short way of it, 50 about 20 km off on the whole island. How fast it fades follows the size of the map in play.
 export function tapRulesForSettings(settings, regions, bounds) {
   if (!isTap(settings)) return undefined;
-  const span = e => Math.hypot(e[2] - e[0], e[3] - e[1]), counties = roams(settings) ? regions.filter(r => r.level === 'county').map(r => span(r.bounds)).sort((a, b) => a - b) : [];
-  const spanM = counties.length ? counties[counties.length >> 1] : span(extentForSettings(settings, regions, bounds)), byDistance = scoreKind(settings) === 'pin';
+  const extent = extentForSettings(settings, regions, bounds), spanM = Math.hypot(extent[2] - extent[0], extent[3] - extent[1]), byDistance = scoreKind(settings) === 'pin';
   if (!Number.isFinite(spanM) || spanM <= 0) throw new Error('點選計分範圍無效');
-  return { scaleM: spanM / (byDistance ? 15 : 10), freeM: Math.min(1000, spanM / 40), byDistance };
+  return { scaleM: spanM / 15, freeM: Math.min(1000, spanM / 40), byDistance };
 }
 export function tapScore(distanceM, { scaleM, freeM, byDistance }) {
   if (![distanceM, scaleM, freeM].every(Number.isFinite) || distanceM < 0 || scaleM <= 0 || freeM < 0) throw new Error('點選距離計算失敗');
-  if (byDistance) return distanceM <= freeM ? 100 : 100 * Math.exp(-(distanceM - freeM) / scaleM);
-  return distanceM === 0 ? 100 : TAP_WRONG_MAX * Math.exp(-distanceM / scaleM);
+  if (!byDistance) return distanceM === 0 ? 100 : 0;
+  return distanceM <= freeM ? 100 : 100 * Math.exp(-(distanceM - freeM) / scaleM);
 }
 // target is { point } for a landmark or { geometry } for a region; nearestPoint is where the answer is closest to the pin.
 export function prepareTapScorer(target, rules) {

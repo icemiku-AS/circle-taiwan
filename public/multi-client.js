@@ -85,7 +85,7 @@ export class MultiplayerHTTP {
     if(s.phase==='playing')phase=this.now()<s.start?'countdown':this.localError?'error':this.pending||me.submitted||this.now()>=s.deadline?'scoring':'answering';
     const id=d.questions[s.index],region=this.data.regions.find(r=>r.id===id),current=d.rounds.find(r=>r.id===s.round),settings=d.settings;
     const extent=extentForQuestion(settings,region,this.data.regions,this.data.bounds);
-    const q=s.round?{id:s.round,regionId:id,name:displayName(region,d.settings,this.data.regions)||id,officialName:region?.officialName,anchorLabel:region?.anchorLabel,county:region?.county,number:s.index+1,count:d.questions.length,start:s.start,deadline:s.deadline,extent,
+    const q=s.round?{id:s.round,regionId:id,name:displayName(region,d.settings,this.data.regions)||id,officialName:region?.officialName,anchorLabel:region?.anchorLabel,county:region?.county,town:region?.town,number:s.index+1,count:d.questions.length,start:s.start,deadline:s.deadline,extent,
       points:this.pending?.points||this.draftPoints,revision:0,locked:Boolean(this.pending||me.submitted||this.now()>=s.deadline),checking:this.calculating,
       results:current?.results||null,voided:current?.voided||false,neutralNames:region?.neutralNames||[],scoredAt:s.now,nextAt:s.nextAt??null}:null;
     const state={type:'state',free:true,code:d.code,mode:'multi',rulesVersion:d.versions.rulesVersion,phase,gameId:s.game,hostId:players.find(p=>p.seat===s.host)?.id,you:me.id,players,settings,settingsRevision:s.plan,

@@ -6,6 +6,14 @@ try {
   }
 } catch { /* Storage can be blocked; the day theme is the default. */ }
 
+// A challenge link carries a friend's name and score after the #. They leave the address before anything else runs, so nothing
+// that reads it, the visitor statistics included, gets to see them. app.js picks them up (challenge.js).
+if (location.hash?.startsWith('#c=')) {
+  globalThis.circleChallenge = location.hash;
+  try { sessionStorage.setItem('circle-challenge', location.hash); } catch { /* Then a reload forgets the challenge. */ }
+  history.replaceState(null, '', location.pathname + location.search);
+}
+
 // For a few seconds after a release, a page can get the new app.js with an older module beside it. The game then never starts
 // and the home page stays empty, while a later load is fine. So when app.js fails to load or link, load the page again: at
 // most three times, a little later each time. app.js sets circleStarted and clears the count once it runs.

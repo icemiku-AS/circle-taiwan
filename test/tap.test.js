@@ -34,14 +34,14 @@ test('點選是獨立玩法：預設仍是圈選；快手加成不適用；一�
   assert.equal(scoreKind({ challenge: 'landmark' }), 'landmark');
 });
 
-test('點選計分：有輪廓的點對 100、點錯最多 50；景點比距離；標準跟著地圖大小', () => {
+test('點選計分：有輪廓的點對 100、點錯 0；景點比距離；標準跟著地圖大小', () => {
   const rules = settings => tapRulesForSettings({ play: 'tap', ...settings }, data.regions, data.bounds);
   assert.equal(tapRulesForSettings({ challenge: 'county' }, data.regions, data.bounds), undefined, 'circle games keep their own rules');
   const county = rules({ challenge: 'county' }), score = prepareTapScorer({ geometry: square(0, 0, 1000) }, county);
   assert.deepEqual(score([[0, 0]]), { score: 100, status: 'valid', tap: { hit: true, distanceM: 0, nearestPoint: null } });
   assert.equal(score([[1000, 0]]).tap.hit, true, 'the border counts');
   const near = score([[1001, 0]]), far = score([[60000, 0]]);
-  assert.equal(near.tap.hit, false); assert.ok(near.score < 50 && near.score > 49.9 && far.score < 15 && far.score > 0);
+  assert.deepEqual([near.score, near.tap.hit, near.tap.distanceM, far.score], [0, false, 1, 0], 'one metre outside is as wrong as sixty kilometres, and still says how far');
   assert.deepEqual(far.tap.nearestPoint, [1000, 0]);
   const spot = prepareTapScorer({ point: [0, 0] }, rules({ challenge: 'landmark', scope: 'mainland' }));
   assert.equal(spot([[900, 0]]).score, 100);
@@ -50,7 +50,7 @@ test('點選計分：有輪廓的點對 100、點錯最多 50；景點比距離�
   const local = rules({ challenge: 'landmark', scope: 'county', county: HSINCHU });
   assert.ok(tapScore(10000, local) < 35, 'ten kilometres is a long way inside one county');
   const roaming = prepareTapScorer({ geometry: square(0, 0, 1000) }, rules({ challenge: 'town', scope: 'mainland' })), next = roaming([[1500, 0]]), across = roaming([[30000, 0]]);
-  assert.equal(roaming([[0, 0]]).score, 100); assert.equal(next.tap.hit, false, 'the town next door is a miss'); assert.ok(next.score < 50 && next.score > 40 && across.score < 5, 'and the far side of a county earns next to nothing');
+  assert.equal(roaming([[0, 0]]).score, 100); assert.equal(next.tap.hit, false, 'the town next door is a miss'); assert.deepEqual([next.score, across.score], [0, 0]);
   assert.equal(score([]).status, 'unanswered'); assert.equal(score([[0, 0], [1, 1]]).status, 'invalid');
   assert.throws(() => score([[NaN, 0]]));
 });
@@ -74,12 +74,14 @@ test('真實圖資：每個縣市和新竹縣的每個鄉鎮都有點得到的�
 test('多人點選：先比得分，同分比誰先送出；點對最少 6 點，點錯贏不了點對', () => {
   const roster = n => Array.from({ length: n }, (_, i) => ({ id: String(i) })), round = list => ({ results: Object.fromEntries(list.map(([score, elapsed, status = 'ok'], i) => [i, { score, elapsed, status }])) });
   const tap = (players, rounds) => standings(roster(players), rounds, 10, 'multi', RULES_VERSION, { play: 'tap' }).map(p => [p.id, p.points, p.rank]);
-  assert.deepEqual(tap(4, [round([[100, 3000], [100, 1200], [49, 500], [0, 10000, 'unanswered']])]), [['1', 10, 1], ['0', 8, 2], ['2', 3, 3], ['3', 0, 4]]);
+  assert.deepEqual(tap(4, [round([[100, 3000], [100, 1200], [0, 500], [0, 10000, 'unanswered']])]), [['1', 10, 1], ['0', 8, 2], ['2', 0, 3], ['3', 0, 4]], 'a quick wrong answer earns nothing');
+  assert.deepEqual(tap(3, [round([[0, 500], [0, 900], [0, 700]])]).map(r => r[1]), [0, 0, 0], 'nobody right, nobody scores');
+  assert.deepEqual(tap(4, [round([[80, 3000], [60, 1200], [41, 500], [5, 900]])]).map(r => r[1]), [9, 6, 3, 0], 'places still go by distance');
   assert.deepEqual(tap(2, [round([[100, 2000], [100, 1999]])]), [['1', 10, 1], ['0', 6, 2]]);
   assert.deepEqual(tap(2, [round([[100, 2000], [100, 2000]])]), [['0', 10, 1], ['1', 10, 1]], 'an exact tie stays a tie');
   const circle = standings(roster(2), [round([[100, 2000], [100, 1999]])], 20, 'multi', RULES_VERSION);
   assert.deepEqual(circle.map(p => [p.points, p.rank]), [[10, 1], [10, 1]], 'circle games still ignore time');
-  assert.equal(RULES_VERSION, 'circle-taiwan-1.2');
+  assert.equal(RULES_VERSION, 'circle-taiwan-1.3');
 });
 
 test('單人點選：一根圖針就能作答；失誤看對錯；作答過的區域回報給地圖', async () => {
@@ -116,10 +118,10 @@ test('地圖點選：點一下放圖針、再點就移過去；拖曳只移動�
 
 test('點選的郵戳、分數與文字：分數就能分出對錯，點錯會說點到哪裡', () => {
   const v = (score, kind) => stampVerdict({ status: 'ok', score }, kind).label;
-  assert.deepEqual([100, 49.9, 24, 0].map(s => v(s, 'tap')), ['答對', '差一點', '答錯', '答錯']);
+  assert.deepEqual([100, 0].map(s => v(s, 'tap')), ['答對', '答錯']);
   assert.deepEqual([100, 80, 55, 30, 5].map(s => v(s, 'pin')), ['神準', '精準', '接近', '偏了', '太遠']);
   for (const kind of ['tap', 'pin']) for (let s = 0; s <= 100; s += 5) assert.ok(TIER_EMOJI[stampVerdict({ status: 'valid', score: s }, kind).tier]);
-  assert.equal(scoreText(100, 'tap'), '100 分'); assert.equal(scoreText(88.888, 'pin'), '88.9 分'); assert.equal(scoreText(88.888, 'county'), '88.89%');
+  assert.equal(scoreText(100, 'tap'), '100 分'); assert.equal(scoreText(88.888, 'pin'), '88.9 分'); assert.equal(scoreText(88.888, 'county'), '88.9%');
   const wrong = { status: 'valid', score: 30, tap: { hit: false, distanceM: 4200 } };
   assert.equal(tapFeedback(wrong, 'tap', '橫山鄉'), '🔴 你點到橫山鄉，差 4.2 km'); assert.equal(tapFeedback(wrong, 'tap', '橫山鄉', ''), '🔴 點到橫山鄉，差 4.2 km'); assert.equal(tapFeedback(wrong, 'tap'), '🔴 差 4.2 km');
   assert.equal(tapFeedback({ status: 'valid', score: 100, tap: { hit: true, distanceM: 0 } }, 'tap'), '🟢 答對了'); assert.equal(tapFeedback({ status: 'skipped' }, 'tap'), '已跳過');
@@ -171,8 +173,8 @@ test('點選接上畫面：不洩漏不計分的縣市、藏起圈選專用按�
 test('全島鄉鎮：每題的地圖範圍是題目所在的縣市；其他玩法不變', () => {
   const roam = { play: 'tap', challenge: 'town', scope: 'mainland' }, town = data.regions.find(r => r.level === 'town' && r.county === HSINCHU), county = data.regions.find(r => r.id === HSINCHU);
   const expert = { ...roam, difficulty: 'hard' }; assert.equal(roams(expert), false, 'the expert question leaves the county out, and so must the map'); assert.equal(scoreKind(expert), 'pin'); assert.equal(scoreKind(roam), 'tap'); assert.deepEqual(extentForQuestion(expert, town, data.regions, data.bounds), data.bounds); assert.equal(tapRulesForSettings(expert, data.regions, data.bounds).byDistance, true);
-  assert.equal(roams(roam), true); assert.equal(roams({ ...roam, play: 'circle' }), false); assert.equal(roams({ ...roam, scope: 'county' }), false);
-  assert.deepEqual(extentForQuestion(roam, town, data.regions, data.bounds), county.bounds); assert.deepEqual(extentForQuestion({ ...roam, play: 'circle' }, town, data.regions, data.bounds), data.bounds);
+  assert.equal(roams(roam), true); assert.equal(roams({ ...roam, play: 'circle' }), true, 'circled towns are played in their county too'); assert.equal(roams({ ...expert, play: 'circle' }), false); assert.equal(roams({ ...roam, challenge: 'landmark' }), false); assert.equal(roams({ ...roam, scope: 'county' }), false);
+  assert.deepEqual(extentForQuestion(roam, town, data.regions, data.bounds), county.bounds); assert.deepEqual(extentForQuestion({ ...roam, play: 'circle' }, town, data.regions, data.bounds), county.bounds);
   const play = record => new SoloGame(record, { data, engine: { prepare: async () => {}, close() {} } }).view().question;
   assert.deepEqual(play(createSoloRecord({ ...roam, count: 5 }, [town.id], '玩家')).extent, county.bounds);
 });

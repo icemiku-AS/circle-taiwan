@@ -34,7 +34,7 @@ function touchMap({ input = 'tap', insets } = {}) {
   return { map, tap, drag, tick, changes, feedback, restore: () => { performance.now = realNow; } };
 }
 
-test('手機連結：LINE 內建瀏覽器認得出來；邀請與分享網址加上 openExternalBrowser=1，房號不變；在 LINE 裡預設用點點', () => {
+test('手機連結：LINE 內建瀏覽器認得出來；邀請與分享網址加上 openExternalBrowser=1，房號不變；在 LINE 裡預設用描點', () => {
   assert.ok(isLineApp(LINE_IOS) && isLineApp(LINE_ANDROID));
   assert.ok(!isLineApp(SAFARI) && !isLineApp(''));
   const invite = new URL(externalUrl('https://circle.hiyaowl.com/?room=ABC123'));
@@ -55,7 +55,7 @@ test('手機連結：LINE 內建瀏覽器認得出來；邀請與分享網址加
   assert.match(html, /<a id="line-open" href="\/\?openExternalBrowser=1">用瀏覽器開啟<\/a>/);
 });
 
-test('點點連線：一下一個點，點回第一點封閉；寄出要等封閉；復原收回最後一點，退到底回到上一個答案', () => {
+test('描點連線：一下一個點，點回第一點封閉；寄出要等封閉；復原收回最後一點，退到底回到上一個答案', () => {
   const { map, tap, feedback, restore } = touchMap();
   try {
     for (const point of [[100, 100], [300, 100], [300, 300], [100, 300]]) tap(point);
@@ -77,7 +77,7 @@ test('點點連線：一下一個點，點回第一點封閉；寄出要等封�
   } finally { restore(); }
 });
 
-test('點點連線：單指拖曳是移動地圖、不加點；雙指縮放不算點；切回徒手時，夠三點就封閉，不夠就收回', () => {
+test('描點連線：單指拖曳是移動地圖、不加點；雙指縮放不算點；切回徒手時，夠三點就封閉，不夠就收回', () => {
   const { map, tap, drag, restore } = touchMap();
   try {
     drag([[200, 200], [205, 202], [240, 260]]);
@@ -96,7 +96,7 @@ test('點點連線：單指拖曳是移動地圖、不加點；雙指縮放不�
   } finally { restore(); }
 });
 
-test('點兩下放大：手指點兩下同一處放大兩倍，點點模式收回第一下的點；滑鼠雙擊不縮放；隔太久或太遠不算', () => {
+test('點兩下放大：手指點兩下同一處放大兩倍，描點模式收回第一下的點；滑鼠雙擊不縮放；隔太久或太遠不算', () => {
   const { map, tap, tick, restore } = touchMap();
   try {
     const event = (point, type = 'touch') => ({ pointerId: 1, button: 0, pointerType: type, clientX: point[0], clientY: point[1], preventDefault() {} });
@@ -148,7 +148,7 @@ test('起始畫面：扣掉底部按鈕列，題目範圍置中在看得到的�
   } finally { restore(); }
 });
 
-test('手機作答畫面：作答時鎖住整頁；點點時「封閉筆畫」在單人與多人都出現，手機上暫代寄出；按鈕列不被切換鈕撐開', () => {
+test('手機作答畫面：作答時鎖住整頁；描點時「封閉筆畫」在單人與多人都出現，手機上暫代寄出；按鈕列不被切換鈕撐開', () => {
   const css = read('public/style.css');
   assert.match(css, /html:has\(> body\[data-screen="play"\]\) \{ overflow: hidden; overscroll-behavior: none; \}/);
   assert.match(css, /body\[data-screen="play"\] \{ overflow: hidden; overscroll-behavior: none; \}/);
@@ -163,5 +163,5 @@ test('手機作答畫面：作答時鎖住整頁；點點時「封閉筆畫」�
   assert.match(app, /el\.dataset\.action === `input-\$\{touchInput\}`/, 'the switch marks the chosen style');
   assert.match(app, /syncTouchInput\(\); \$\('#input-switch'\)\.hidden = !answering \|\| tap \|\| !coarsePointer\(\);/, 'the switch shows only while answering on a touch screen');
   const html = read('public/index.html');
-  assert.match(html, /<div class="input-switch" id="input-switch" role="group" aria-label="觸控圈選方式" hidden><button type="button" data-action="input-free" aria-pressed="true"[^>]*>徒手<\/button><button type="button" data-action="input-tap" aria-pressed="false"[^>]*>點點<\/button><\/div>/);
+  assert.match(html, /<div class="input-switch" id="input-switch" role="group" aria-label="觸控圈選方式" hidden><button type="button" data-action="input-free" aria-pressed="true"[^>]*>徒手<\/button><button type="button" data-action="input-tap" aria-pressed="false"[^>]*>描點<\/button><\/div>/);
 });

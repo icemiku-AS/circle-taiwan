@@ -7,7 +7,8 @@
   --land: #fffaf0; --atlas-sea: #f6eedd; --pin-rim: #fffaf0; --on-red: #fff; --heart-on: #ffd9d4; --ink-soft: #3b352c; --faint: #a89670;
   --track: #d8d0bf; --track-soft: #ece2cc; --slot: #c9b993; --gold-deep: #c9a24a; --sun: #8a6a1f;
   --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  --mono: "Cascadia Mono", Consolas, monospace;
+  /* Chinese beside the figures (分, 第 1／5 題) keeps the page's typeface instead of the thin fallback of monospace. */
+  --mono: "Cascadia Mono", Consolas, ui-monospace, Menlo, "Roboto Mono", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", monospace;
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   color: var(--ink); background: var(--paper); line-height: 1.55;
 }
@@ -62,18 +63,24 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .play-switch { flex: none; display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
 .play-switch button { min-height: 40px; font-weight: 700; }
 .trip-head { flex-wrap: wrap; }
-.trip-head .play-switch { width: auto; grid-template-columns: auto auto; }
-.trip-head .play-switch button { min-height: 36px; padding: 4px 14px; font-size: 14px; }
-/* A room's title row also holds the help link, so phones get a tighter switch and a shorter link. */
-@media (max-width: 460px) {
-  .trip-head:has(.text-link) { gap: 8px; }
-  .trip-head:has(.text-link) .play-switch button { padding: 4px 9px; font-size: 13px; }
-  .trip-head .help-long { display: none; }
-}
-@media (max-width: 380px) {
-  .trip-head:has(.text-link) h1 { font-size: 18px; }
-  .trip-head:has(.text-link) .play-switch button { padding-inline: 7px; }
-}
+/* Home: the two ways to play as picture cards. Side by side with the text on a desktop panel, stacked on phones. */
+.play-cards { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.play-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; min-height: 0; padding: 5px 9px; border-radius: 13px; background: var(--card); color: var(--muted); text-align: left; }
+.play-card[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--card)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.play-card strong { align-self: end; font: 700 17px/1.35 var(--serif); color: var(--accent-deep); }
+.play-card small { align-self: start; font-size: 12px; line-height: 1.35; font-weight: 500; color: inherit; }
+.play-art { grid-row: 1 / 3; width: 56px; height: 40px; border-radius: 7px; overflow: hidden; }
+.play-sea { fill: #cfe0dc; }
+.play-near { fill: #e6ede3; stroke: #9db3a3; stroke-width: 1.3; stroke-linejoin: round; }
+.play-focus { fill: #d3e2d3; stroke: var(--accent); stroke-width: 1.7; stroke-linejoin: round; }
+.play-focus.is-hit { fill: #dd9a8f; stroke: var(--red); stroke-width: 2.3; }
+.play-loop, .play-loop-rim { fill: none; stroke-linecap: round; }
+.play-loop { stroke: var(--red); stroke-width: 3.2; } .play-loop-rim { stroke: var(--card); stroke-width: 5.6; }
+.play-pin { fill: var(--red); stroke: var(--pin-rim); stroke-width: 1.8; } .play-pin-eye { fill: var(--pin-rim); }
+:root[data-theme="night"] .play-sea { fill: #0b2431; }
+:root[data-theme="night"] .play-near { fill: #143b43; stroke: #2e6a66; }
+:root[data-theme="night"] .play-focus { fill: #1b4d50; }
+:root[data-theme="night"] .play-focus.is-hit { fill: #7a3a30; }
 .presets-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .presets-head .text-link { min-height: 28px; padding: 0; font-size: 13px; font-weight: 600; color: var(--accent); }
 .play-switch.segmented button[aria-pressed="true"] { color: var(--surface); background: var(--accent); box-shadow: none; }
@@ -98,6 +105,10 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 /* Sound and vibration switch: a speaker with waves when on, crossed out when off. */
 .sound-toggle, .sound-toggle[aria-pressed="true"] { display: inline-grid; place-items: center; flex: none; width: 36px; min-height: 36px; padding: 0; border-radius: 999px; border-color: var(--line); background: var(--card); color: var(--muted); }
 .sound-toggle[aria-pressed="true"] { color: var(--accent); }
+/* Small buttons keep their looks and still answer to a 44 px press. */
+.sound-toggle, .presets-head .text-link { position: relative; }
+.sound-toggle::after, .theme-toggle::after { content: ""; position: absolute; inset: -5px; }
+.presets-head .text-link::after { content: ""; position: absolute; inset: -9px -10px; }
 .sound-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sound-toggle .sound-cone { fill: currentColor; fill-opacity: .18; }
 .sound-toggle[aria-pressed="true"] .sound-off, .sound-toggle[aria-pressed="false"] .sound-waves { display: none; }
@@ -193,7 +204,7 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .postcard h3 { margin: 3px 0 0; padding-right: 72px; font: 900 22px/1.25 var(--serif); letter-spacing: .04em; color: var(--accent-deep); }
 .postcard-rule { display: block; width: 28px; height: 2px; margin: 8px 0; background: var(--gold); }
 .postcard p { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--ink-soft); }
-.postcard small { position: absolute; right: 16px; bottom: 9px; font-size: 10px; letter-spacing: .06em; color: var(--faint); }
+.postcard small { position: absolute; right: 16px; bottom: 9px; font-size: 11px; letter-spacing: .06em; color: var(--muted); }
 .postmark { position: absolute; top: 8px; right: 10px; width: 84px; color: var(--red); opacity: .7; transform: rotate(-8deg); }
 .postmark-zh { font: 900 12px var(--serif); fill: currentColor; }
 .postmark-en { font-size: 5.4px; font-weight: 600; letter-spacing: .08em; fill: currentColor; }
@@ -202,7 +213,7 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .spotlight.is-still .spotlight-progress { visibility: hidden; }
 /* Trip panel: numbered steps, one line of help each, the summary and the red departure stamp. */
 .home-side { position: sticky; top: 16px; }
-.trip-panel { position: relative; display: flex; flex-direction: column; gap: 14px; max-height: max(500px, calc(100dvh - 160px)); padding: 22px 24px 20px; border-radius: 18px; background: var(--surface); box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 14%, transparent); }
+.trip-panel { position: relative; display: flex; flex-direction: column; gap: 13px; max-height: max(500px, calc(100dvh - 160px)); padding: 22px 24px 20px; border-radius: 18px; background: var(--surface); box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 14%, transparent); }
 .trip-panel::before { content: ""; position: absolute; inset: 7px; border: 1px solid color-mix(in srgb, var(--hairline) 45%, transparent); border-radius: 13px; pointer-events: none; }
 .trip-head, .room-fields, .trip-foot { flex: none; }
 .trip-scroll { flex: 1 1 auto; min-height: 0; margin-inline: -10px; padding: 0 10px 18px; overflow-y: auto; scrollbar-width: thin; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
@@ -279,7 +290,7 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .daily-card .daily-topic { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
 .daily-card .daily-topic strong { font-size: 16px; color: var(--ink); }
 .daily-card .daily-result { margin-top: 4px; color: var(--ink); }
-.daily-stamps { letter-spacing: 1px; }
+.daily-card p.daily-result { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
 .daily-card .daily-streak { font-weight: 700; color: var(--red); }
 .daily-go { min-height: 46px; padding: 0 16px; border: 0; border-radius: 12px; color: var(--on-red); background: var(--red); font-weight: 700; white-space: nowrap; }
 .daily-go:hover:not(:disabled) { background: var(--red-deep); }
@@ -390,7 +401,6 @@ canvas#map:focus-visible { outline-color: var(--accent); outline-offset: -4px; }
 .landmark-verdict { font-size: 16px; font-weight: 600; line-height: 1.65; overflow-wrap: anywhere; }
 .landmark-verdict .keep { white-space: nowrap; }
 #landmark-detail { font-size: 13px; line-height: 1.6; margin: 10px 0 0; overflow-wrap: anywhere; }
-.hit-rate { font-family: inherit; font-size: clamp(22px, 2.4vw, 30px); line-height: 1.5; margin: 0 0 20px; color: inherit; }
 .breakdown { display: grid; gap: 10px; margin-bottom: 18px; }
 .breakdown-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 66px; align-items: center; gap: 10px; font-size: 13px; white-space: nowrap; }
 .breakdown-row strong { font: 13px var(--mono); text-align: right; }
@@ -411,8 +421,9 @@ meter::-moz-meter-bar { background: var(--accent); }
 .stamp.is-long .stamp-verdict { font-size: 27px; letter-spacing: 0; }
 .stamp .stamp-score { font: 800 19px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
 .stamp .stamp-place, .stamp .stamp-date { font: 12px/1.35 "Noto Sans TC", "Microsoft JhengHei", sans-serif; max-width: 112px; margin-inline: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stamp.tier-miss { color: var(--accent); }
-.stamp.tier-skip, .stamp.tier-none, .stamp.tier-void { color: var(--muted); border-style: dashed; }
+/* Good stamps are red; a miss is the same stamp in faded ink, a skipped one is dashed. */
+.stamp.tier-miss, .stamp.tier-skip, .stamp.tier-none, .stamp.tier-void { color: var(--muted); }
+.stamp.tier-skip, .stamp.tier-none, .stamp.tier-void { border-style: dashed; }
 .player-name { font-weight: 700; display: inline-flex; align-items: center; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: left; }
 .player-name .dot { flex: 0 0 auto; }
 .player-name small { flex: 0 0 auto; margin-left: 4px; white-space: nowrap; }
@@ -430,59 +441,116 @@ meter::-moz-meter-bar { background: var(--accent); }
 .result-collapsed .zoom { right: 24px; }
 .result-collapsed .stamp { right: 24px; }
 
-/* Results: a passport cover with the average, then one visa page per round. */
-.summary-main { padding-block: 30px 40px; }
-/* Results hero: the trip as a postcard. Message on the left; on the right a score stamp, a postmark and the address lines. */
-.report-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(250px, .7fr); grid-template-areas: "copy stamp" "copy address"; gap: 18px 48px; padding: 34px 40px 30px; border-radius: 10px; background: var(--card); box-shadow: 0 18px 40px color-mix(in srgb, var(--shadow) 13%, transparent), inset 0 0 0 1px var(--line); }
-.report-hero::before { content: ""; position: absolute; inset: 8px; border: 1px solid color-mix(in srgb, var(--hairline) 35%, transparent); border-radius: 6px; pointer-events: none; }
-.score-card { grid-area: stamp; justify-self: end; align-self: start; position: relative; display: grid; gap: 2px; width: min(262px, 100%); padding: 16px 18px 14px; border: 7px dotted var(--card); border-radius: 3px; background: linear-gradient(115deg, var(--gloss), transparent 45%), var(--accent-soft); color: var(--accent-deep); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-deep) 25%, transparent), 0 8px 18px color-mix(in srgb, var(--shadow) 15%, transparent); transform: rotate(1.5deg); }
+/* Results: the trip as an airmail postcard, then a card for every question. Many players post a screenshot instead of the
+   downloaded picture, so the postcard holds no buttons and both parts carry the game's name. */
+.summary-main { padding-block: 18px 40px; }
+.report-hero { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr); padding: 28px 34px 24px; border: 11px solid transparent; border-radius: 8px; --stripe-a: var(--red); --stripe-b: var(--accent); background: linear-gradient(var(--card), var(--card)) padding-box, repeating-linear-gradient(-45deg, var(--stripe-a) 0 13px, var(--card) 13px 26px, var(--stripe-b) 26px 39px, var(--card) 39px 52px) border-box; box-shadow: 0 18px 40px color-mix(in srgb, var(--shadow) 15%, transparent); }
+:root[data-theme="night"] .report-hero { --stripe-a: color-mix(in srgb, var(--red) 62%, var(--card)); --stripe-b: color-mix(in srgb, var(--accent) 50%, var(--card)); }
+.report-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; padding-right: 34px; border-right: 1px solid var(--line); }
+.report-side { display: flex; flex-direction: column; justify-content: space-between; gap: 22px; min-width: 0; padding-left: 34px; }
+.report-kicker { margin: 0 0 2px; font-size: 14px; font-weight: 700; letter-spacing: .22em; color: var(--red); }
+/* Lines break between words, never inside a place name. */
+.report-copy h1, .settings-summary, .score-card p { word-break: keep-all; overflow-wrap: anywhere; }
+.report-copy h1 { margin: 0; font: 900 clamp(30px, 3vw, 42px)/1.3 var(--serif); letter-spacing: .02em; }
+.whole { white-space: nowrap; }
+.report-copy p.settings-summary { margin: 4px 0 0; font-size: 16px; color: var(--muted); }
+.report-mark { margin: auto 0 0; font-size: 14px; letter-spacing: .03em; color: var(--muted); }
+.report-mark strong { margin-right: 8px; font: 900 17px var(--serif); letter-spacing: .08em; color: var(--accent-deep); }
+/* One postmark a question; small numbered ones for a long run. */
+.stamp-row, .stamp-dots { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.stamp-row { gap: 14px 12px; margin-left: -10px; }
+.stamp-row li { display: grid; justify-items: center; align-content: start; gap: 7px; width: clamp(90px, 6.6vw, 116px); font: 700 clamp(14px, .9vw, 16px)/1.3 var(--serif); text-align: center; color: var(--accent-deep); }
+.stamp-row .mini-stamp { width: clamp(68px, 4.7vw, 86px); font-size: clamp(18px, 1.2vw, 22px); } .stamp-row .mini-stamp.is-long { font-size: clamp(14px, .95vw, 17px); }
+.stamp-row .stamp-place { text-wrap: balance; }
+.stamp-dots { gap: 7px; max-width: 560px; }
+.stamp-dots i { font-style: normal; display: grid; place-content: center; width: 32px; height: 32px; border: 2px solid var(--red); border-radius: 50%; font: 700 13px var(--mono); color: var(--red); }
+.stamp-dots.is-small { gap: 4px; } .stamp-dots.is-small i { width: 20px; height: 20px; border-width: 1.5px; font-size: 10px; }
+.stamp-dots .tier-perfect { background: var(--red); color: var(--card); }
+.stamp-dots .tier-great, .stamp-dots .tier-hit { background: color-mix(in srgb, var(--red) 22%, transparent); }
+.stamp-dots .tier-miss { border-color: color-mix(in srgb, var(--muted) 60%, transparent); color: var(--muted); }
+.stamp-dots .tier-skip, .stamp-dots .tier-none, .stamp-dots .tier-void { border-style: dashed; border-color: color-mix(in srgb, var(--muted) 60%, transparent); color: var(--muted); }
+/* The score is the postage stamp, with the postmark over its edge. */
+.report-stamps { display: flex; justify-content: flex-end; }
+.score-card { position: relative; flex: none; min-width: 226px; max-width: min(100%, 292px); padding: 14px 22px 13px; border: 7px dotted var(--card); border-radius: 3px; background: linear-gradient(115deg, var(--gloss), transparent 45%), var(--accent-soft); color: var(--accent-deep); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-deep) 25%, transparent), 0 8px 18px color-mix(in srgb, var(--shadow) 15%, transparent); transform: rotate(1.5deg); }
 .score-card::after { content: ""; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb, var(--accent-deep) 30%, transparent); border-radius: 2px; pointer-events: none; }
-.score-card-label { font-size: 14px; letter-spacing: .1em; }
-.score-card-value { font: 900 52px/1.15 var(--serif); color: var(--accent-deep); font-variant-numeric: tabular-nums; }
-.score-card-value small { font: 15px var(--mono); color: inherit; }
-.score-card p { margin: 0; font-size: 13px; }
+.score-card p { margin: 0; font-size: 14px; line-height: 1.6; }
+.score-card p.score-card-label { font-weight: 700; letter-spacing: .1em; }
+.score-card p.score-card-value { font: 900 72px/1.12 var(--serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.score-card p.score-card-value.is-long { font-size: 60px; }
+.score-card-value small { margin-left: 5px; font: 700 20px var(--serif); color: inherit; }
+.score-card p.best { margin-top: 3px; font-weight: 700; } .score-card p.best.is-new { color: var(--red); }
 .survival-note { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: var(--accent-deep); }
 .survival-note.is-lost { color: var(--red); }
-:root[data-theme="night"] .score-card-value { color: var(--gold); text-shadow: 0 0 18px color-mix(in srgb, var(--gold) 55%, transparent); }
+:root[data-theme="night"] .score-card p.score-card-value { color: var(--gold); text-shadow: 0 0 18px color-mix(in srgb, var(--gold) 55%, transparent); }
 :root[data-theme="night"] .stamp, :root[data-theme="night"] .result-postmark { filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 45%, transparent)); }
-.score-card .hit-rate { margin: 0 0 4px; font-size: 13px; white-space: nowrap; color: var(--accent-deep); }
-/* The circle (46 px radius, its centre 53 px in from the right) only touches the stamp's perforated edge, clear of its text. */
-.result-postmark { position: absolute; z-index: 1; top: 124px; right: 285px; width: 210px; color: color-mix(in srgb, var(--red) 85%, transparent); transform: rotate(-9deg); pointer-events: none; }
+.result-postmark { z-index: 1; order: -1; flex: 0 1 206px; min-width: 0; align-self: flex-end; margin: 0 -26px -14px 0; color: color-mix(in srgb, var(--red) 85%, transparent); transform: rotate(-9deg); pointer-events: none; }
 .result-postmark svg { display: block; width: 100%; overflow: visible; }
+/* Without room for the waves only the round mark stays, at its full size. */
+@media (max-width: 1180px) { .result-postmark { flex: none; margin-left: -124px; } .result-postmark .waves { display: none; } }
+@media (max-width: 1000px) { .score-card { max-width: 236px; } .score-card p.score-card-value.is-long { font-size: 48px; } }
 .result-postmark .waves, .result-postmark circle { fill: none; stroke: currentColor; stroke-width: 2; }
 .result-postmark circle + circle { stroke-width: 1; }
 .result-postmark text { font: 900 17px var(--serif); letter-spacing: .1em; fill: currentColor; }
 .result-postmark .postmark-date { font: 600 12px var(--mono); letter-spacing: .04em; }
-/* On mid-width cards the buttons wrap under the waves, so only the round mark stays. */
-@media (min-width: 761px) and (max-width: 960px) { .result-postmark .waves { display: none; } }
-.postcard-address { grid-area: address; align-self: end; display: grid; gap: 12px; margin: 0; }
+.postcard-address { display: grid; gap: 12px; margin: 0; }
 .postcard-address div { display: flex; align-items: baseline; gap: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
-.postcard-address dt { flex: none; font-size: 12px; letter-spacing: .12em; color: var(--muted); }
-.postcard-address dd { margin: 0; min-width: 0; font: 700 16px/1.5 var(--serif); color: var(--accent-deep); overflow-wrap: anywhere; }
-.report-copy { grid-area: copy; padding: 4px 40px 4px 0; border-right: 1px solid var(--line); }
-.report-copy h1 { font: 900 38px/1.35 var(--serif); }
-.report-copy p { font-size: 15px; color: var(--muted); line-height: 1.8; }
-.stamp-row { font-size: 28px; letter-spacing: .1em; margin: 0 0 14px; }
-.summary-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.postcard-address dt { flex: none; font-size: 13px; letter-spacing: .12em; color: var(--muted); }
+.postcard-address dd { margin: 0; min-width: 0; font: 700 18px/1.5 var(--serif); color: var(--accent-deep); overflow-wrap: anywhere; }
+/* The sender's line is written on the card itself. */
+.pen { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
+.sender-name { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -11px 0 -9px -8px; padding: 4px 8px; border-color: transparent; background: transparent; font: inherit; color: inherit; text-align: left; }
+.sender-name .pen { opacity: .55; }
+.sender-name.is-empty { min-height: 36px; margin: -6px 0 -2px; padding: 2px 11px 2px 9px; border: 1.5px dashed var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); font-size: 15px; position: relative; }
+.sender-name.is-empty .pen { opacity: 1; }
+.sender-name.is-empty::after { content: ""; position: absolute; inset: -5px; }
+#sender-form { display: flex; gap: 6px; margin: -8px 0 -2px; }
+#sender-form input { flex: 1; min-width: 0; width: 100%; min-height: 40px; padding: 4px 10px; border: 1.5px solid var(--accent); border-radius: 9px; background: var(--card); font: 700 16px/1.4 var(--serif); }
+#sender-form button { min-height: 40px; padding: 4px 14px; }
+.postcard-from dd { flex: 1; }
+/* A friend's challenge: the offer on top of the home panel, and how it went on the results card. */
+.duel-offer { flex: none; display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--red); background: var(--red-soft); }
+/* The panel grows with the offer instead of squeezing the form out of it. */
+.trip-panel:has(.duel-offer) { max-height: none; }
+.duel-offer h2 { margin: 0; font-size: 20px; color: var(--red-deep); overflow-wrap: anywhere; }
+.duel-offer p { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.duel-mark strong { font: 700 18px/1.3 var(--serif); color: var(--red-deep); }
+.duel-actions { display: flex; gap: 8px; margin-top: 4px; }
+.duel-actions .go-button { min-height: 48px; font-size: 16px; }
+.duel { display: grid; gap: 6px; padding: 12px 16px; border-radius: 12px; background: var(--accent-soft); }
+.duel > strong { font: 900 22px/1.3 var(--serif); color: var(--accent-deep); overflow-wrap: anywhere; }
+.duel.is-win > strong { color: var(--red); }
+.duel dl { display: grid; gap: 2px; margin: 0; }
+.duel dl div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.duel dt { min-width: 3em; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; } .duel dd { margin: 0; font-weight: 700; }
+.duel dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.summary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
+.summary-actions .is-challenge { border-color: var(--red); color: var(--red); }
+/* What was copied, the way it looks once pasted. */
+.copied-note { width: fit-content; max-width: 100%; margin: 14px auto 0; padding: 12px 18px; border: 1px dashed var(--hairline); border-radius: 10px; background: var(--card); font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .share-fallback { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; }
 .share-fallback textarea { width: 100%; min-height: 120px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); font: 15px/1.6 inherit; resize: vertical; }
-.summary-content { margin-top: 40px; }
-.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; }
-.section-heading p { font-size: 13px; color: var(--muted); }
-.summary-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.summary-item { position: relative; display: grid; grid-template-columns: 42% 1fr; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-.summary-item { min-height: 172px; }
-.summary-item canvas { position: absolute; left: 0; top: 0; width: 42%; height: 100%; background: var(--paper-deep); display: block; cursor: pointer; }
-.summary-item-copy { grid-column: 2; padding: 16px 16px 14px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-.summary-item-copy small { font: 12px var(--mono); }
-.summary-item-copy h3 { font-family: var(--serif); font-size: 18px; margin-block: 5px; padding-right: 74px; color: var(--accent-deep); }
-.summary-item-copy strong { color: var(--accent); font: 18px var(--mono); }
-.summary-item-copy p { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-.mini-stamp { position: absolute; top: 12px; right: 12px; width: 72px; aspect-ratio: 1; display: grid; place-content: center; border-radius: 50%; border: 3px double currentColor; color: var(--red); background: color-mix(in srgb, var(--surface) 82%, transparent); transform: rotate(var(--tilt, -8deg)); font: 900 17px/1.1 var(--serif); text-align: center; pointer-events: none; }
+.summary-content { margin-top: 26px; }
+.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 15px; margin-bottom: 14px; }
+.section-heading h2 { margin: 0; }
+.section-heading p { margin: 0; font-size: 14px; color: var(--muted); }
+/* Taiwan is tall, so the cards are too: five fit side by side, and a last short row stands in the middle. */
+.summary-list { --in-row: 5; --gap: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
+.summary-list.is-few { --in-row: 4; }
+.summary-item { position: relative; display: flex; flex-direction: column; width: calc((100% - var(--gap) * (var(--in-row) - 1)) / var(--in-row)); padding: 10px 10px 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); box-shadow: 0 6px 16px color-mix(in srgb, var(--shadow) 9%, transparent); }
+.summary-map { position: relative; display: block; width: 100%; height: 224px; min-height: 0; padding: 0; border: 0; border-radius: 2px; overflow: hidden; background: var(--paper-deep); cursor: zoom-in; }
+.summary-map canvas { display: block; width: 100%; height: 100%; }
+.lens { position: absolute; right: 6px; bottom: 6px; width: 24px; height: 24px; padding: 4px; border-radius: 50%; fill: none; stroke: var(--accent-deep); stroke-width: 2; stroke-linecap: round; background: color-mix(in srgb, var(--card) 72%, transparent); opacity: .6; }
+@media (hover: hover) { .lens { opacity: 0; } .summary-map:hover .lens, .summary-map:focus-visible .lens { opacity: 1; } }
+.summary-item h3 { display: flex; align-items: baseline; gap: 7px; margin: 11px 3px 0; font: 900 19px/1.35 var(--serif); color: var(--accent-deep); overflow-wrap: anywhere; }
+.summary-item h3 small { font: 700 13px var(--mono); }
+.summary-item > strong { margin: 2px 3px 0; font: 900 26px/1.3 var(--serif); color: var(--accent-deep); font-variant-numeric: tabular-nums; }
+.summary-item > strong small { margin-left: 3px; font: 700 14px var(--serif); color: inherit; }
+.summary-item p { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 2px 3px 0; font-size: 14px; color: var(--muted); }
+.mini-stamp { display: grid; place-content: center; width: 68px; aspect-ratio: 1; border-radius: 50%; border: 3px double currentColor; color: var(--red); background: color-mix(in srgb, var(--card) 86%, transparent); transform: rotate(var(--tilt, -8deg)); font: 900 18px/1.1 var(--serif); text-align: center; pointer-events: none; }
 .mini-stamp.is-long { font-size: 14px; }
-.mini-stamp.tier-miss { color: var(--accent); }
-.mini-stamp.tier-skip, .mini-stamp.tier-none, .mini-stamp.tier-void { color: var(--muted); border-style: dashed; }
-.zoom-review-btn { margin-top: auto; padding: 4px 0 !important; min-height: 32px !important; font-size: 13px !important; color: var(--accent) !important; }
+.summary-item .mini-stamp { position: absolute; top: 4px; right: 4px; }
+.mini-stamp.tier-miss, .mini-stamp.tier-skip, .mini-stamp.tier-none, .mini-stamp.tier-void { color: var(--muted); }
+.mini-stamp.tier-skip, .mini-stamp.tier-none, .mini-stamp.tier-void { border-style: dashed; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 th, td { padding: 14px 9px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 th { color: var(--muted); }
@@ -555,6 +623,14 @@ dialog.review-dialog { width: min(740px, calc(100% - 28px)); }
 .review-dialog-frame { margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper-deep); }
 .review-dialog-frame canvas { width: 100%; height: min(58dvh, 460px); display: block; }
 dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(5px); }
+/* The finished picture on a phone. */
+dialog.picture-dialog[open] { display: flex; flex-direction: column; gap: 12px; width: min(460px, calc(100% - 24px)); max-height: 94dvh; padding: 12px; }
+.picture-dialog img { min-height: 0; max-width: 100%; margin-inline: auto; object-fit: contain; border-radius: 6px; -webkit-touch-callout: default; }
+.picture-dialog p { flex: none; margin: 0; font-size: 14px; line-height: 1.4; text-align: center; color: var(--muted); }
+.picture-actions { flex: none; display: flex; gap: 8px; }
+.picture-actions > * { flex: 1; }
+a.button { display: grid; place-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: inherit; font-weight: 650; text-decoration: none; }
+a.button.primary { color: var(--surface); background: var(--accent); border-color: var(--accent); }
 dialog h2 { flex: 1; font-size: 23px; margin: 0; }
 /* Long help text scrolls under the title row, so the close button stays in reach on short screens. */
 dialog > form > .row:first-child { position: sticky; top: -24px; z-index: 1; margin: -24px -24px 0; padding: 18px 24px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -601,7 +677,8 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .home-atlas, .lobby-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; }
   .atlas-lede { display: none; }
   .game-dock { gap: 7px; }
-  .summary-list { grid-template-columns: 1fr; }
+  .summary-list, .summary-list.is-few { --in-row: 3; }
+  .report-hero { padding-inline: 24px; } .report-main { padding-right: 22px; } .report-side { padding-left: 22px; }
 }
 @media (max-width: 760px) {
   .home-main { padding-top: 2px; }
@@ -615,9 +692,12 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .postcard { flex-basis: min(300px, 78vw); }
   .trip-panel { gap: 14px; padding: 18px 16px 18px; }
   .trip-head h1 { font-size: 21px; }
-  .home-side { position: static; }
-  /* Opened from an invite link: the join form comes before the map so the room code is on the first screen. */
-  .home-atlas.is-joining .home-side { order: -1; }
+  /* Playing comes first: everything needed to start is on the first screen, and the map with its postcards waits below. */
+  .home-side { position: static; order: -1; }
+  .play-card { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 9px 6px 8px; text-align: center; }
+  .play-card strong { font-size: 19px; margin-top: 4px; }
+  .play-art { grid-row: auto; width: 80px; height: 57px; border-radius: 9px; }
+  .trip-panel.is-waiting { min-height: 565px; }
   .atlas-lights .light-halo { stroke-width: 6px; }
   .atlas-lights .light-2 { stroke-width: 2.6px; }
   .trip-panel { max-height: none; }
@@ -634,9 +714,11 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .brand-mark svg { width: 13px; height: 23px; }
   .mode-switch button { padding-inline: 12px; }
   #connection { flex-basis: 100%; max-width: none; font-size: 12px; }
-  /* On the home screen the loading line lies over the blank map instead of adding a row to the header. */
+  /* On the home screen the loading line lies over the blank panel instead of adding a row to the header. */
   body[data-screen="home"] .site-header { position: relative; }
   body[data-screen="home"] #connection { position: absolute; z-index: 1; top: calc(100% + 100px); left: 0; right: 0; text-align: center; }
+  /* Once the panel is there, joining a room says so in a small label over its top edge. */
+  body[data-screen="home"]:not(:has(.trip-panel.is-waiting)) #connection:not(:empty) { top: calc(100% - 13px); left: 50%; right: auto; width: max-content; padding: 3px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); transform: translateX(-50%); }
   .join-inline .row { flex-wrap: wrap; }
   .join-inline input { flex-basis: 100%; }
   .join-inline .go-button { flex: 1; }
@@ -651,7 +733,7 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .game-header-left button { padding: 4px 10px; min-height: 44px; font-size: 14px; }
   .game-header-left .muted { font-size: 11px; }
   .game-header-right { gap: 4px; flex-direction: row; }
-  .help-button { min-height: 44px; padding: 0 10px; }
+  .help-button { min-width: 44px; min-height: 44px; padding: 0; }
   .timer-pill { padding: 5px 11px; gap: 0 4px; }
   #timer-prefix { display: none; }
   .timer-pill span { font-size: 11px; }
@@ -701,13 +783,26 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .result-collapsed .map-wrap { bottom: 0; }
   .result-collapsed .zoom { bottom: 200px; right: 10px; }
   .result-collapsed .map-north { bottom: 200px; }
-  .report-hero { grid-template-columns: 1fr; grid-template-areas: "stamp" "copy"; gap: 20px; padding: 26px 20px 22px; }
-  .score-card { justify-self: start; padding: 14px 16px 12px; }
-  .score-card-value { font-size: 46px; }
-  .result-postmark { top: 40px; right: 8px; width: 150px; }
-  .postcard-address { display: none; }
-  .report-copy { padding: 0; border-right: 0; }
-  .report-copy h1 { font-size: 30px; }
+  /* On a phone the postcard is one column: trip, score, postmarks, sender. The first screen is the picture people take. */
+  .summary-main { padding-top: 4px; }
+  .report-hero { display: flex; flex-direction: column; gap: 16px; padding: 18px 16px 14px; border-width: 9px; }
+  .report-main, .report-side { display: contents; }
+  .report-copy { order: 1; } .report-stamps { order: 2; } .stamp-row, .report-hero > .report-main > .stamp-dots { order: 3; } .duel { order: 4; } .postcard-address { order: 5; } .report-mark { order: 6; }
+  .report-kicker { font-size: 12px; }
+  .report-copy h1 { font-size: 27px; }
+  .report-copy p.settings-summary { margin-top: 2px; font-size: 14px; }
+  .report-stamps { position: relative; justify-content: flex-start; }
+  .score-card { min-width: 62%; max-width: 82%; padding: 10px 16px 9px; }
+  .score-card p { font-size: 13px; }
+  .score-card p.score-card-value { font-size: 60px; } .score-card p.score-card-value.is-long { font-size: 46px; }
+  .result-postmark { position: absolute; top: 18px; right: clamp(-2px, calc((100vw - 330px) * .42), 26px); width: clamp(150px, 50vw, 200px); margin: 0; }
+  @media (max-width: 359px) { .result-postmark { display: none; } .score-card p.score-card-value.is-long { font-size: 40px; } }
+  .stamp-row { margin-left: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 4px; }
+  .stamp-row li { width: auto; gap: 5px; font-size: 12px; }
+  .stamp-row .mini-stamp { width: min(52px, 100%); font-size: 14px; } .stamp-row .mini-stamp.is-long { font-size: 11px; }
+  .stamp-dots:not(.is-small) { gap: 6px; } .stamp-dots:not(.is-small) i { width: 28px; height: 28px; font-size: 12px; }
+  .postcard-address div:not(.postcard-from) { display: none; }
+  .report-mark { margin: 0; font-size: 13px; }
   .lobby-grid { grid-template-columns: 1fr; }
   .results-ranking td:first-child { min-width: 0; width: 40%; }
   .results-ranking th, .results-ranking td { padding: 12px 5px; font-size: 13px; }
@@ -718,15 +813,21 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .mobile-rounds h3 { font-size: 15px; }
   .mobile-rounds td { white-space: normal; overflow-wrap: anywhere; }
   .mobile-rounds td:first-child { width: 40%; }
-  .summary-actions button { flex: 1 1 0; padding-inline: 6px; font-size: 14px; white-space: nowrap; }
-  .summary-actions .primary { flex: 1 0 100%; font-size: 16px; }
-  .section-heading { display: block; }
-  .summary-item { grid-template-columns: 38% 1fr; }
-  .summary-item canvas { width: 38%; }
-  .summary-item-copy { padding: 12px; }
-  .summary-item-copy h3 { font-size: 16px; padding-right: 60px; }
-  .mini-stamp { width: 58px; font-size: 14px; top: 8px; right: 8px; }
-  .mini-stamp.is-long { font-size: 12px; }
+  .summary-actions { margin-top: 16px; }
+  .summary-actions button { flex: 1 1 28%; padding-inline: 6px; font-size: 15px; white-space: nowrap; }
+  .summary-actions .primary { flex: 1 0 100%; font-size: 17px; }
+  .section-heading p { font-size: 12px; }
+  /* Two to a row; an odd number starts with a wide one. */
+  .summary-list, .summary-list.is-few { --in-row: 2; --gap: 10px; }
+  .summary-item { padding: 7px 7px 10px; }
+  .summary-item:first-child:nth-last-child(odd) { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+  .summary-item:first-child:nth-last-child(odd) .summary-map, .summary-item:first-child:nth-last-child(odd) p { grid-column: 1 / -1; }
+  .summary-map { height: 148px; } .summary-item:first-child:nth-last-child(odd) .summary-map { height: 190px; }
+  .summary-item h3 { margin-top: 8px; font-size: 16px; gap: 5px; }
+  .summary-item h3 small { font-size: 12px; }
+  .summary-item > strong { font-size: 22px; }
+  .summary-item p { font-size: 13px; }
+  .summary-item .mini-stamp { width: 50px; font-size: 14px; } .summary-item .mini-stamp.is-long { font-size: 11px; }
   #error { bottom: 135px; }
   .game-dock:has(#seen:not([hidden])) .dock-actions { flex-wrap: wrap; }
 }
@@ -787,6 +888,8 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
 .map-scale i { position: absolute; inset: 6px 0 auto; height: 5px; border-radius: 1px; background: linear-gradient(90deg, var(--accent-deep) 50%, var(--gold) 50%); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--paper-light) 85%, transparent); }
 .map-scale span { position: absolute; top: 14px; transform: translateX(-50%); font: 600 11px/1.3 var(--mono); white-space: nowrap; text-shadow: 0 0 3px var(--paper-light), 0 0 3px var(--paper-light); }
 .map-scale .map-scale-label { left: 100%; }
+/* Phones: compass over the bar, so the bar starts at the edge and ends before the south of the island. */
+@media (max-width: 760px) { .map-north { flex-direction: column; align-items: flex-start; gap: 2px; } .map-scale { margin-left: 4px; } }
 /* The desktop rail's itinerary: a numbered stop per question, with a line running through them. Phones do not show it. */
 .trail { display: none; margin: 0; padding: 0; list-style: none; }
 .stop { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 0; font-size: 15px; }
@@ -796,7 +899,7 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
 .stop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px/1.4 var(--serif); color: var(--accent-deep); }
 .stop b { font: 900 18px/1 var(--serif); font-variant-numeric: tabular-nums; color: var(--red); }
 .stop[class*="tier-"] i { border-color: var(--red); background: var(--red); color: var(--on-red); }
-.stop.tier-miss i { border-color: var(--accent); background: var(--accent); } .stop.tier-miss b { color: var(--accent); }
+.stop.tier-miss i { border-color: var(--muted); background: var(--muted); } .stop.tier-miss b { color: var(--muted); }
 .stop.tier-skip i, .stop.tier-none i, .stop.tier-void i { border-color: var(--slot); background: var(--track-soft); color: var(--muted); } .stop.tier-skip b, .stop.tier-none b, .stop.tier-void b { color: var(--muted); }
 .stop.is-now::after { content: ""; position: absolute; z-index: -1; inset: 3px -12px; border-radius: 12px; background: var(--accent-soft); }
 .stop.is-now:not([class*="tier-"]) i { border-color: var(--accent); color: var(--accent-deep); }

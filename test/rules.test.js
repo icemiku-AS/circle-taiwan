@@ -98,7 +98,7 @@ test('單人仍按吻合度與時間排序，原始分數嚴格大於 50 才計�
 });
 
 test('既有 0.5 房間保留舊積分；圈選的 1.1 與 0.6～1.0 共用名次規則', () => {
-  assert.equal(RULES_VERSION, 'circle-taiwan-1.2');
+  assert.equal(RULES_VERSION, 'circle-taiwan-1.3');
   for (const version of ['circle-taiwan-0.6', 'circle-taiwan-0.7', 'circle-taiwan-0.8', 'circle-taiwan-0.9', 'circle-taiwan-1.0']) assert.deepEqual(
     standings(roster(2), [round([95, 95])], 20, 'multi', RULES_VERSION),
     standings(roster(2), [round([95, 95])], 20, 'multi', version));

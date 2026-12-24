@@ -84,10 +84,10 @@ test('今日五題的分享文字有期數、題型、日期、郵戳格與連�
   const plan = dailyPlan(data, '2026-12-14');
   const record = dailyRecord(plan, [95, 80, 60, 30, 0].map(score => ({ score, elapsed: 1000, status: score ? 'ok' : 'skipped' })), { score: 53, time: 5 }, null);
   assert.equal(dailyShareText(record, 4, 'https://example.test/?openExternalBrowser=1'),
-    `圈出台灣｜今日五題 No.${plan.number} · 縣市 · 2026.12.14\n🟩🟨🟧🟥⬜\n平均吻合度 53.00% · 連續 4 天\nhttps://example.test/?openExternalBrowser=1`);
+    `圈出台灣｜今日五題 No.${plan.number} · 縣市 · 2026.12.14\n🟩🟨🟧🟥⬜\n平均吻合度 53.0% · 連續 4 天\nhttps://example.test/?openExternalBrowser=1`);
   assert.doesNotMatch(dailyShareText(record, 1, ''), /連續/);
   const landmark = dailyRecord(dailyPlan(data, '2026-12-16'), [{ score: 100, status: 'ok', landmark: { hit: true } }, { score: 0, status: 'ok', landmark: { hit: false } }], { score: 50, time: 1 }, null);
-  assert.match(dailyShareText(landmark, 0, ''), /熱門景點[\s\S]*🟩⬜\n平均得分 50\.00 分 · 命中 1 \/ 2 題$/);
+  assert.match(dailyShareText(landmark, 0, ''), /熱門景點[\s\S]*🟩⬜\n平均得分 50\.0 分 · 命中 1 \/ 2 題$/);
 });
 
 test('單人狀態帶出今日五題的日期與期數，首頁、結算與說明都接上', async () => {
@@ -102,10 +102,10 @@ test('單人狀態帶出今日五題的日期與期數，首頁、結算與說�
   assert.match(app, /data-action="daily-copy">複製成績<\/button>/);
   assert.match(app, /\$\{single \? dailyCard\(settings\.play\) : ''\}\$\{presets\}/, 'the card sits above the one-tap trips, for circling and tapping alike');
   assert.match(app, /await runLocal\(dailyPlan\(defaultData, undefined, settings\.play\)\)/);
-  assert.match(app, /if \(plan\) record\.daily = \{ date: plan\.date, number: plan\.number \};/);
+  assert.match(app, /if \(plan\?\.date\) record\.daily = \{ date: plan\.date, number: plan\.number \};/);
   assert.match(app, /if \(state\) \{ if \(!state\.daily\) settings = \{ \.\.\.state\.settings \};/, 'a daily game leaves the itinerary in the form alone');
   assert.match(app, /bootstrapRetry = \(\) => runLocal\(plan\);/, 'retrying a failed load keeps it a daily game');
-  assert.match(app, /const daily = state\.daily \? dailyResult\(mine\) : null;/);
+  assert.match(app, /const daily = state\.daily \? dailyResult\(mine\) : null,/);
   assert.match(app, /saveDaily\(dailyRun\)/);
   assert.match(css, /\.daily-card \{[^}]*border-left: 4px solid var\(--red\)/);
   assert.match(share, /state\.daily \? `今日五題 No\.\$\{state\.daily\.number\}` : '旅行明信片'/);
@@ -124,15 +124,15 @@ test('點一下也有今日五題：主題相同、題目不重複，圈的那�
 
 test('點一下的今日五題：成績分開記、連續天數合計、分享文字說得出玩法', () => {
   const storage = memory(), counties = dailyPlan(data, '2026-12-14', 'tap'), spots = dailyPlan(data, '2026-12-16', 'tap');
-  const tapped = dailyRecord(counties, [100, 100, 33, 100, 10].map(score => ({ score, elapsed: 900, status: 'valid', tap: { hit: score === 100, distanceM: score === 100 ? 0 : 16700.4 } })), { score: 68.6, time: 4.5 }, null);
+  const tapped = dailyRecord(counties, [100, 100, 0, 100, 0].map(score => ({ score, elapsed: 900, status: 'valid', tap: { hit: score === 100, distanceM: score === 100 ? 0 : 16700.4 } })), { score: 60, time: 4.5 }, null);
   assert.equal(tapped.play, 'tap'); assert.equal(dailyKind(tapped), 'tap'); assert.deepEqual(tapped.results[2].tap, { hit: false, distanceM: 16700 });
   assert.equal(saveDaily(tapped, storage), 'saved');
   assert.deepEqual(dailyDays(storage), {}, 'the circle game of that day is still open');
-  assert.equal(dailyDays(storage, 'tap')['2026-12-14'].score, 68.6);
+  assert.equal(dailyDays(storage, 'tap')['2026-12-14'].score, 60);
   saveDaily(dailyRecord(dailyPlan(data, '2026-12-15'), [], { score: 40, time: 9 }, null), storage);
   assert.equal(dailyStreak(storage, '2026-12-15').streak, 2, 'a tapped day and a circled day follow each other');
   assert.equal(dailyStreak(storage, '2026-12-16').streak, 2);
-  assert.match(dailyShareText(tapped, 2, ''), /^圈出台灣｜今日五題 No\.\d+（點一下） · 縣市 · 2026\.12\.14\n🟩🟩🟥🟩⬜\n平均得分 68\.6 分 · 答對 3 \/ 5 題 · 連續 2 天$/);
+  assert.match(dailyShareText(tapped, 2, ''), /^圈出台灣｜今日五題 No\.\d+（點一下） · 縣市 · 2026\.12\.14\n🟩🟩⬜🟩⬜\n平均得分 60 分 · 答對 3 \/ 5 題 · 連續 2 天$/);
   const near = dailyRecord(spots, [{ score: 58.2, elapsed: 1000, status: 'valid', tap: { hit: false, distanceM: 24000 } }, { score: 90, elapsed: 1000, status: 'valid', tap: { hit: true, distanceM: 4000 } }, { score: 0, status: 'skipped' }], { score: 49.4, time: 2 }, null);
   assert.equal(dailyKind(near), 'pin'); assert.match(dailyShareText(near, 0, ''), /熱門景點[\s\S]*平均得分 49\.4 分 · 平均差 14\.0 km$/);
   assert.equal(dailyKind({ challenge: 'landmark' }), 'landmark', 'runs kept before tapping had a daily five still read as circles');

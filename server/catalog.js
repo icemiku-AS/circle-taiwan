@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { questionPool, extentForSettings, RULES_VERSION, TIMES, COUNTS, MAX_POINTS, LANDMARK_PACKS } from '../shared/rules.js';
 import clipping from 'polygon-clipping';
-import { area } from '../shared/scoring.js';
+import { area, locatePointInGeometry } from '../shared/scoring.js';
 
 export function loadCatalog() {
   const bytes = readFileSync(new URL('../data/taiwan.json', import.meta.url));
@@ -36,12 +36,14 @@ export function createCatalog(data, landmarks = null) {
       region.neutralNames = [...enclosed.values()].map(r => r.name);
     }
   }
-  // POIs join metadata only after all administrative geometry processing is complete.
+  // POIs join metadata only after all administrative geometry processing is complete. The town each lies in is for the reveal.
+  const towns = data.regions.filter(r => r.level === 'town'), inside = ([x, y], b) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
   for (const item of landmarks?.landmarks || []) {
     if (byId.has(item.id) || item.point.length !== 2 || !item.point.every(Number.isFinite) || byId.get(item.county)?.level !== 'county') throw new Error('景點題庫 ID、座標或縣市無效');
     if (landmarks.schemaVersion === 3 && (!Array.isArray(item.packs) || item.packs.some(p => !LANDMARK_PACKS.includes(p)) || typeof item.countyPick !== 'boolean' ||
       typeof item.officialName !== 'string' || !item.officialName.trim())) throw new Error('景點題庫精選或名稱欄位無效');
-    const meta = { id: item.id, name: item.name, label: item.name, level: 'landmark', county: item.county, anchorLabel: item.anchorLabel,
+    const town = towns.find(r => r.county === item.county && inside(item.point, r.bounds) && locatePointInGeometry(item.point, r.geometry).relation !== 'outside');
+    const meta = { id: item.id, name: item.name, label: item.name, level: 'landmark', county: item.county, ...(town ? { town: town.id } : {}), anchorLabel: item.anchorLabel,
       officialName: item.officialName || item.name, packs: item.packs ?? ['popular'], countyPick: item.countyPick ?? true };
     regions.push(meta); byId.set(item.id, { ...meta, kind: 'landmark', point: item.point, neutralNames: [] });
   }
