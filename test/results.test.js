@@ -109,6 +109,13 @@ test('景點知道自己在哪個鄉鎮，揭曉可以寫到鄉鎮', () => {
   const place = name => towns.get(spots.find(r => r.name === name).town).name; assert.equal(place('故宮北院'), '臺北市士林區'); assert.equal(place('西子灣'), '高雄市鼓山區');
 });
 
+test('多人：大廳用玩法圖卡，離開房間在開始鈕旁邊；排名每人一列，每題都看得到，加入的人也看得到這局要玩什麼', async () => {
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), part = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
+  assert.match(part('function settingsFields(', '\n}'), /step\('玩法', playCards\(s\.play\)/); assert.doesNotMatch(app, /play-switch/);
+  const lobby = part('function renderLobby()', '\nfunction renderState()'); assert.match(lobby, /class="lobby-actions"><button data-action="leave">離開房間<\/button>\$\{host \? /); assert.match(lobby, /\$\{tripTicket\(state\.settings\)\}/);
+  const standings = part('function standingsHTML(', '\n}'); assert.match(standings, /medal-\$\{p\.rank\}/); assert.match(standings, /p\.perQuestion\.map/); assert.match(standings, /playerIdentity\(p\)/, 'names are escaped there');
+});
+
 test('結算紀錄帶著不計分的鄰居，沿途卡片和成績圖寫得一樣', async () => {
   const chosen = settings({ challenge: 'county' }), newTaipei = regions.find(r => r.level === 'county' && r.name === '新北市'), engine = { prepare: async () => {}, close() {}, score: async () => ({ result: { score: 60, status: 'valid' }, target: [], neutral: [] }) };
   const game = new SoloGame(createSoloRecord(chosen, [newTaipei.id], '玩家', 1000), { data: { ...data, regions: regions.map(r => r === newTaipei ? { ...r, neutralNames: ['臺北市'] } : r) }, now: () => 3000, engine });

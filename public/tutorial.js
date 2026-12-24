@@ -79,7 +79,7 @@ export function helpNotes({ kind, tap, multi, speedBonus }) {
   const unit = tap || kind === 'landmark' ? '分' : '%';
   return [
     { tap: '點錯會寫出你點到哪裡、差幾公里', pin: '1 km 內 100 分，10 km 約 73 分，20 km 約 50 分', landmark: '圈選約 3 km² 以內 100 分，圈到至少 10 分' }[kind] || '吻合度是圈對的面積 ÷ 兩塊合起來的面積',
-    ...(multi ? [`名次最高 8 點，75${unit} 起加 1 點，90${unit} 起加 2 點`, ...(speedBonus ? ['快手加成：最早送出再加 1 點'] : []), '時間到沒送出，這題 0 分', '房主離開，房間就關閉'] : ['跳過 0 分；生存模式失誤 3 次結束', '今日五題只記每天第一次的成績'])
+    ...(multi ? [`名次最高 8 點，75${unit} 起加 1 點，90${unit} 起加 2 點`, ...(speedBonus ? [`快手加成：50${unit} 以上、最早送出的人再加 1 點`] : []), '時間到沒送出，這題 0 分', '房主離開，房間就關閉'] : ['跳過 0 分；生存模式失誤 3 次結束', '今日五題只記每天第一次的成績'])
   ];
 }
 // touch: a phone or tablet; tap: answers are one pin instead of a circle, and near says that place games go by distance.

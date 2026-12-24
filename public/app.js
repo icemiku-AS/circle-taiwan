@@ -1,5 +1,5 @@
 import { GameMap, drawPath } from './map.js';
-import { revealBounds, scoreNumber, tapFeedback, tapSummary, areaText, speedBonusRule, scoreImage, multiplayerScoreImage, challengeScope, roundScoreText, comparison, comparisonBounds, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM, headline, outcomeBeside, outcomeLine, outcomeText, recipient, roundNote, tripLines } from './share.js';
+import { revealBounds, scoreNumber, tapFeedback, tapSummary, areaText, scoreImage, multiplayerScoreImage, challengeScope, roundCell, comparison, comparisonBounds, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM, headline, outcomeBeside, outcomeLine, outcomeText, recipient, roundNote, tripLines } from './share.js';
 import { questionPool, extentForSettings, extentForQuestion, roams, CHALLENGE_SECONDS, COUNTY_TOUR, SWEEP, sweepAllowed, TAP_SECONDS, isTap, scoreKind, inPoints, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss, isTimed } from '../shared/rules.js';
 import { area, landmarkRulesForSettings, landmarkScoreForArea, regionAt, tapRulesForSettings } from '../shared/scoring.js';
 import { DraftSync } from './draft.js';
@@ -9,13 +9,13 @@ import { SoloEngine } from './solo-engine.js';
 import { SoloGame, createSoloRecord, selectQuestions } from './solo-game.js';
 import { recentQuestions, rememberQuestions } from './recent.js';
 import { stampVerdict, stampGrid, shareText, stampDate, stampTilt, islandPath } from './passport.js';
-import { playCards, playTitle } from './play-cards.js';
+import { playArt, playCards, playTitle } from './play-cards.js';
 import { clockText, compareOutcomes, keepBest, outcome } from './outcome.js';
 import { NAME_LIMIT, challengeHash, challengeable, cleanName, parseChallenge, readChallenge } from './challenge.js';
 import { qrMatrix, qrPath } from './qr.js';
 import { INK, applyInk, tone, THEME_KEY, THEME_BAR, releaseNightTile } from './theme.js';
 import { Atlas } from './atlas.js';
-import { matchControl, playerLabel, removePrompt } from './controls.js';
+import { matchControl, playerLabel, leavePrompt, removePrompt } from './controls.js';
 import { StrokeAreas, shownArea } from './estimate.js';
 import { HAPTIC_MS, externalUrl, initialTouchInput, isLineApp } from './touch.js';
 import { Sound, stampSound } from './sound.js';
@@ -55,8 +55,6 @@ const seconds = ms => `${(Math.round(ms / 100) / 10).toFixed(1)} 秒`;
 const defaultSettings = { play: 'circle', challenge: 'county', scope: 'mainland', county: '', town: '', pool: 'popular', count: 5, seconds: null, capacity: 5, difficulty: 'easy', speedBonus: false };
 const countLabel = n => n === SURVIVAL ? '生存' : `${n} 題`;
 // Clues are on by default; the hard setting is an opt-in "expert mode" that strips the map down.
-const difficultyName = s => isTap(s) && s.challenge !== 'landmark' ? '高手模式・不畫界線' : s.challenge === 'landmark' ? '高手模式・只留邊界' : '高手模式・只留海岸';
-const expertNote = s => s.difficulty === 'hard' ? ` · ${difficultyName(s)}` : '';
 // The name a room starts from until the player writes one.
 const NO_NAME = '玩家';
 let data, map, socket, state, session, mode = 'single', settings = { ...defaultSettings }, nickname = NO_NAME, lobbyRender = {};
@@ -172,6 +170,7 @@ function show(id) {
     requestAnimationFrame(() => { if (document.body.dataset.screen === id) focusHeading(`#${id} h1`); });
   }
   if (id !== 'play') map?.suspend();
+  if (id !== 'lobby') $('#rename-dialog').close();
   if (id === 'home' || id === 'results') {
     vectorController?.abort(); vectorRequest++; vectorView = vectorViewport = null; clearTimeout(vectorTimer);
     localAssets?.clearTiles();
@@ -237,32 +236,28 @@ function settingsFields(s, whichMode, disabled = false) {
   const towns = data.regions.filter(r => r.level === 'town' && r.county === s.county && data.regions.some(v => v.level === 'village' && v.town === r.id));
   const field = (name, label, html) => `<label>${label}<select name="${name}" data-setting ${disabled ? 'disabled' : ''}>${html}</select></label>`;
   const chips = (key, label, values) => `<input type="hidden" name="${key}" data-setting value="${s[key]}"><div class="chips cols-${Math.min(values.length, 4)}" role="group" aria-label="${label}">${values.map(([value, title]) => `<button type="button" class="chip" data-action="choose-setting" data-setting-key="${key}" data-value="${value}" aria-pressed="${String(s[key]) === String(value)}" ${disabled ? 'disabled' : ''}>${title}</button>`).join('')}</div>`;
-  const step = (title, body, help = '') => `<div class="step"><p class="step-title">${title}</p>${body}${help ? `<p class="step-help">${help}</p>` : ''}</div>`;
+  // On a wide screen the room's steps stand two to a row, apart from the wide ones.
+  const step = (title, body, help = '', look = '') => `<div class="step${look}"><p class="step-title">${title}</p>${body}${help ? `<p class="step-help">${help}</p>` : ''}</div>`;
   const pool = available(s).length;
   const countyField = label => field('county', '縣市', options(counties.map(r => r.id), s.county, id => counties.find(r => r.id === id)[label]));
   const scope = s.challenge === 'county' ? '' : s.challenge === 'village'
-    ? step('範圍', `<div class="fields">${countyField('label')}${field('town', '鄉鎮市區', options(towns.map(r => r.id), s.town, id => towns.find(r => r.id === id).label))}</div>`)
-    : step('範圍', chips('scope', '出題範圍', [['mainland', '全島'], ['county', '指定縣市']]) + (s.scope === 'county' ? `<div class="fields single">${countyField(s.challenge === 'landmark' ? 'name' : 'label')}</div>` : ''));
+    ? step('範圍', `<div class="fields">${countyField('label')}${field('town', '鄉鎮市區', options(towns.map(r => r.id), s.town, id => towns.find(r => r.id === id).label))}</div>`, '', ' is-wide')
+    : step('範圍', chips('scope', '出題範圍', [['mainland', '全島'], ['county', '指定縣市']]) + (s.scope === 'county' ? `<div class="fields single">${countyField(s.challenge === 'landmark' ? 'name' : 'label')}</div>` : ''), '', ' is-wide');
   // Packs and themes cover the whole island; a single county offers its top 20 or everything.
   const pools = s.challenge !== 'landmark' ? '' : step('題庫', s.scope === 'county'
     ? chips('pool', '題庫', [['popular', '縣市精選 20'], ['all', `全部 ${questionPool({ ...s, pool: 'all' }, data.regions).length} 題`]])
-    : chips('pool', '題庫', ['popular', 'trip', 'night', 'oldstreet', 'rail', 'spring', 'all'].map(value => [value, POOL_NAMES[value]])), `共 ${pool} 個景點`);
+    : chips('pool', '題庫', ['popular', 'trip', 'night', 'oldstreet', 'rail', 'spring', 'all'].map(value => [value, POOL_NAMES[value]])), `共 ${pool} 個景點`, ' is-wide');
   const counts = [...data.counts[whichMode], ...(whichMode === 'single' && s.challenge === 'county' ? [COUNTY_TOUR] : []), ...(whichMode === 'single' && sweepAllowed(s) ? [SWEEP] : []), ...(whichMode === 'single' ? [SURVIVAL] : [])];
   const countTitle = n => n === SWEEP ? `全部 ${pool} 題` : n === SURVIVAL ? `生存<span class="hearts" aria-hidden="true">${'♥'.repeat(SURVIVAL_LIVES)}</span>` : s.challenge === 'county' && n === COUNTY_TOUR ? `環島 ${n}` : countLabel(n);
   const tap = isTap(s);
-  return (state ? step('玩法', playChips(s, disabled), playHelp(s)) : '')
-    + step(tap ? '點什麼' : '圈什麼', chips('challenge', '挑戰類型', [['county', '縣市'], ['town', '鄉鎮市區'], ['village', '家鄉村里'], ['landmark', '知名景點']]), challengeHelp(s))
+  return (state ? step('玩法', playCards(s.play), '', ' is-wide') : '')
+    + step(tap ? '點什麼' : '圈什麼', chips('challenge', '挑戰類型', [['county', '縣市'], ['town', '鄉鎮市區'], ['village', '家鄉村里'], ['landmark', '知名景點']]), challengeHelp(s), ' is-wide')
     + scope + pools
-    + (whichMode === 'multi' ? step('房間', `<div class="fields">${field('seconds', '每題時間', options(data.times, s.seconds, n => `${n} 秒`))}${field('capacity', '人數上限', options([2, 3, 4, 5, 6, 7, 8], s.capacity, n => `${n} 人`))}</div>`, tap ? '同分時，先送出的人贏' : '')
-      + (tap ? '' : step('快手加成', chips('speedBonus', '快手加成', [['false', '關閉'], ['true', '開啟']]), speedBonusRule(s.challenge))) : '')
+    + (whichMode === 'multi' ? step('房間', `<div class="fields">${field('seconds', '每題時間', options(data.times, s.seconds, n => `${n} 秒`))}${field('capacity', '人數上限', options([2, 3, 4, 5, 6, 7, 8], s.capacity, n => `${n} 人`))}</div>`, tap ? '同分時，先送出的人贏' : '', tap ? ' is-tall' : '')
+      + (tap ? '' : step('快手加成', chips('speedBonus', '快手加成', [['false', '關閉'], ['true', '開啟']]), '最快答好的人多 1 點')) : '')
     + step('題數', chips('count', '題數', counts.map(n => [n, countTitle(n)])), countHelp(s, pool))
     + `<div class="expert"><input type="hidden" name="difficulty" data-setting value="${s.difficulty}"><button type="button" class="expert-switch" data-action="choose-setting" data-setting-key="difficulty" data-value="${s.difficulty === 'hard' ? 'easy' : 'hard'}" aria-pressed="${s.difficulty === 'hard'}" ${disabled ? 'disabled' : ''}><span class="expert-track" aria-hidden="true"></span><span class="expert-copy"><strong>高手模式</strong><small>${expertHelp(s)}</small></span></button></div>`;
 }
-// Circle or tap: two games on one map. At home it is a pair of picture cards (play-cards.js); in a room, the first step.
-function playChips(s, disabled = false) {
-  return `<input type="hidden" name="play" data-setting value="${s.play}"><div class="segmented play-switch" role="group" aria-label="玩法">${[['circle', '圈出來'], ['tap', '點一下']].map(([value, title]) => `<button type="button" data-action="choose-setting" data-setting-key="play" data-value="${value}" aria-pressed="${s.play === value}" ${disabled ? 'disabled' : ''}>${title}</button>`).join('')}</div>`;
-}
-const playHelp = s => isTap(s) ? '看到名字就點，比誰準又快' : '看到名字，憑印象圈出來';
 function formSettings(form, base) {
   const result = { ...base };
   for (const el of form.querySelectorAll('[data-setting]')) result[el.name] = ['count', 'seconds', 'capacity'].includes(el.name) ? Number(el.value) : el.name === 'speedBonus' ? el.value === 'true' : el.value;
@@ -511,8 +506,10 @@ function playerIdentity(player) {
   const duplicate = state.players.some(p => p.id !== player.id && !p.left && p.name === player.name);
   return `${esc(player.name)}${player.id === state.you ? '（你）' : ''}${duplicate ? ` <small>${esc(player.id.slice(0, 4))}</small>` : ''}`;
 }
-function settingsSummary(s, count = questionCount(s)) {
-  return `${challengeScope(data, s)}${expertNote(s)} · ${s.count === SURVIVAL ? `生存模式・作答 ${count} 題` : `${count} 題`}${s.seconds == null ? '' : ` · 每題 ${s.seconds} 秒`}${s.speedBonus ? ' · 快手加成' : ''}`;
+// What the room is about to play, for everyone in it.
+function tripTicket(s) {
+  const trip = tripLines(data, s, questionCount(s));
+  return `<div class="trip-ticket">${playArt(s.play)}<p><strong>${esc(trip.title)}</strong><span>${esc(trip.sub)}</span></p></div>`;
 }
 function waitingStatus() {
   const q = state.question, me = state.players.find(p => p.id === state.you);
@@ -616,15 +613,15 @@ function renderLobby() {
   const othersReady = participants.every(p => p.online && p.loaded && (p.ready || (host && p.id === state.you && loaded)));
   const canStart = loaded && participants.length >= (state.mode === 'single' ? 1 : 2) && (ready === participants.length || (host && !me.spectator && othersReady));
   const pending = participants.filter(p => p.id !== state.hostId && (!p.online || !p.loaded || !p.ready)).length;
-  const status = roomLoadError || (!loaded ? '載入地圖中…' : host ? participants.length < 2 ? '至少需要 2 人' : !canStart ? `還差 ${pending} 人準備` : '' : me.ready ? '已準備，等待房主開始' : '');
-  const lobbyMarkup = state.mode === 'single' ? `<div class="card"><h1>準備單人挑戰</h1><p role="status">${roomLoadError ? esc(roomLoadError) : loaded ? '地圖已就緒，即將開始' : '載入地圖中…'}</p>${roomLoadError ? `<button data-action="retry-load">重試載入</button><form id="room-settings"><div class="settings-fields">${settingsFields(state.settings, 'single')}</div></form>` : ''}<button data-action="leave">返回設定</button></div>` : `<div class="row lobby-head"><h1>多人房間</h1><div class="spacer"></div><button data-action="leave">離開房間</button></div><div class="lobby-grid"><div class="card lobby-room"><div class="row invite-row"><div><p>房號 <code class="room-code">${esc(state.code)}</code></p><button data-action="copy-invite">複製邀請連結</button></div>${inviteQr(state.code)}</div><span id="invite-status" class="sr-only" role="status"></span><p id="manual-invite" hidden><label>邀請連結（請選取複製）<input id="invite-url" type="url" readonly></label></p>
-    <p class="room-summary">參賽 ${participants.length}／${state.settings.capacity} 人</p>
+  const status = roomLoadError || (!loaded ? '載入地圖中…' : host ? participants.length < 2 ? '至少需要 2 人' : !canStart ? `還差 ${pending} 人準備` : '都準備好了' : me.ready ? '已準備，等待房主開始' : '');
+  const lobbyMarkup = state.mode === 'single' ? `<div class="card"><h1>準備單人挑戰</h1><p role="status">${roomLoadError ? esc(roomLoadError) : loaded ? '地圖已就緒，即將開始' : '載入地圖中…'}</p>${roomLoadError ? `<button data-action="retry-load">重試載入</button><form id="room-settings"><div class="settings-fields">${settingsFields(state.settings, 'single')}</div></form>` : ''}<button data-action="leave">返回設定</button></div>` : `<div class="lobby-grid${host ? '' : ' is-guest'}"><div class="card lobby-room"><div class="invite-row"><div><h1>多人房間・房號</h1><code class="room-code">${esc(state.code)}</code><button data-action="copy-invite">複製邀請連結</button></div>${inviteQr(state.code)}</div><span id="invite-status" class="sr-only" role="status"></span><p id="manual-invite" hidden><label>邀請連結（請選取複製）<input id="invite-url" type="url" readonly></label></p>
+    <div class="seats-head"><h2>旅伴 <small>${participants.length}／${state.settings.capacity} 人</small></h2><p class="load-status" role="status">${esc(status)}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}</div>
     <ul class="seats">${state.players.filter(p => !p.left).map(p => {
       const isHost = p.id === state.hostId, loading = !p.loaded || (p.id === state.you && !loaded), [tone, label] = !p.online ? ['off', '離線'] : loading ? ['wait', '載入中'] : p.spectator ? ['off', '觀戰'] : isHost ? ['host', '房主'] : p.ready ? ['ready', '已準備'] : ['wait', '未準備'];
-      return `<li class="seat is-${tone}"><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}</span><span class="seat-state">${label}</span>${host && p.id !== state.you ? `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(playerLabel(p, state.players))}" title="移除">✕</button>` : ''}</li>`;
+      return `<li class="seat is-${tone}"><span class="seat-face" data-color="${p.color}" aria-hidden="true">${esc([...p.name][0] || '')}</span><span class="seat-who"><strong class="player-name">${playerIdentity(p)}</strong><small class="seat-state">${label}</small></span>${host && p.id !== state.you ? `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(playerLabel(p, state.players))}" title="移除">✕</button>` : p.id === state.you ? `<button data-action="rename" aria-label="改名字" title="改名字">${PEN}</button>` : ''}</li>`;
     }).join('')}${Array.from({ length: Math.max(0, state.settings.capacity - participants.length) }, () => '<li class="seat is-empty">等待加入</li>').join('')}</ul>
-    <p class="load-status" role="status">${esc(status)}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}
-    <div class="row lobby-actions">${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>` : `<button class="primary" data-action="ready" ${me.spectator || !loaded ? 'disabled' : ''}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div>${notices()}</div>${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(state.settings, state.mode)}</div></form>` : `<section class="room-settings-summary" aria-label="本局設定"><h2>本局設定</h2><p>${esc(settingsSummary(state.settings))}</p></section>`}</div>`;
+    ${tripTicket(state.settings)}
+    <div class="lobby-actions"><button data-action="leave">離開房間</button>${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>` : `<button class="primary" data-action="ready" ${me.spectator || !loaded ? 'disabled' : ''}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div>${notices()}</div>${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(state.settings, state.mode)}</div></form>` : ''}</div>`;
   // Polling re-renders the lobby every few seconds; rebuilding unchanged markup would steal focus from the settings form.
   const lobby = $('#lobby');
   if (lobbyMarkup !== lobbyRender.markup || lobby.firstElementChild !== lobbyRender.node) {
@@ -1063,11 +1060,9 @@ function renderResults() {
     results: mine?.perQuestion, kind,
     card: `<p class="score-card-label">${mine?.rank == null ? '本局無有效成績' : `第 ${mine.rank} 名／${state.standings.length} 人`}</p><p class="score-card-value">${mine?.rank == null ? '—' : `${mine.points}<small>點</small>`}</p><p>${mine ? `平均${points ? '得分' : '吻合度'} ${score(mine.score)}</p><p>作答 ${totalTime(mine.time)}` : `共 ${state.standings.length} 位參賽者完成本局`}</p>`
   })}${actionsHTML('<button type="button" class="primary" data-action="replay">返回大廳</button><button type="button" data-action="share">下載成績</button><button type="button" data-action="copy-result">複製成績</button><button type="button" data-action="leave">離開房間</button>')}
-    <div class="summary-content"><div class="section-heading"><h2>整局排名</h2></div><div class="table-wrap results-ranking"><table><thead><tr><th>名次／玩家</th><th>積分</th><th>平均</th><th>總時間</th>${state.history.map((q, i) => `<th class="desktop-rounds">${i + 1}. ${esc(questionName(q))}</th>`).join('')}</tr></thead><tbody>${state.standings.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}"><td><strong class="rank-num">${p.rank == null ? '—' : '#' + p.rank}</strong><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}</span>${p.left ? '（已離開）' : ''}</td><td><strong>${p.points} 點</strong></td><td>${score(p.score)}</td><td>${totalTime(p.time)}</td>${p.perQuestion.map(q => `<td class="desktop-rounds">${esc(roundScoreText(q, kind))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <details class="mobile-rounds"><summary>逐題成績（${state.history.length} 題）</summary>${state.history.map((q, i) => `<section><h3>${i + 1}. ${esc(questionName(q))}</h3><table aria-label="${esc(questionName(q))}逐題成績"><thead><tr><th>玩家</th><th>成績</th></tr></thead><tbody>${state.standings.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}"><td>${playerIdentity(p)}</td><td>${esc(roundScoreText(p.perQuestion[i], kind))}</td></tr>`).join('')}</tbody></table></section>`).join('')}</details></div>`;
+${standingsHTML(kind)}`;
+  for (const row of $('#results').querySelectorAll('[data-share]')) { row.style.setProperty('--player', tone(row.dataset.player)); row.style.setProperty('--share', row.dataset.share); }
   tiltStamps();
-  for (const el of $('#results').querySelectorAll('[data-color]')) el.style.backgroundColor = tone(el.dataset.color);
-  for (const el of $('#results').querySelectorAll('[data-text-color]')) el.style.color = tone(el.dataset.textColor);
 }
 let thumbRun = 0;
 function drawResultThumbs() {
@@ -1101,6 +1096,12 @@ const stampDots = (tiers, look = '') => `<span class="stamp-dots${look}" aria-hi
 function stampRow(results, kind) {
   if (results.length > 10) return stampDots(tiersOf(results, kind));
   return `<ol class="stamp-row" aria-hidden="true">${results.map((r, i) => `<li>${miniStamp(r, state.history[i].id, kind)}${state.daily ? '' : `<span class="stamp-place">${placeHTML(state.history[i])}</span>`}</li>`).join('')}</ol>`;
+}
+// The final standings of a room: who won and by how much (the bar), and where the points came from. Every question is a stamp
+// with its points, coloured like all stamps; the best answers to a question stand on gold.
+function standingsHTML(kind) {
+  const rows = state.standings, most = Math.max(1, ...rows.map(p => p.points)), best = state.history.map((q, i) => Math.max(1, ...rows.map(p => p.perQuestion[i].points)));
+  return `<div class="summary-content"><div class="section-heading"><h2>整局排名</h2><p>circle.hiyaowl.com</p></div><table class="standings${state.history.length > 5 ? '' : ' is-short'}"><thead><tr><th scope="col">名次</th><th scope="col">玩家</th><th scope="col">積分</th>${state.history.map((q, i) => `<th scope="col" class="of-question"><small>${i + 1}</small><span>${placeHTML(q)}</span></th>`).join('')}</tr></thead><tbody>${rows.map(p => `<tr class="${p.id === state.you ? 'is-you' : ''}${p.rank === 1 ? ' is-first' : ''}" data-player="${p.color}" data-share="${p.points / most}"><td class="place"><span class="medal medal-${p.rank}">${p.rank ?? '—'}</span></td><td class="who"><strong class="player-name">${playerIdentity(p)}${p.left ? '（已離開）' : ''}</strong><span class="bar" aria-hidden="true"><i></i></span><small><span class="whole">平均 ${score(p.score)}</span> · <span class="whole">${totalTime(p.time)}</span></small></td><td class="sum"><strong>${p.points}<small>點</small></strong></td>${p.perQuestion.map((r, i) => { const cell = roundCell(r, kind); return `<td class="of-question${r.points === best[i] ? ' is-best' : ''}"><div><span class="stamp-dots"><i class="tier-${stampVerdict(r, kind).tier}">${cell.points}</i></span><small>${esc(cell.note)}</small></div></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const actionsHTML = buttons => `<div class="summary-actions">${buttons}</div><div id="share-fallback"></div>`;
 const LENS = '<svg class="lens" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg>';
@@ -1212,7 +1213,7 @@ async function downloadScore() {
   try {
     const single = state.mode === 'single';
     if (single && !state.history.every(q => reviews.has(q.id))) { message('圖片載入中，請稍後下載'); return; }
-    canvas = single ? scoreImage(data, { ...state, sender: senderName(), record: gameRecord, history: state.history.map(q => reviews.get(q.id)) }, comparisonScope()) : multiplayerScoreImage(data, state);
+    canvas = single ? scoreImage(data, { ...state, sender: senderName(), record: gameRecord, history: state.history.map(q => reviews.get(q.id)) }, comparisonScope()) : multiplayerScoreImage(data, { ...state, sender: state.players.find(p => p.id === state.you)?.name });
     const blob = await new Promise(done => canvas.toBlob(done, 'image/png')); if (!blob) throw new Error('No picture');
     if (picture) URL.revokeObjectURL(picture.url);
     picture = { url: URL.createObjectURL(blob), file: new File([blob], `圈出台灣-${stampDate().replaceAll('.', '')}.png`, { type: 'image/png' }) };
@@ -1225,6 +1226,20 @@ async function downloadScore() {
   finally { if (canvas) canvas.width = canvas.height = 0; }
 }
 
+// A new name in the room: sent once, and only while everyone waits (free-rooms.js). The dialog stands outside the lobby, which
+// is rebuilt whenever someone comes or gets ready.
+function openRename() {
+  const field = $('#rename-form input'); field.value = state.players.find(p => p.id === state.you)?.name || '';
+  $('#rename-dialog').showModal(); field.focus(); field.select();
+}
+$('#rename-form').addEventListener('submit', e => {
+  e.preventDefault(); const field = e.target.elements.nickname, name = cleanName(field.value);
+  if (!name) { field.value = ''; field.reportValidity(); return; }
+  $('#rename-dialog').close();
+  if (state?.mode !== 'multi' || state.phase !== 'lobby' || name === state.players.find(p => p.id === state.you)?.name) return;
+  nickname = name; try { localStorage.setItem('circle-nickname', nickname); } catch {}
+  send({ type: 'rename', nickname });
+});
 document.addEventListener('submit', async e => {
   if (e.target.closest('dialog')) return;
   e.preventDefault(); clearMessage();
@@ -1382,7 +1397,7 @@ document.addEventListener('click', async e => {
       const target = state.players.find(p => p.id === button.dataset.player);
       if (target && confirm(removePrompt(target, state.players))) send({ type: 'kick', playerId: target.id });
     }
-    else if (action === 'leave' || action === 'home') { if (state?.free) { socket.removePending(); socket.command({ type: 'leave' }).catch(() => {}); } else if (state) await send({ type: 'leave' }); leaveHome(); }
+    else if (action === 'leave' || action === 'home') { const ask = leavePrompt(state); if (ask && !confirm(ask)) return; if (state?.free) { socket.removePending(); socket.command({ type: 'leave' }).catch(() => {}); } else if (state) await send({ type: 'leave' }); leaveHome(); }
     else if (action === 'copy-invite') {
       const url = new URL(inviteUrl(state.code));
       try {
@@ -1396,6 +1411,8 @@ document.addEventListener('click', async e => {
     else if (action === 'share') await downloadScore();
     else if (action === 'picture-share') await navigator.share({ files: [picture.file] }).catch(error => { if (error.name !== 'AbortError') offerSharing(false); });
     else if (action === 'picture-close') $('#picture-dialog').close();
+    else if (action === 'rename') openRename();
+    else if (action === 'rename-close') $('#rename-dialog').close();
   } catch (error) { message(error.message); }
 });
 

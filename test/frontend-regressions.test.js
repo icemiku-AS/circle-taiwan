@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import clipping from 'polygon-clipping';
 import { area, createScoring } from '../shared/scoring.js';
-import { matchControl, playerLabel, removePrompt } from '../public/controls.js';
+import { leavePrompt, matchControl, playerLabel, removePrompt } from '../public/controls.js';
 import { StrokeAreas, shownArea } from '../public/estimate.js';
 import { GameMap } from '../public/map.js';
-import { areaText, landmarkDetails, landmarkFeedback, speedBonusRule } from '../public/share.js';
+import { helpNotes } from '../public/tutorial.js';
+import { areaText, landmarkDetails, landmarkFeedback } from '../public/share.js';
 import { tilePlan, TILE_CACHE_BYTES } from '../public/clue-tiles.js';
 import { SoloAssets } from '../public/solo-assets.js';
 
@@ -25,6 +26,13 @@ test('多人大廳：重畫後焦點留在同一位玩家的移除鈕，玩家�
   assert.equal(removePrompt(players[1], players), '確定要移除「小明 bbbb」嗎？', 'same nicknames carry the short id');
   assert.equal(playerLabel(players[2], players), '阿華');
   assert.equal(playerLabel(players[0], [players[0], { ...players[1], left: true }]), '小明', 'players who left do not count');
+});
+
+test('房主離開會關閉整個房間，所以先問一聲；其他人、只剩自己與單人都不問', () => {
+  const players = [{ id: 'a' }, { id: 'b' }, { id: 'c', left: true }], room = { mode: 'multi', hostId: 'a', you: 'a', players };
+  assert.equal(leavePrompt(room), '你是房主，離開後房間會關閉，另外 1 人也會退出。確定要離開嗎？');
+  assert.equal(leavePrompt({ ...room, you: 'b' }), ''); assert.equal(leavePrompt({ ...room, players: [players[0], players[2]] }), ''); assert.equal(leavePrompt({ ...room, mode: 'single' }), ''); assert.equal(leavePrompt(null), '');
+  assert.match(read('public/app.js'), /const ask = leavePrompt\(state\); if \(ask && !confirm\(ask\)\) return;/);
 });
 
 function drawingMap() {
@@ -105,7 +113,7 @@ test('面積單位：小於 10,000 m² 用 m²，其餘 km²；估分、揭曉�
 });
 
 test('快手加成說明：一句話講完門檻與加點', () => {
-  assert.equal(speedBonusRule('county'), '吻合度 50%以上、最早送出的人多 1 點'); assert.equal(speedBonusRule('landmark'), '50 分以上、最早送出的人多 1 點');
+  assert.ok(['county', 'landmark'].every((kind, i) => helpNotes({ kind, multi: true, speedBonus: true }).includes(['快手加成：50% 以上、最早送出的人再加 1 點', '快手加成：50分 以上、最早送出的人再加 1 點'][i])), 'the exact rule is in the help');
 });
 
 test('夜間快取：轉色副本算進 96 MiB 預算，換夜間時淘汰視野外的舊圖塊，視野內的不動', () => {

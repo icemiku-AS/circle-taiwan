@@ -81,6 +81,7 @@
   </form></dialog>
   <dialog id="coach-dialog" class="coach-dialog" aria-labelledby="coach-title"></dialog>
   <dialog id="review-dialog" class="review-dialog" aria-labelledby="review-dialog-title"><form method="dialog"><div class="row"><h2 id="review-dialog-title">逐題對照</h2><button aria-label="關閉對照圖">關閉</button></div><p id="review-dialog-meta" class="muted"></p><div class="review-dialog-frame"><canvas id="review-dialog-canvas" width="880" height="640" aria-label="放大檢視圈選與正確答案對照"></canvas></div><p class="pool-note" hidden></p></form></dialog>
+  <dialog id="rename-dialog" class="rename-dialog" aria-labelledby="rename-title"><form id="rename-form"><h2 id="rename-title">改名字</h2><input name="nickname" maxlength="16" required autocomplete="nickname" enterkeyhint="done" aria-labelledby="rename-title"><div class="dialog-actions"><button type="button" class="quiet" data-action="rename-close">取消</button><button type="submit" class="primary">確定</button></div></form></dialog>
   <dialog id="picture-dialog" class="picture-dialog" aria-label="成績圖"><img id="picture" alt="成績圖，長按可以儲存"><p id="picture-note" role="status" hidden>長按圖片也能儲存</p><div class="picture-actions"><button type="button" class="primary" id="picture-share" data-action="picture-share">分享</button><a id="picture-save" class="button">儲存圖片</a><button type="button" class="quiet" data-action="picture-close">關閉</button></div></dialog>
   <script type="module" src="/app.js"></script>
 </body>

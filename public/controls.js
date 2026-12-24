@@ -16,4 +16,9 @@ export function playerLabel(player, players) {
   const duplicate = players.some(p => p.id !== player.id && !p.left && p.name === player.name);
   return duplicate ? `${player.name} ${player.id.slice(0, 4)}` : player.name;
 }
+// The room belongs to its host: when they go, it closes for everyone. Nobody else is asked.
+export function leavePrompt(state) {
+  const others = state?.mode === 'multi' && state.hostId === state.you ? state.players.filter(p => p.id !== state.you && !p.left).length : 0;
+  return others ? `你是房主，離開後房間會關閉，另外 ${others} 人也會退出。確定要離開嗎？` : '';
+}
 export const removePrompt = (player, players) => `確定要移除「${playerLabel(player, players)}」嗎？`;

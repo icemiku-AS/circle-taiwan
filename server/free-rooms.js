@@ -143,6 +143,15 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
         stmt(env,'UPDATE rooms SET metadata_version=metadata_version+1,version=version+1 WHERE id=?',r.id)
       ]);
       if(type==='leave')return{closed:true};
+    } else if(type==='rename') {
+      // Only while waiting: during a game the names are how players tell each other apart. The others get the new list with
+      // their next poll, since it follows metadata_version.
+      if(r.phase!=='lobby')throw fail('本局已開始，回到房間才能改名字',409,'game_started');
+      const name=nickname(input.nickname);
+      await env.DB.batch([
+        stmt(env,"UPDATE room_players SET name=? WHERE room_id=? AND id=? AND name<>? AND EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby')",name,r.id,p.id,name,r.id),
+        stmt(env,'UPDATE rooms SET metadata_version=metadata_version+1,version=version+1 WHERE id=? AND changes()=1',r.id)
+      ]);
     } else if(type==='settings' || type==='replay') {
       host();checkVersions(input);const [settings,questions]=plan(input);
       if(JSON.parse(settings).capacity<initial.players.filter(player=>!player.left).length)throw fail('人數上限不能少於目前玩家人數');

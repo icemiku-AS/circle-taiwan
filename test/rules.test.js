@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CHALLENGE_SECONDS, COUNTS, RULES_VERSION, TIMES, SURVIVAL, countAllowed, displayName, extentForSettings, isMiss, questionPool, standings, validateSettings } from '../shared/rules.js';
-import { roundScoreText } from '../public/share.js';
+import { roundCell } from '../public/share.js';
 
 const roster = count => Array.from({ length: count }, (_, i) => ({ id: String(i) }));
 const round = scores => ({ results: Object.fromEntries(scores.map((score, i) => [String(i), { score, elapsed: (i + 1) * 1000, status: 'ok' }])) });
@@ -144,10 +144,10 @@ test('景點 scope／pool／difficulty 獨立；題包、縣市精選與舊版 c
 });
 
 test('逐題文字支援動態點數，保留缺件與作廢回饋', () => {
-  for (const points of [1, 3, 9, 10]) assert.equal(roundScoreText({ points, score: 92, status: 'ok' }), `+${points} 點 · 92.00%`);
-  assert.equal(roundScoreText({ points: 0, score: 0, status: 'forced_missing' }), '0 點 · 0.00%（未交卷）');
-  assert.equal(roundScoreText({ voided: true, score: null, status: 'calculation_failed' }), '本題作廢（計分失敗）');
-  assert.equal(roundScoreText(null), '—');
+  for (const points of [1, 3, 9, 10]) assert.deepEqual(roundCell({ points, score: 92, status: 'ok' }), { points: `+${points}`, note: '92.00%' });
+  assert.deepEqual(roundCell({ points: 0, score: 0, status: 'forced_missing' }), { points: '0', note: '未交卷' });
+  assert.deepEqual(roundCell({ voided: true, score: null, status: 'calculation_failed' }), { points: '—', note: '作廢' });
+  assert.deepEqual(roundCell(null), { points: '—', note: '' });
 });
 
 test('單人最少 5 題；多人保留 1 與 3 題；多人各挑戰預設秒數都在可選時間內', () => {

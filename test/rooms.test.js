@@ -11,6 +11,27 @@ const config = { ...versions, releaseId: 'build-a' };
 const headers = { 'X-Circle-Release': config.releaseId };
 
 
+test('房間 API：等待時可以改名字，只改到自己、大家下次同步就看到；名字沒變不更新，開局後不能改', { timeout: 30000 }, async t => {
+  const bundle = await build({ stdin: { contents: `import { createFreeWorker } from './server/free-rooms.js'; export default createFreeWorker(${JSON.stringify(config)});`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' });
+  const mf = new Miniflare({ script: bundle.outputFiles[0].text, modules: true, compatibilityDate: '2026-05-15', cf: false, port: 0, d1Databases: { DB: 'test-rename' }, log: new Log(LogLevel.ERROR) }); t.after(() => mf.dispose());
+  const db = await mf.getD1Database('DB'), schema = await readFile(new URL('../server/free-schema.sql', import.meta.url), 'utf8'); await db.batch(schema.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
+  const command = async (input, session, expected = 200) => { const response = await mf.dispatchFetch('http://localhost/api/room', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.token}` } : {}) }, body: JSON.stringify({ requestId: crypto.randomUUID(), code: session?.code, ...input }) }), value = await response.json(); assert.equal(response.status, expected, JSON.stringify(value)); return value; };
+  const created = await command({ type: 'create', nickname: '甲', settings: { challenge: 'county', difficulty: 'easy', scope: 'mainland', count: 1, seconds: 20, capacity: 4 }, questions: ['county-a'], versions }), host = created.session;
+  const guest = (await command({ type: 'join', code: created.details.code, nickname: '乙', versions })).session, names = value => value.details.players.map(p => p.name);
+  const seen = await command({ type: 'poll' }, host); assert.deepEqual(names(seen), ['甲', '乙']);
+  // The id of somebody else is ignored: a player can only name themselves.
+  const renamed = await command({ type: 'rename', nickname: ' 小圈 ', playerId: host.id }, guest); assert.deepEqual(names(renamed), ['甲', '小圈']);
+  const next = await command({ type: 'poll', metadata: seen.summary.metadata }, host); assert.deepEqual(names(next), ['甲', '小圈'], 'the usual poll brings the new name'); assert.equal((await command({ type: 'poll', metadata: next.summary.metadata }, host)).details, undefined, 'and only once');
+  assert.deepEqual(names(await command({ type: 'rename', nickname: '房主' }, host)), ['房主', '小圈'], 'the host keeps the room');
+  const same = await command({ type: 'rename', nickname: '房主' }, host); assert.equal(same.summary.metadata, next.summary.metadata + 1, 'the same name again changes nothing');
+  for (const nickname of ['', '   ', '一二三四五六七八九十一二三四五六七', 'a\nb', 7]) await command({ type: 'rename', nickname }, guest, 400);
+  await command({ type: 'rename', nickname: '丙' }, { ...guest, token: 'x'.repeat(72) }, 403);
+  for (const session of [host, guest]) { await command({ type: 'loaded', revision: 1, versions }, session); await command({ type: 'ready', revision: 1, ready: true }, session); }
+  assert.equal((await command({ type: 'poll' }, host)).summary.players.every(([, ready, loaded]) => ready && loaded), true); await command({ type: 'rename', nickname: '阿乙' }, guest);
+  assert.equal((await command({ type: 'poll' }, host)).summary.players.every(([, ready, loaded]) => ready && loaded), true, 'a new name leaves everyone ready');
+  await command({ type: 'start', revision: 1 }, host); assert.equal((await command({ type: 'rename', nickname: '丁' }, guest, 409)).error, 'game_started'); assert.deepEqual(names(await command({ type: 'poll' }, host)), ['房主', '阿乙']);
+});
+
 test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局版本', { timeout: 30000 }, async t => {
   const bundle = await build({ stdin: { contents: `import { createFreeWorker } from './server/free-rooms.js'; export default createFreeWorker(${JSON.stringify(config)});`, resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser', target: 'es2022' });
   const mf = new Miniflare({ script: bundle.outputFiles[0].text, modules: true, compatibilityDate: '2026-05-15', cf: false, port: 0, d1Databases: { DB: 'test-rooms' }, log: new Log(LogLevel.ERROR) });

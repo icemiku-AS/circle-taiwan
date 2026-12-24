@@ -18,7 +18,7 @@ import { SoloAssets, download } from '../public/solo-assets.js';
 import { SoloEngine } from '../public/solo-engine.js';
 import { packKey, unpackGeometry } from '../public/outlines.js';
 import { dailyPlan, shiftDate } from '../public/daily.js';
-import { comparisonBounds, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, challengeScope, roundScoreText, scoreText } from '../public/share.js';
+import { comparisonBounds, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, challengeScope, roundCell, scoreText } from '../public/share.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url));
 const json = async path => JSON.parse(await read(path));
@@ -210,7 +210,7 @@ test('單人：無效筆畫可重畫，Worker 失敗不記零分且重試保留�
 test('揭曉與分享：景點顯示分數、完整面積與最近距離，行政區仍顯示百分比', () => {
   assert.equal(scoreText(75, 'landmark'), '75.0 分'); assert.equal(scoreText(75), '75.0%');
   assert.equal(scoreText(99.97), '99.9%', 'only a perfect score reads 100'); assert.equal(scoreText(100), '100.0%'); assert.equal(scoreText(88.888, 'county', true), '88.89%', 'rooms rank on two decimals and show them');
-  assert.match(roundScoreText({ points: 1, score: 10, status: 'ok' }, 'landmark'), /10.00 分/);
+  assert.deepEqual(roundCell({ points: 1, score: 10, status: 'ok' }, 'landmark'), { points: '+1', note: '10.00 分' });
   assert.equal(landmarkDetails({ hit: false, areaM2: 40000, outsideDistanceM: 900 }), '未中 · 差 0.9 km · 面積 0.04 km²');
   assert.equal(landmarkDetails({ hit: null }), '圈選無效');
   const box = comparisonBounds([], square([0, 0], 10), [1000, 2000]);

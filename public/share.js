@@ -159,16 +159,13 @@ export function challengeScope(data, settings) {
   return `${settings.challenge === 'village' ? '村里' : '鄉鎮市區'}挑戰 · ${region?.name || '全島'}`;
 }
 
-export function roundScoreText(result, challenge = 'county') {
-  if (!result) return '—';
-  if (result.voided) return `本題作廢${result.status === 'calculation_failed' ? '（計分失敗）' : ''}`;
-  const status = { forced_missing: '未交卷', unanswered: '未作答', invalid: '圈選無效', calculation_failed: '計分失敗' }[result.status];
-  return `${result.points > 0 ? `+${result.points}` : '0'} 點 · ${scoreText(result.score, challenge, true)}${status ? `（${status}）` : ''}`;
+// One player's answer to one question in a room, in two short pieces: the points, and the score they came from.
+export function roundCell(result, kind = 'county') {
+  if (!result) return { points: '—', note: '' };
+  if (result.voided) return { points: '—', note: '作廢' };
+  const status = { forced_missing: '未交卷', unanswered: '未作答', invalid: '圈選無效' }[result.status];
+  return { points: result.points > 0 ? `+${result.points}` : '0', note: status || scoreText(result.score, kind, true) };
 }
-
-// Room option, as multiplayerRoundPoints in shared/rules.js applies it: the earliest answer at or above the threshold
-// earns one point on top of the base, and exact ties for earliest all earn it.
-export const speedBonusRule = challenge => `${challenge === 'landmark' ? '50 分' : '吻合度 50%'}以上、最早送出的人多 1 點`;
 
 export function comparisonBounds(target = [], points = [], targetPoint = null) {
   const box = [Infinity, Infinity, -Infinity, -Infinity];
@@ -239,46 +236,60 @@ function line(c, text, x, y, { size, width, weight = 400, family = SANS, color =
   c.fillText(text, x, y, width);
   return c.measureText(text).width;
 }
-// The single-player result as a postcard: the trip and its score on the left, stamp, postmark and address on the right, and a
-// picture for every question under them. Five questions make a 4:5 picture, the tallest that timelines show whole.
-export function scoreImage(data, state, scope = {}, date = new Date()) {
-  const landmark = state.settings.challenge === 'landmark', tap = isTap(state.settings), kind = scoreKind(state.settings), unit = inPoints(kind) ? '分' : '%';
-  const results = state.history.map(q => q.results[state.you]), done = headline(outcome(state.settings, results)), trip = tripLines(data, state.settings, results.length);
-  const rows = cardRows(results.length), tall = rows.at(-1) === 4 ? 350 : 430, gap = 20, top = 500, left = 64, right = 1136;
-  const canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = top + rows.length * (tall + gap) + 100;
+const LEFT = 64, RIGHT = 1136, TOP = 500;
+// The upper part of every score picture: the trip and its score on the left, stamp, postmark and address on the right. below is
+// the height of what the caller draws under it, from TOP on.
+function postcard(data, state, { mark, label, record, value, unit, detail, below }, date) {
+  const trip = tripLines(data, state.settings, state.history.length), canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = TOP + below + 100;
   const c = canvas.getContext('2d'); c.fillStyle = INK.paper; c.fillRect(0, 0, canvas.width, canvas.height);
   airmailBorder(c, canvas.width, canvas.height, 18);
   c.fillStyle = INK.card; c.fillRect(28, 28, canvas.width - 56, canvas.height - 56);
-  // Left: the message.
-  const brand = line(c, '圈出台灣', left, 104, { size: 38, weight: 900, family: SERIF, color: INK.accent });
-  line(c, state.daily ? `今日五題 No.${state.daily.number}` : '旅行明信片', left + brand + 18, 102, { size: 24, weight: 700, color: INK.red });
-  line(c, trip.title.replace(' · ', '・'), left, 182, { size: 54, width: 600, weight: 900, family: SERIF, color: INK.coast });
-  line(c, trip.sub, left, 226, { size: 25, width: 600, color: INK.muted });
-  const label = line(c, done.label.replace('本局', ''), left, 292, { size: 25, weight: 700, color: INK.coast });
-  if (state.record) line(c, '新紀錄！', left + label + 16, 292, { size: 25, weight: 700, color: INK.red });
-  const number = line(c, done.value, left - 4, 412, { size: 128, width: 520, weight: 900, family: SERIF, color: INK.red });
-  if (done.unit) line(c, done.unit, left + number + 10, 408, { size: 40, weight: 700, family: SERIF, color: INK.red });
-  const summary = tap ? tapSummary(state.history, state.you, kind) : landmark ? landmarkSummary(state.history, state.you) : '';
-  line(c, [done.label === '總時間' ? '' : summary.replace(/^🎯\s*/u, ''), done.detail].filter(Boolean).join(' · '), left, 460, { size: 25, width: 600 });
-  // Right: the address side.
-  c.strokeStyle = INK.rule; c.lineWidth = 2; c.beginPath(); c.moveTo(704, 76); c.lineTo(704, top - 40); c.stroke();
+  const brand = line(c, '圈出台灣', LEFT, 104, { size: 38, weight: 900, family: SERIF, color: INK.accent });
+  line(c, mark, LEFT + brand + 18, 102, { size: 24, weight: 700, color: INK.red });
+  line(c, trip.title.replace(' · ', '・'), LEFT, 182, { size: 54, width: 600, weight: 900, family: SERIF, color: INK.coast });
+  line(c, trip.sub, LEFT, 226, { size: 25, width: 600, color: INK.muted });
+  const labelled = line(c, label, LEFT, 292, { size: 25, weight: 700, color: INK.coast });
+  if (record) line(c, '新紀錄！', LEFT + labelled + 16, 292, { size: 25, weight: 700, color: INK.red });
+  const number = line(c, value, LEFT - 4, 412, { size: 128, width: 520, weight: 900, family: SERIF, color: INK.red });
+  if (unit) line(c, unit, LEFT + number + 10, 408, { size: 40, weight: 700, family: SERIF, color: INK.red });
+  line(c, detail, LEFT, 460, { size: 25, width: 600 });
+  c.strokeStyle = INK.rule; c.lineWidth = 2; c.beginPath(); c.moveTo(704, 76); c.lineTo(704, TOP - 40); c.stroke();
   postageStamp(c, data, 986, 76, 142, 180);
   c.save(); c.strokeStyle = INK.red; c.globalAlpha = .75; c.lineWidth = 4;
   for (const y of [222, 246, 270]) { c.beginPath(); c.moveTo(738, y); for (let x = 738; x < 850; x += 28) c.quadraticCurveTo(x + 7, y - 12, x + 14, y), c.quadraticCurveTo(x + 21, y + 12, x + 28, y); c.stroke(); }
   c.restore();
   drawStamp(c, 924, 236, 78, '圈出台灣', stampDate(date), -12);
   [['寄件人', state.sender], ['收件人', recipient(state)]].filter(([, name]) => name).reverse().forEach(([who, name], i) => {
-    const y = 446 - i * 62; line(c, who, 738, y, { size: 21, color: INK.muted }); line(c, name, 822, y, { size: 32, width: right - 822, weight: 700, family: SERIF, color: INK.coast });
-    c.strokeStyle = INK.rule; c.beginPath(); c.moveTo(738, y + 16); c.lineTo(right, y + 16); c.stroke();
+    const y = 446 - i * 62; line(c, who, 738, y, { size: 21, color: INK.muted }); line(c, name, 822, y, { size: 32, width: RIGHT - 822, weight: 700, family: SERIF, color: INK.coast });
+    c.strokeStyle = INK.rule; c.beginPath(); c.moveTo(738, y + 16); c.lineTo(RIGHT, y + 16); c.stroke();
   });
+  return { canvas, c };
+}
+function postcardFoot(c, y, note, landmark) {
+  if (note) line(c, note, LEFT, y + 26, { size: 19, width: 680, color: INK.ink });
+  line(c, 'circle.hiyaowl.com', RIGHT, y + 28, { size: 28, weight: 900, family: SERIF, color: INK.accent, align: 'right' });
+  line(c, CREDIT(landmark), LEFT, y + 58, { size: 14, width: RIGHT - LEFT, color: INK.muted });
+}
+// A sheet of paper lying on the postcard.
+function sheet(c, x, y, width, height) {
+  c.save(); c.shadowColor = '#2a262026'; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fillStyle = '#fffdf7'; c.fillRect(x, y, width, height); c.restore();
+  c.strokeStyle = INK.rule; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, width - 1, height - 1);
+}
+// The single-player result: the postcard with a picture for every question under it. Five questions make a 4:5 picture, the
+// tallest that timelines show whole.
+export function scoreImage(data, state, scope = {}, date = new Date()) {
+  const landmark = state.settings.challenge === 'landmark', tap = isTap(state.settings), kind = scoreKind(state.settings), unit = inPoints(kind) ? '分' : '%';
+  const results = state.history.map(q => q.results[state.you]), done = headline(outcome(state.settings, results)), rows = cardRows(results.length), tall = rows.at(-1) === 4 ? 350 : 430, gap = 20;
+  const summary = tap ? tapSummary(state.history, state.you, kind) : landmark ? landmarkSummary(state.history, state.you) : '';
+  const { canvas, c } = postcard(data, state, { mark: state.daily ? `今日五題 No.${state.daily.number}` : '旅行明信片', label: done.label.replace('本局', ''), record: state.record, value: done.value, unit: done.unit,
+    detail: [done.label === '總時間' ? '' : summary.replace(/^🎯\s*/u, ''), done.detail].filter(Boolean).join(' · '), below: rows.length * (tall + gap) }, date);
   // A picture for every question.
-  let index = 0, y = top;
+  let index = 0, y = TOP;
   for (const inRow of rows) {
-    const wide = Math.min(530, (right - left - gap * (inRow - 1)) / inRow), start = (canvas.width - wide * inRow - gap * (inRow - 1)) / 2;
+    const wide = Math.min(530, (RIGHT - LEFT - gap * (inRow - 1)) / inRow), start = (canvas.width - wide * inRow - gap * (inRow - 1)) / 2;
     for (let i = 0; i < inRow; i++, index++) {
       const round = state.history[index], r = results[index], verdict = stampVerdict(r, kind), x = start + i * (wide + gap), pad = 12, photo = tall - 100, radius = inRow === 4 ? 40 : 52;
-      c.save(); c.shadowColor = '#2a262026'; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fillStyle = '#fffdf7'; c.fillRect(x, y, wide, tall); c.restore();
-      c.strokeStyle = INK.rule; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, wide - 1, tall - 1);
+      sheet(c, x, y, wide, tall);
       comparison(c, data, round, state.you, x + pad, y + pad, wide - pad * 2, photo, { ...scope, density: inRow === 4 ? 1.1 : 1.35 });
       drawStamp(c, x + wide - radius - 4, y + radius + 4, radius, verdict.label, '', stampTilt(round.id), STAMP_COLORS[verdict.tier]);
       const base = y + pad + photo, order = line(c, String(index + 1), x + 16, base + 34, { size: 20, weight: 700, color: INK.muted });
@@ -289,67 +300,43 @@ export function scoreImage(data, state, scope = {}, date = new Date()) {
     }
     y += tall + gap;
   }
-  line(c, tap ? '紅針：你點的位置　金色：正解' : landmark ? '實線：圈的範圍　紅針：景點　虛線：差多遠' : '實線：圈的範圍　紅色虛線：正解　金色：圈對的地方', left, y + 26, { size: 19, width: 680, color: INK.ink });
-  line(c, 'circle.hiyaowl.com', right, y + 28, { size: 28, weight: 900, family: SERIF, color: INK.accent, align: 'right' });
-  line(c, CREDIT(landmark), left, y + 58, { size: 14, width: right - left, color: INK.muted });
+  postcardFoot(c, y, tap ? '紅針：你點的位置　金色：正解' : landmark ? '實線：圈的範圍　紅針：景點　虛線：差多遠' : '實線：圈的範圍　紅色虛線：正解　金色：圈對的地方', landmark);
   return canvas;
 }
 
-export function multiplayerScoreImage(data, state) {
-  const landmark = state.settings.challenge === 'landmark', kind = scoreKind(state.settings);
-  const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
-  const players = state.standings, groups = Math.ceil(players.length / 4), cellWidth = 840 / Math.min(4, players.length), lineHeight = 26;
-  const wrap = (text, width) => {
-    const lines = [''];
-    for (const char of text) {
-      if (lines.at(-1) && c.measureText(lines.at(-1) + char).width > width) lines.push('');
-      lines[lines.length - 1] += char;
-    }
-    return lines;
-  };
-  const playerName = p => `${p.name}${p.id === state.you ? '（你）' : ''}${players.some(other => other.id !== p.id && other.name === p.name) ? ` #${p.id.slice(0, 4)}` : ''}`;
-  c.font = `20px ${SANS}`;
-  const blocks = Array.from({ length: groups }, (_, group) => {
-    const entries = players.slice(group * 4, group * 4 + 4);
-    const names = entries.map(p => wrap(playerName(p), cellWidth - 24));
-    const rows = state.history.map((q, index) => {
-      const title = wrap(`${index + 1}. ${questionName(q)}`, 245), cells = entries.map(p => wrap(roundScoreText(p.perQuestion[index], kind), cellWidth - 24));
-      return { title, cells, height: 24 + Math.max(title.length, ...cells.map(lines => lines.length)) * lineHeight };
+const MEDALS = { 1: ['#d9a83f', '#3b2c08'], 2: ['#c3c8ca', '#2f3436'], 3: ['#cc9468', '#3a2413'] };
+// The result of a room: the same postcard with the final standings under it, a strip of paper for every player.
+export function multiplayerScoreImage(data, state, date = new Date()) {
+  const landmark = state.settings.challenge === 'landmark', kind = scoreKind(state.settings), players = state.standings, count = state.history.length, mine = players.find(p => p.id === state.you), average = `平均${inPoints(kind) ? '得分' : '吻合度'}`;
+  const ranked = mine?.rank != null, long = count > 5, head = 46, tall = 96, gap = 12, legend = long ? Math.ceil(count / 5) * 32 + 14 : 0;
+  const { canvas, c } = postcard(data, state, { mark: '多人結算', label: ranked ? `第 ${mine.rank} 名／${players.length} 人` : mine ? '本局無有效成績' : `${players.length} 人完成`, value: ranked ? String(mine.points) : '—', unit: ranked ? '點' : '',
+    detail: ranked ? `${average} ${scoreText(mine.score, kind, true)} · 作答 ${durationText(mine.time)}` : '', below: head + players.length * (tall + gap) + legend }, date);
+  const cell = Math.min(116, 580 / count), cells = RIGHT - 8 - cell * count, most = Math.max(1, ...players.map(p => p.points)), best = state.history.map((q, i) => Math.max(1, ...players.map(p => p.perQuestion[i].points)));
+  state.history.forEach((q, i) => {
+    const x = cells + cell * (i + .5);
+    if (long) line(c, String(i + 1), x, TOP + 28, { size: 20, weight: 700, color: INK.muted, align: 'center' });
+    else line(c, questionName(q), x, TOP + 28, { size: 19, width: cell - 8, weight: 700, family: SERIF, color: INK.coast, align: 'center' });
+  });
+  let y = TOP + head;
+  for (const p of players) {
+    sheet(c, LEFT, y, RIGHT - LEFT, tall);
+    if (p.id === state.you) { c.strokeStyle = INK.accent; c.lineWidth = 3; c.strokeRect(LEFT + 1.5, y + 1.5, RIGHT - LEFT - 3, tall - 3); }
+    const [fill, text] = MEDALS[p.rank] || ['#fffdf7', INK.muted]; c.beginPath(); c.arc(LEFT + 48, y + tall / 2, 23, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); if (!MEDALS[p.rank]) { c.strokeStyle = INK.rule; c.lineWidth = 2; c.stroke(); }
+    line(c, p.rank == null ? '—' : String(p.rank), LEFT + 48, y + tall / 2 + 9, { size: 26, weight: 900, family: SERIF, color: text, align: 'center' });
+    const x = LEFT + 88, wide = cells - x - 128;
+    line(c, p.name, x, y + 37, { size: 27, width: wide, weight: 900, family: SERIF, color: INK.coast });
+    c.fillStyle = INK.rule; c.fillRect(x, y + 49, wide, 8); c.fillStyle = p.color; c.fillRect(x, y + 49, wide * p.points / most, 8);
+    line(c, `平均 ${scoreText(p.score, kind, true)} · ${Number.isFinite(p.time) ? `${p.time.toFixed(1)} 秒` : '—'}`, x, y + 80, { size: 17, width: wide, color: INK.muted });
+    line(c, '點', cells - 22, y + 60, { size: 20, weight: 700, family: SERIF, color: INK.coast, align: 'right' }); line(c, String(p.points), cells - 46, y + 61, { size: 42, weight: 900, family: SERIF, color: INK.coast, align: 'right' });
+    p.perQuestion.forEach((r, i) => {
+      const left = cells + cell * i, middle = left + cell / 2, { points, note } = roundCell(r, kind), { tier } = stampVerdict(r, kind), color = STAMP_COLORS[tier], full = tier === 'perfect', radius = long ? 21 : 24;
+      if (r.points === best[i]) { c.fillStyle = '#f3dfae'; c.fillRect(left + 3, y + 7, cell - 6, tall - 14); }
+      c.beginPath(); c.arc(middle, y + 38, radius, 0, Math.PI * 2); c.fillStyle = full ? color : ['great', 'hit'].includes(tier) ? '#efd2cb' : '#fffdf7'; c.fill(); c.strokeStyle = color; c.lineWidth = 2.5; c.stroke();
+      line(c, points, middle, y + 45, { size: long ? 18 : 20, weight: 700, color: full ? '#fffdf7' : tier === 'miss' ? color : '#9e2a20', align: 'center' }); line(c, note, middle, y + 82, { size: 16, width: cell - 10, color: INK.muted, align: 'center' });
     });
-    return { entries, names, rows, headerHeight: 24 + Math.max(...names.map(lines => lines.length)) * lineHeight };
-  });
-  canvas.width = 1200;
-  canvas.height = 280 + players.length * 64 + blocks.reduce((height, block) => height + 60 + block.headerHeight + block.rows.reduce((sum, row) => sum + row.height, 0), 0) + 80;
-  c.fillStyle = INK.paper; c.fillRect(0, 0, canvas.width, canvas.height); airmailBorder(c, canvas.width, canvas.height);
-  c.fillStyle = INK.accent; c.font = `900 40px ${SERIF}`; c.fillText('圈出台灣｜多人結算', 40, 65);
-  c.fillStyle = INK.ink; c.font = `23px ${SANS}`; c.fillText(challengeScope(data, state.settings), 40, 108, 1120);
-  c.fillText(`${state.settings.difficulty === 'hard' ? '高手模式 · ' : ''}${state.history.length} 題 · 每題 ${state.settings.seconds} 秒 · ${players.length} 人`, 40, 146);
-  if (players.every(p => p.rank == null)) { c.fillStyle = INK.gap; c.font = `19px ${SANS}`; c.fillText('本局無有效成績', 40, 185); }
-  c.fillStyle = INK.muted; c.font = `20px ${SANS}`;
-  ['名次', '玩家', '總積分', inPoints(kind) ? '平均得分' : '平均吻合度', '總時間'].forEach((text, i) => c.fillText(text, [40, 128, 640, 815, 1005][i], 220));
-  let y = 260;
-  players.forEach(p => {
-    c.fillStyle = INK.ink; c.font = `bold 25px ${SANS}`;
-    c.fillText(p.rank == null ? '—' : `#${p.rank}`, 40, y);
-    c.fillStyle = p.color; c.fillText(playerName(p), 128, y, 450);
-    c.fillStyle = INK.ink; c.fillText(`${p.points} 點`, 640, y);
-    c.font = `23px ${SANS}`; c.fillText(scoreText(p.score, kind, true), 815, y);
-    c.fillText(p.time == null ? '—' : `${p.time.toFixed(1)} 秒`, 1005, y);
-    c.strokeStyle = INK.rule; c.beginPath(); c.moveTo(40, y + 20); c.lineTo(1160, y + 20); c.stroke(); y += 64;
-  });
-  blocks.forEach((block, index) => {
-    y += 30; c.fillStyle = INK.accent; c.font = `900 26px ${SERIF}`;
-    c.fillText(`逐題成績${groups > 1 ? `（${index * 4 + 1}–${index * 4 + block.entries.length} 位玩家）` : ''}`, 40, y); y += 30;
-    c.font = `20px ${SANS}`;
-    block.names.forEach((lines, column) => { c.fillStyle = block.entries[column].color; lines.forEach((line, i) => c.fillText(line, 320 + column * cellWidth, y + 24 + i * lineHeight)); });
-    y += block.headerHeight;
-    block.rows.forEach(row => {
-      c.fillStyle = INK.ink; row.title.forEach((line, i) => c.fillText(line, 40, y + 24 + i * lineHeight));
-      row.cells.forEach((lines, column) => lines.forEach((line, i) => c.fillText(line, 320 + column * cellWidth, y + 24 + i * lineHeight)));
-      y += row.height; c.strokeStyle = INK.rule; c.beginPath(); c.moveTo(40, y); c.lineTo(1160, y); c.stroke();
-    });
-  });
-  c.fillStyle = INK.muted; c.font = `15px ${SANS}`;
-  c.fillText(`${CREDIT(landmark)} · circle.hiyaowl.com`, 40, canvas.height - 36, 1120);
+    y += tall + gap;
+  }
+  if (long) state.history.forEach((q, i) => line(c, `${i + 1}　${questionName(q)}`, LEFT + (i % 5) * 216, y + 24 + Math.floor(i / 5) * 32, { size: 18, width: 206, color: INK.coast }));
+  postcardFoot(c, y + legend, '', landmark);
   return canvas;
 }
