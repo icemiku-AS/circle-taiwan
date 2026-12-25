@@ -896,6 +896,8 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   /* On a short landscape screen the zoom stack reaches the top right corner, so the players button moves to the left. */
   .players-toggle { top: 8px; left: 10px; right: auto; }
   .has-panel .map-north { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  /* The button has moved under the result, so the scale bar goes down where it hides less of the answer. */
+  .is-reveal.has-panel .map-north { bottom: calc(10px + env(safe-area-inset-bottom)); }
   .has-panel .stamp, .is-single.is-reveal .stamp, .is-single.is-reveal.result-collapsed .stamp { top: 8px; bottom: auto; left: auto; right: calc(var(--result-width) + 76px); width: 88px; }
   .is-single.is-landmark .landmark-verdict { padding-right: 0; }
   .stamp .stamp-verdict { font-size: 22px; } .stamp.is-long .stamp-verdict { font-size: 15px; } .stamp .stamp-score { font-size: 14px; } .stamp .stamp-place { display: none; } .stamp .stamp-date { font-size: 10px; }

@@ -14,6 +14,7 @@ flowchart LR
 | `public/controls.js`、`estimate.js` | 重畫後找回同一個控制項（依玩家 ID）；景點即時估分的面積由計分 Worker 量測，失敗不快取 |
 | `public/solo-game.js`、`solo-engine.js`、`solo-worker.js` | 單人狀態與瀏覽器計分；Worker 也替即時估分算交叉筆畫的聯集面積 |
 | `public/sea.js` | 海面裝飾：沿岸淺海、海名與波紋的位置和畫法，作答地圖與首頁地圖共用 |
+| `public/closeup.js` | 揭曉、結算小地圖與成績圖共用的近看規則：取景遠近、避開畫面上的按鈕與郵戳、鄉鎮線與地名的位置、角落的小台灣、圖針太近時往外斜 |
 | `public/daily.js` | 今日五題：以台灣日期當種子抽題、依星期決定題型；圈與點各抽一組不重複的五題；每天第一次完成的成績存在瀏覽器（`circle-daily`、`circle-daily-tap`），連續天數兩邊合計，不經伺服器 |
 | `public/touch.js` | 手機作答：辨識 LINE 內建瀏覽器、外開瀏覽器的網址參數、「徒手／描點」預設與震動長度 |
 | `public/outcome.js` | 單人結算看什麼（生存看題數、環島與制霸看總時間、其他看平均）、輸贏比法，以及存在瀏覽器的最佳紀錄（`circle-best`，規則版本不同就不算） |

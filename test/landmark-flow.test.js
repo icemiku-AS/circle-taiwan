@@ -18,7 +18,7 @@ import { SoloAssets, download } from '../public/solo-assets.js';
 import { SoloEngine } from '../public/solo-engine.js';
 import { packKey, unpackGeometry } from '../public/outlines.js';
 import { dailyPlan, shiftDate } from '../public/daily.js';
-import { comparisonBounds, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, challengeScope, roundCell, scoreText } from '../public/share.js';
+import { landmarkDetails, landmarkFeedback, landmarkSummary, questionName, challengeScope, roundCell, scoreText } from '../public/share.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url));
 const json = async path => JSON.parse(await read(path));
@@ -213,8 +213,6 @@ test('揭曉與分享：景點顯示分數、完整面積與最近距離，行�
   assert.deepEqual(roundCell({ points: 1, score: 10, status: 'ok' }, 'landmark'), { points: '+1', note: '10.00 分' });
   assert.equal(landmarkDetails({ hit: false, areaM2: 40000, outsideDistanceM: 900 }), '未中 · 差 0.9 km · 面積 0.04 km²');
   assert.equal(landmarkDetails({ hit: null }), '圈選無效');
-  const box = comparisonBounds([], square([0, 0], 10), [1000, 2000]);
-  assert.ok(box[0] < -10 && box[1] < -10 && box[2] > 1000 && box[3] > 2000);
 });
 
 test('縣市線索：只讀靜態縣市包、共用快取，下載失敗仍可重試', async t => {

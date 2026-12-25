@@ -1,4 +1,6 @@
 import { drawPath, drawLandmarkTarget, drawPlayerPin } from './map.js';
+import { closeUp, gapLabel, islandWidth, leanFrom, leanFromLine, mapText, paintIsland, paintNames, paintTowns, placeNames, showsIsland, townsShow } from './closeup.js';
+import { regionAt } from '../shared/scoring.js';
 import { paintShallows, shoreRings } from './sea.js';
 import { DAY, NIGHT, tone } from './theme.js';
 import { SURVIVAL, inPoints, isTap, poolName, scoreKind } from '../shared/rules.js';
@@ -133,7 +135,8 @@ export const areaText = areaM2 => {
   if (m2 < 10000) return `${m2.toLocaleString('zh-TW')} m²`;
   return `${km2 < 1 ? km2.toFixed(2) : km2 < 100 ? km2.toFixed(1) : Math.round(km2).toLocaleString('zh-TW')} km²`;
 };
-const landmarkDistance = meters => meters < 100 ? '差不到 0.1 km' : `差 ${(meters / 1000).toFixed(1)} km`;
+export const kilometres = meters => meters < 100 ? '' : `${(meters / 1000).toFixed(1)} km`;
+const landmarkDistance = meters => meters < 100 ? '差不到 0.1 km' : `差 ${kilometres(meters)}`;
 export function landmarkDetails(detail) {
   if (!detail || detail.hit === null) return '圈選無效';
   return `${detail.hit ? '命中' : `未中 · ${landmarkDistance(detail.outsideDistanceM)}`} · 面積 ${areaText(detail.areaM2)}`;
@@ -174,59 +177,148 @@ export function roundCell(result, kind = 'county') {
   return { points: result.points > 0 ? `+${result.points}` : '0', note: status || scoreText(result.score, kind, true) };
 }
 
-export function comparisonBounds(target = [], points = [], targetPoint = null) {
-  const box = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const ring of [...target.flat(), points, targetPoint ? [targetPoint] : []]) for (const [x, y] of ring) {
-    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
-  }
-  const span = Math.max(100, box[2] - box[0], box[3] - box[1]), margin = span * .12;
-  return [box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin];
-}
-
-// What a reveal frames: the answer and everyone's marks, but never closer than a slice of the question's own map, so a
-// near-perfect pin or a tiny district still shows where in Taiwan it is.
-export function revealBounds(target, points, targetPoint, extent, share = .22) {
-  const b = comparisonBounds(target || [], points || [], targetPoint || null), least = share * Math.max(extent[2] - extent[0], extent[3] - extent[1]);
-  if (!b.every(Number.isFinite)) return extent.slice();
-  return [0, 1, 2, 3].map(i => { const axis = i % 2, grow = Math.max(0, least - (b[axis + 2] - b[axis])) / 2; return b[i] + (i < 2 ? -grow : grow); });
-}
-
 let shore = { land: null, rings: null };
+// The frame of a small map, and where the island goes on it: the left corner that hides less of the answer.
+function smallFrame(data, round, tap, size, extent, covers) {
+  const pins = [round.targetPoint, ...(tap ? round.points : [])].filter(Boolean);
+  const marks = { target: round.target, points: round.points, targetPoint: round.targetPoint, pins };
+  const plain = closeUp(marks, size, extent, { covers });
+  if (!showsIsland(plain.frame, data.bounds)) return { ...plain, marks, covers };
+  const height = Math.max(40, Math.min(78, size[1] * .3));
+  const withIslandAt = top => {
+    const all = [...covers, [6, top, islandWidth(data.bounds, height), height]];
+    return { ...closeUp(marks, size, extent, { covers: all }), marks, covers: all, island: [6, top, height] };
+  };
+  const upper = withIslandAt(6), lower = withIslandAt(size[1] - height - 6);
+  return lower.cost < upper.cost - .05 ? lower : upper;
+}
 // ink: the page passes its live palette for on-screen thumbnails; score pictures use their own look. scope.lines are the
-// county lines, so a small map still says where in Taiwan it is; scope.density is canvas pixels per screen pixel.
+// county lines, scope.towns the towns around the answers and scope.water the rivers and lakes, so a small map says where in
+// Taiwan it is; scope.covers lists what the page puts on top of it. scope.density is canvas pixels per screen pixel.
+// scope.onFrame hears what the map shows, so the page can fetch the towns it is still missing.
 export function comparison(context, data, round, playerId, x, y, width, height, scope = {}, ink = INK) {
-  const points = round.points, result = round.results[playerId];
-  // A small map has to say where it is, so it frames more around the answer than the reveal does: most of a county, or a
-  // good piece of the island.
-  const extent = scope.extentOf?.(round) || scope.extent, b = scope.tap && extent ? revealBounds(round.target, points, round.targetPoint, extent, extent === data.bounds ? .3 : .7) : round.targetPoint && scope.scopeOutline?.length ? comparisonBounds(scope.scopeOutline, points, round.targetPoint)
-    : round.targetPoint && !points.length ? extent || data.bounds : comparisonBounds(round.target, points, round.targetPoint);
-  const density = scope.density || 1, inset = round.targetPoint || scope.tap ? 30 * density : 0; // Leave room for the fixed-size pin at the edge of a comparison.
-  const fitted = Math.min((width - inset * 2) / (b[2] - b[0]), (height - inset * 2) / (b[3] - b[1])), scale = fitted / density;
-  context.save(); context.beginPath(); context.rect(x, y, width, height); context.clip();
-  context.fillStyle = ink.sea; context.fillRect(x, y, width, height);
-  context.translate(x + width / 2, y + height / 2); context.scale(fitted, -fitted); context.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
-  const fill = (geometry, color) => { drawPath(context, geometry); context.fillStyle = color; context.fill('nonzero'); };
+  const points = round.points, result = round.results[playerId], tap = Boolean(scope.tap);
+  const density = scope.density || 1, size = [width / density, height / density];
+  const extent = scope.extentOf?.(round) || scope.extent || data.bounds;
+  const { frame, scale, marks, covers, island } = smallFrame(data, round, tap, size, extent, scope.covers?.(size) || []);
+  const fitted = scale * density;
+  scope.onFrame?.({ frame, scale });
+
+  context.save();
+  context.beginPath();
+  context.rect(x, y, width, height);
+  context.clip();
+  context.fillStyle = ink.sea;
+  context.fillRect(x, y, width, height);
+  context.translate(x + width / 2, y + height / 2);
+  context.scale(fitted, -fitted);
+  context.translate(-(frame[0] + frame[2]) / 2, -(frame[1] + frame[3]) / 2);
+
+  const fill = (geometry, color) => {
+    drawPath(context, geometry);
+    context.fillStyle = color;
+    context.fill('nonzero');
+  };
+  const stroke = (geometry, color, thickness) => {
+    drawPath(context, geometry);
+    context.strokeStyle = color;
+    context.lineWidth = thickness / scale;
+    context.stroke();
+  };
+
+  // The ground: land, water, towns and counties.
   if (shore.land !== data.land) shore = { land: data.land, rings: shoreRings(data.land) };
   if (ink.shallow) paintShallows(context, shore.rings, .4 / scale, ink.shallow);
   fill(data.land, ink.landTint);
-  if (scope.lines) { drawPath(context, scope.lines); context.strokeStyle = ink.countyLine; context.lineWidth = 1 / scale; context.stroke(); }
+  if (scope.water) {
+    context.save();
+    context.globalAlpha = ink.theme === 'night' ? .5 : .75;
+    context.fillStyle = ink.water;
+    context.strokeStyle = ink.river;
+    context.lineWidth = 1.1 / scale;
+    context.fill(scope.water.lakes);
+    context.stroke(scope.water.rivers);
+    context.restore();
+  }
+  const near = scope.towns?.length ? townsShow(scale) : 0;
+  const home = near && round.targetPoint ? regionAt(round.targetPoint, scope.towns) : null;
+  const own = near && tap && scope.names !== null && points.length ? regionAt(points[0], scope.towns) : null;
+  if (near) paintTowns(context, scope.towns, frame, scale, ink, { alpha: near, home });
+  if (scope.lines) stroke(scope.lines, ink.countyLine, near ? 1.4 : 1);
+
+  // The answer and how much of it was hit.
   if (round.targetPoint && round.answer) fill(round.answer, `${ink.stroke}35`);
-  for (const [key, color] of [['hit', ink.hit], ['extra', ink.extra], ['miss', ink.miss]]) if (result[key]) fill(result[key], color);
-  if (scope.tap && round.target?.length) fill(round.target, ink.hit);
-  if (round.neutral?.length && !scope.tap) fill(round.neutral, ink.neutral);
-  if (round.targetPoint && scope.scopeOutline?.length) {
-    drawPath(context, scope.scopeOutline); context.strokeStyle = ink.scopeHard; context.lineWidth = 1.2 / scale; context.stroke();
+  for (const [key, color] of [['hit', ink.hit], ['extra', ink.extra], ['miss', ink.miss]]) {
+    if (result[key]) fill(result[key], color);
   }
-  drawPath(context, data.land); context.strokeStyle = ink.coast; context.lineWidth = .8 / scale; context.stroke();
-  context.lineJoin = 'round'; context.lineWidth = 2 / scale;
-  if (points.length && !scope.tap) { drawPath(context, [[points]]); context.strokeStyle = ink.stroke; context.stroke(); }
-  if (scope.tap && points.length && result.tap?.nearestPoint && result.tap.distanceM > 0) {
-    context.beginPath(); context.moveTo(...points[0]); context.lineTo(...result.tap.nearestPoint); context.strokeStyle = ink.gap; context.setLineDash([6 / scale, 4 / scale]); context.stroke(); context.setLineDash([]);
+  if (tap && round.target?.length) fill(round.target, ink.hit);
+  if (round.neutral?.length && !tap) fill(round.neutral, ink.neutral);
+  if (round.targetPoint && scope.scopeOutline?.length) stroke(scope.scopeOutline, ink.scopeHard, 1.2);
+  stroke(data.land, ink.coast, .8);
+
+  // What the player drew, and the way from it to the answer.
+  context.lineJoin = 'round';
+  context.lineWidth = 2 / scale;
+  if (points.length && !tap) stroke([[points]], ink.stroke, 2);
+  const missed = missedLine(round, result, tap);
+  if (tap && missed) {
+    context.beginPath();
+    context.moveTo(...missed[0]);
+    context.lineTo(...missed[1]);
+    context.strokeStyle = ink.gap;
+    context.setLineDash([6 / scale, 4 / scale]);
+    context.stroke();
+    context.setLineDash([]);
   }
-  if (round.targetPoint) drawLandmarkTarget(context, round.targetPoint, result.landmark, scale, 1, ink, scope.tap);
-  else { drawPath(context, round.target); context.strokeStyle = scope.tap ? ink.answerLine : ink.target; context.setLineDash(scope.tap ? [] : [6 / scale, 4 / scale]); context.stroke(); context.setLineDash([]); }
-  if (scope.tap && points.length === 1) drawPlayerPin(context, points[0], scale, ink.mine, ink.halo);
+  const missedBy = tap ? result.tap?.distanceM : result.landmark?.outsideDistanceM;
+  const gap = missed ? gapLabel(missed, kilometres(missedBy), scale, 12) : null;
+  if (near && (home || own && result.tap?.hit === false)) {
+    const lines = missed ? [missed] : [];
+    if (!tap && points.length) lines.push([...points, points[0]]);
+    const names = placeNames(scope.towns, frame, scale, {
+      first: [{ town: home, color: ink.answerLine }, { town: own, color: ink.mine }],
+      most: scope.names || 0,
+      near: round.targetPoint || points[0],
+      size: 12.5,
+      covers: gap ? [...covers, gapBox(gap, frame, scale)] : covers,
+      pins: marks.pins,
+      lines
+    });
+    paintNames(context, names, scale, ink, near);
+  }
+
+  if (round.targetPoint) {
+    const lean = tap ? -leanFrom(points[0], round.targetPoint, scale) : leanFromLine(result.landmark, round.targetPoint, scale);
+    drawLandmarkTarget(context, round.targetPoint, result.landmark, scale, 1, ink, tap, lean);
+  } else {
+    if (!tap) context.setLineDash([6 / scale, 4 / scale]);
+    stroke(round.target, tap ? ink.answerLine : ink.target, 2);
+    context.setLineDash([]);
+  }
+  if (gap) mapText(context, gap.text, gap.at, scale, { size: gap.size, color: ink.gap, halo: ink.halo });
+  if (tap && points.length === 1) {
+    drawPlayerPin(context, points[0], scale, ink.mine, ink.halo, .86, 1, leanFrom(points[0], round.targetPoint, scale));
+  }
   context.restore();
+
+  if (island) {
+    const [left, top, tall] = island;
+    paintIsland(context, data, frame, [x + left * density, y + top * density], tall, ink, { density });
+  }
+}
+// From the player's mark to the answer it missed, or null.
+function missedLine(round, result, tap) {
+  if (tap) {
+    const { nearestPoint, distanceM } = result.tap || {};
+    return round.points.length && nearestPoint && distanceM > 0 ? [round.points[0], nearestPoint] : null;
+  }
+  const { hit, nearestPoint } = result.landmark || {};
+  return hit === false && nearestPoint && round.targetPoint ? [nearestPoint, round.targetPoint] : null;
+}
+// The room the distance takes up beside its line, in pixels of the map.
+function gapBox(gap, frame, scale) {
+  const x = (gap.at[0] - frame[0]) * scale, y = (frame[3] - gap.at[1]) * scale;
+  return [x - gap.wide / 2 - 3, y - 9, gap.wide + 6, 18];
 }
 
 // How many cards go in each row, so that no row ends in a gap: five are two and three.
@@ -296,9 +388,9 @@ export function scoreImage(data, state, scope = {}, date = new Date(), look = 'd
   for (const inRow of rows) {
     const wide = Math.min(530, (RIGHT - LEFT - gap * (inRow - 1)) / inRow), start = (canvas.width - wide * inRow - gap * (inRow - 1)) / 2;
     for (let i = 0; i < inRow; i++, index++) {
-      const round = state.history[index], r = results[index], verdict = stampVerdict(r, kind), x = start + i * (wide + gap), pad = 12, photo = tall - 100, radius = inRow === 4 ? 40 : 52;
+      const round = state.history[index], r = results[index], verdict = stampVerdict(r, kind), x = start + i * (wide + gap), pad = 12, photo = tall - 100, radius = inRow === 4 ? 40 : 52, density = inRow === 4 ? 1.1 : 1.35;
       sheet(c, x, y, wide, tall);
-      comparison(c, data, round, state.you, x + pad, y + pad, wide - pad * 2, photo, { ...scope, density: inRow === 4 ? 1.1 : 1.35 });
+      comparison(c, data, round, state.you, x + pad, y + pad, wide - pad * 2, photo, { ...scope, density, covers: ([w]) => [[w - (radius * 2 - pad + 8) / density, 0, (radius * 2 - pad + 8) / density, (radius * 2 - pad + 8) / density]] });
       drawStamp(c, x + wide - radius - 4, y + radius + 4, radius, verdict.label, '', stampTilt(round.id), stampColor(verdict.tier));
       const base = y + pad + photo, order = line(c, String(index + 1), x + 16, base + 34, { size: 20, weight: 700, color: INK.muted });
       line(c, questionName(round), x + 24 + order, base + 35, { size: 26, width: wide - 40 - order, weight: 900, family: SERIF, color: INK.strong });

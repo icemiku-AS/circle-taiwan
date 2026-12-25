@@ -1,6 +1,11 @@
 # Keep content-hashed landmark inputs identical across operating systems.
 data/landmarks*.json text eol=lf
 scripts/prepare-landmarks.js text eol=lf
+# The build hashes the scripts it ships, so every checkout has to hold the same bytes, on Windows as well.
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.sql text eol=lf
 # Map data and manifests are hashed too; a CRLF checkout on Windows fails the integrity tests.
 data/*.json text eol=lf
 data/**/*.json text eol=lf

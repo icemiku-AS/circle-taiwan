@@ -1,12 +1,13 @@
 import { drawClueTiles, intersects } from './clue-tiles.js';
 import { INK, tone, themedTerrain, themedTile, onTerrainReady } from './theme.js';
 import { regionAt } from '../shared/scoring.js';
+import { closeUp, gapLabel, islandWidth, leanFrom, leanFromLine, mapText, paintIsland, paintNames, paintTowns, placeNames, showsIsland, townsShow } from './closeup.js';
 import { paintSeaMarks, paintShallows, shoreRings, waveSpots } from './sea.js';
 
 // Touch gestures, in CSS pixels and milliseconds: a tap barely moves, a double tap lands twice in one spot,
 // and a point stroke closes when the finger comes back to its first point.
 const TAP_SLOP = 10, TAP_MS = 350, DOUBLE_TAP_MS = 320, DOUBLE_TAP_SLOP = 24, CLOSE_SLOP = 22;
-const now = () => globalThis.performance?.now() ?? Date.now();
+const now = () => globalThis.performance?.now() ?? Date.now(), clamp01 = n => Math.max(0, Math.min(1, n));
 const calm = () => !globalThis.matchMedia || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
 // How the map travels: off at once, never fast, a long soft landing, like a weight on a damped spring.
 const SPRING = 6, settle = t => 1 - (1 + SPRING * t) * Math.exp(-SPRING * t), spring = t => settle(t) / settle(1);
@@ -33,13 +34,13 @@ function shape(geometry) {
   if (!shapes.has(geometry)) { const path = new Path2D(); path.beginPath = () => {}; drawPath(path, geometry); shapes.set(geometry, path); }
   return shapes.get(geometry);
 }
-function trace(c, geometry, action, ...rule) {
+export function trace(c, geometry, action, ...rule) {
   const path = shape(geometry); if (path) c[action](path, ...rule); else { drawPath(c, geometry); c[action](...rule); }
 }
 
 // progress 0→1 drops the pin in, then draws the miss distance from the nearest point of the stroke to it.
-// In tap games your own pin is red, so the answer comes in gold with a star.
-export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = INK, tap = false) {
+// In tap games your own pin is red, so the answer comes in gold with a star. lean turns the pin about its point (closeup.js).
+export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = INK, tap = false, lean = 0) {
   if (!point) return;
   const px = 1 / scale, drop = Math.min(1, progress / .55), reach = Math.max(0, Math.min(1, (progress - .45) / .55));
   c.save();
@@ -51,7 +52,7 @@ export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = 
   }
   // Falls from above with a small bounce, like a stamp landing.
   const lift = drop < 1 ? (1 - drop) ** 2 * 34 - Math.sin(drop * Math.PI) * 3 : 0;
-  c.translate(...point); c.scale(px, px); c.translate(0, lift); c.globalAlpha = Math.min(1, drop * 2.5);
+  c.translate(...point); c.scale(px, px); c.rotate(lean); c.translate(0, lift); c.globalAlpha = Math.min(1, drop * 2.5);
   c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-4, 6, -11, 12, -11, 20);
   c.arc(0, 20, 11, Math.PI, 0, true); c.bezierCurveTo(11, 12, 4, 6, 0, 0); c.closePath();
   c.fillStyle = tap ? ink.answer : ink.pin; c.strokeStyle = tap ? ink.answerRim : ink.pinRim; c.lineWidth = tap ? 2 : 3;
@@ -66,8 +67,8 @@ export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = 
 
 // A player's pin: the same teardrop as the answer, smaller, in the player's colour. Its tip marks the exact spot.
 // landed 0→1 lets it fall the last bit, like the answer's.
-export function drawPlayerPin(c, point, scale, color, rim, size = .86, landed = 1) {
-  c.save(); c.translate(...point); c.scale(size / scale, size / scale); c.translate(0, (1 - landed) ** 2 * 20 - Math.sin(landed * Math.PI) * 2.5 * (landed > .6));
+export function drawPlayerPin(c, point, scale, color, rim, size = .86, landed = 1, lean = 0) {
+  c.save(); c.translate(...point); c.scale(size / scale, size / scale); c.rotate(lean); c.translate(0, (1 - landed) ** 2 * 20 - Math.sin(landed * Math.PI) * 2.5 * (landed > .6));
   c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-4, 6, -11, 12, -11, 20); c.arc(0, 20, 11, Math.PI, 0, true); c.bezierCurveTo(11, 12, 4, 6, 0, 0); c.closePath();
   c.fillStyle = color; c.strokeStyle = rim; c.lineWidth = 3; c.stroke(); c.fill();
   c.beginPath(); c.arc(0, 20, 3.5, 0, Math.PI * 2); c.fillStyle = rim; c.fill(); c.restore();
@@ -77,6 +78,8 @@ export class GameMap {
   constructor(canvas, data, { onChange, onMessage, onViewChange, onTravel, onFeedback, insets }) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.data = data;
     this.onChange = onChange; this.onMessage = onMessage; this.points = []; this.reveal = null;
+    // Set by the page while an answer is shown, in canvas pixels: what lies on the map, and the corner left for the island.
+    this.uiCovers = []; this.stampBox = null; this.islandSpot = null;
     // input: 'free' draws with a dragged finger, 'tap' places one point per tap, 'pin' answers with a single pin (tap games).
     // tapRegions are the shapes a tap game chooses between, tapDone the ones already answered (id → right or wrong).
     // insets() names the edges that controls cover.
@@ -102,9 +105,10 @@ export class GameMap {
   local(e) { const b = this.canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
   world([x, y]) { return [this.view.x + (x - this.width / 2) / this.view.scale, this.view.y - (y - this.height / 2) / this.view.scale]; }
   screen([x, y], view = this.view) { return [(x - view.x) * view.scale + this.width / 2, (view.y - y) * view.scale + this.height / 2]; }
-  visibleBounds(view = this.view) {
-    const x = this.width / 2 / view.scale, y = this.height / 2 / view.scale;
-    return [view.x - x, view.y - y, view.x + x, view.y + y].map((n, i) => Math.max(this.data.playBounds[i % 2], Math.min(this.data.playBounds[i % 2 + 2], n)));
+  // uncovered: without what lies under the result panel and the buttons.
+  visibleBounds(view = this.view, uncovered = false) {
+    const x = this.width / 2, y = this.height / 2, [top, right, bottom, left] = uncovered ? this.coveredEdges() : [0, 0, 0, 0];
+    return [view.x - (x - left) / view.scale, view.y - (y - bottom) / view.scale, view.x + (x - right) / view.scale, view.y + (y - top) / view.scale].map((n, i) => Math.max(this.data.playBounds[i % 2], Math.min(this.data.playBounds[i % 2 + 2], n)));
   }
   scaleFor(bounds) { return Math.min(this.width / (bounds[2] - bounds[0]), this.height / (bounds[3] - bounds[1])) * .88; }
   // still: the map stays where it is and shows more or less of itself; otherwise it keeps the same part in view.
@@ -146,6 +150,17 @@ export class GameMap {
     const scale = Math.min(width / (extent[2] - extent[0]), height / (extent[3] - extent[1])) * .88;
     const x = (extent[0] + extent[2]) / 2, y = (extent[1] + extent[3]) / 2;
     return { x: x - (left + width / 2 - this.width / 2) / scale, y: y + (top + height / 2 - this.height / 2) / scale, scale };
+  }
+  // The free part of the canvas once the map has come to rest, as viewFor fills it: [x, y, width, height] in screen pixels.
+  freeArea() {
+    const [top, right, bottom, left] = this.coveredEdges(), width = this.width - left - right, height = this.height - top - bottom;
+    return [left + width * .06, top + height * .06, width * .88, height * .88];
+  }
+  // The frame of closeUp for this canvas. covers are boxes in canvas pixels that lie on the map: the stamp, the island, buttons.
+  closeUp(marks, extent, { covers = [], near, named } = {}) {
+    if (!this.width) return extent.slice();
+    const [x, y, width, height] = this.freeArea();
+    return closeUp(marks, [width, height], extent, { near, named, covers: covers.map(([a, b, w, h]) => [a - x, b - y, w, h]) }).frame;
   }
   // Moves smoothly to an extent, or to a view. anchor is a place that matters on the way: it slides straight across the screen
   // and never leaves it. Any touch, wheel or key takes the map back at once, and reduced motion jumps straight there.
@@ -226,7 +241,7 @@ export class GameMap {
   // Buttons, keys and double taps: a short move, and quick presses add up.
   zoomBy(factor, point = [this.width / 2, this.height / 2]) {
     if (!this.view) return;
-    this.arrive();
+    this.handled = true; this.arrive();
     const v = this.glideTo?.spring ? this.glideTo.to : this.view, scale = this.zoomed(v.scale * factor), dx = point[0] - this.width / 2, dy = point[1] - this.height / 2;
     if (calm()) { this.zoom(factor, point); return; }
     const to = this.clamped({ x: v.x + dx / v.scale - dx / scale, y: v.y - dy / v.scale + dy / scale, scale }); this.halt(); this.travel({ to, ms: 260 });
@@ -244,7 +259,7 @@ export class GameMap {
   clamped(view) { const b = this.data.playBounds; return { ...view, x: Math.max(b[0], Math.min(b[2], view.x)), y: Math.max(b[1], Math.min(b[3], view.y)) }; }
   clamp() { this.view = this.clamped(this.view); }
   interact() {
-    this.land(); this.glideTo = null; this.interacting = true; clearTimeout(this.settleTimer);
+    this.handled = true; this.land(); this.glideTo = null; this.interacting = true; clearTimeout(this.settleTimer);
     this.settleTimer = setTimeout(() => { this.interacting = false; this.render(); }, 150);
   }
   safePoint(point) { const b = this.data.playBounds; return [Math.max(b[0], Math.min(b[2], point[0])), Math.max(b[1], Math.min(b[3], point[1]))]; }
@@ -477,7 +492,7 @@ export class GameMap {
       const overview = themedTerrain(this.clues.canvas);
       if (overview) { c.save(); c.translate(x0, y1); c.scale(1, -1); c.drawImage(overview, 0, 0, x1 - x0, y1 - y0); c.restore(); }
       const half = [this.width * .7 * px, this.height * .7 * px], bounds = (this.baseFull ? b : [v.x - half[0], v.y - half[1], v.x + half[0], v.y + half[1]].map((n, i) => Math.max(this.data.playBounds[i % 2], Math.min(this.data.playBounds[i % 2 + 2], n)))).map((n, i) => n + (i < 2 ? -2 : 2) * px);
-      const detail = px > 200 ? 0 : px > 35 ? 1 : 2, alpha = INK.clueAlpha * lineFade(px);
+      const plain = Boolean(this.clues.plain), detail = plain || px > 200 ? 0 : px > 35 ? 1 : 2, alpha = INK.clueAlpha * (plain ? .75 : lineFade(px));
       // A thin wash of the land colour over the relief, under the lines: mountains stay readable without competing.
       const wash = () => { if (!INK.reliefWash) return; c.save(); c.globalAlpha = INK.reliefWash; c.fillStyle = INK.land; c.fillRect(bounds[0], bounds[1], bounds[2] - bounds[0], bounds[3] - bounds[1]); c.restore(); };
       if (this.clues.raster) drawClueTiles(c, this.clues.raster, bounds, { terrain: themedTile, alpha, overTerrain: wash }); else if (this.clues.relief) drawClueTiles(c, this.clues.relief, bounds, { terrain: themedTile, overTerrain: wash }); else wash();
@@ -568,7 +583,7 @@ export class GameMap {
     c.setTransform(d * v.scale, 0, 0, -d * v.scale, d * (this.width / 2 - v.x * v.scale), d * (this.height / 2 + v.y * v.scale));
     c.lineJoin = 'round'; c.lineCap = 'round';
     this.paintVeil();
-    const r = this.reveal;
+    const r = this.reveal; this.island = r ? this.islandCard(r) : null;
     // Keep only the displayed comparison; original coordinates remain available for sharing.
     const answered = !r && this.input === 'pin' && this.tapRegions ? this.tapRegions.filter(region => this.tapDone?.has(region.id)) : [];
     // The region under the pin stays lit until the answer takes over.
@@ -597,7 +612,7 @@ export class GameMap {
     else if (r) {
       // Until the answer shows, a circle looks the way it was sent; then its colouring gives way to the result's.
       const shown = this.told('answer', 280), open = !r.target && !r.targetPoint;
-      c.globalAlpha = shown;
+      this.paintPlaces(r); c.globalAlpha = shown;
       if (r.neutral?.length) { c.fillStyle = INK.neutral; c.fill(retainedPath(r.neutral), 'nonzero'); }
       const focused = r.results?.[r.focus];
       if (focused?.landmark) { c.fillStyle = `${tone(r.players.find(p => p.id === r.focus)?.color) || INK.stroke}35`; c.fill(retainedPath(focused.answer), 'nonzero'); }
@@ -609,7 +624,7 @@ export class GameMap {
         if (!focused && r.players.length > 1) { c.strokeStyle = INK.targetUnder; c.lineWidth = 4.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); }
         c.strokeStyle = INK.target; c.lineWidth = 2.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); c.setLineDash([]);
       }
-      this.paintNames(r); c.globalAlpha = 1; this.paintTarget(r);
+      this.paintTownNames(r); this.paintNames(r); c.globalAlpha = 1; this.paintGap(r, clamp01(this.told('answer', 560) * 2 - 1)); this.paintTarget(r);
     } else if (this.input === 'pin') {
       if (this.points.length === 1) drawPlayerPin(c, this.points[0], v.scale, mine, INK.halo, .86, this.arrived());
     } else {
@@ -626,6 +641,94 @@ export class GameMap {
     if (document.activeElement === this.canvas && this.mode === 'draw' && this.editable && (this.input !== 'pin' || this.cursorUsed)) {
       const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = INK.accent; c.lineWidth = 1.5 * px; c.stroke();
     }
+    this.paintIsland();
+  }
+  frameOf(v = this.view) { const w = this.width / 2 / v.scale, h = this.height / 2 / v.scale; return [v.x - w, v.y - h, v.x + w, v.y + h]; }
+  // The marks a reveal shows right now: everyone's, or those of the player in focus.
+  shownMarks(r) { return r.players.filter(p => (!r.focus || r.focus === p.id) && p.points?.length); }
+  // Towns fade in with the answer, or as soon as their lines have arrived.
+  placesShow(r) {
+    const places = this.places; if (!places || r.untold) return 0;
+    const since = calm() ? 1 : clamp01((now() - places.at) / 220); if (since < 1) this.render();
+    return townsShow(this.view.scale) * Math.min(since, this.told('answer', 280));
+  }
+  paintPlaces(r) {
+    const alpha = this.placesShow(r); if (!alpha) return;
+    this.ctx.save(); paintTowns(this.ctx, this.places.towns, this.frameOf(), this.view.scale, INK, { alpha, lines: this.places.lines, home: this.places.home }); this.ctx.restore();
+  }
+  // Worked out for the view the map comes to rest in, and kept while a finger or the wheel moves it.
+  paintTownNames(r) {
+    const alpha = this.placesShow(r), places = this.places;
+    if (!alpha || !places.names) return;
+    const view = this.glideTo?.to || this.view;
+    const key = [view.x, view.y, view.scale, this.width, this.height, r.focus, places.at, INK.theme].join(':');
+    const held = this.interacting && !this.glideTo && this.townNames?.at === places.at;
+    if (this.townNames?.key !== key && !held) {
+      this.townNames = { key, at: places.at, list: this.placeTownNames(r, view) };
+    }
+    paintNames(this.ctx, this.townNames.list, this.view.scale, INK, alpha);
+  }
+  placeTownNames(r, view) {
+    const { towns, home } = this.places;
+    const [top, right, bottom, left] = this.coveredEdges();
+    const small = this.width - left - right < 600;
+    const shown = this.shownMarks(r), alone = shown.length === 1;
+    const own = alone && r.tap ? shown[0] : null;
+    const missed = r.landmark?.hit === false && r.landmark.nearestPoint;
+
+    const first = [{ town: home, color: INK.answerLine }];
+    if (own) first.push({ town: regionAt(own.points[0], towns), color: tone(own.color) || INK.mine });
+    const covers = [
+      ...(this.uiCovers || []),
+      ...(this.island ? [this.island] : []),
+      ...this.gapBox(r, view),
+      // The strips under the header, the result panel and the buttons.
+      [0, 0, this.width, top],
+      [0, this.height - bottom, this.width, bottom],
+      [this.width - right, 0, right, this.height],
+      [0, 0, left, this.height]
+    ];
+    const pins = [r.targetPoint, ...(r.tap ? shown.map(p => p.points[0]) : [])].filter(Boolean);
+    const lines = [...(r.lines || [])];
+    if (!r.tap) lines.push(...shown.map(p => [...p.points, p.points[0]]));
+    if (missed) lines.push([missed, r.targetPoint]);
+
+    return placeNames(towns, this.frameOf(view), view.scale, {
+      first,
+      most: !alone ? 1 : small ? 6 : 12,
+      size: this.width < 600 ? 12 : 13,
+      near: r.targetPoint,
+      covers,
+      pins,
+      lines
+    });
+  }
+  // While an answer is on screen: where on the island this is, unless the map shows most of it anyway.
+  islandCard(r) {
+    if (r.untold || !this.islandSpot) return null;
+    const [x, y, height] = this.islandSpot;
+    const [top, , bottom] = this.coveredEdges();
+    const { scale } = this.glideTo?.to || this.view;
+    const shownHeight = (this.height - top - bottom) / scale;
+    if (!showsIsland([0, 0, 0, shownHeight], this.data.bounds)) return null;
+    return [x, y, islandWidth(this.data.bounds, height), height];
+  }
+  // The mark on it closes in as the map does.
+  paintIsland() {
+    if (!this.island) return;
+    const [x, y, , height] = this.island, [top, right, bottom, left] = this.coveredEdges(), f = this.frameOf(), px = 1 / this.view.scale, frame = [f[0] + left * px, f[1] + bottom * px, f[2] - right * px, f[3] - top * px];
+    const c = this.ctx, d = this.dpr; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); paintIsland(c, this.data, frame, [x * d, y * d], height, INK, { density: d, alpha: this.told('go', 260) }); c.restore();
+  }
+  // The distance beside the dashed line of a miss; with everyone's marks and names on the map it stays in the panel.
+  gapOf(r, v = this.view) { return this.shownMarks(r).length > 1 ? null : gapLabel(r.lines?.[0] || (r.landmark?.hit === false && r.landmark.nearestPoint && r.targetPoint ? [r.landmark.nearestPoint, r.targetPoint] : null), r.gap, v.scale); }
+  gapBox(r, v) { const label = this.gapOf(r, v); if (!label) return []; const [x, y] = this.screen(label.at, v); return [[x - label.wide / 2 - 3, y - label.size * .7, label.wide + 6, label.size * 1.4]]; }
+  paintGap(r, alpha) {
+    const label = alpha && this.gapOf(r); if (label) mapText(this.ctx, label.text, label.at, this.view.scale, { size: label.size, color: INK.gap, halo: INK.halo, alpha });
+  }
+  // How far each pin leans so that neither hides the other: the players' away from the answer, the answer from a lone player.
+  leans(r) {
+    const shown = r.tap ? this.shownMarks(r) : [], grown = this.told('answer', 460), scale = this.view.scale;
+    return { of: p => leanFrom(p.points[0], r.targetPoint, scale) * grown, answer: shown.length === 1 ? -leanFrom(shown[0].points[0], r.targetPoint, scale) : r.tap ? 0 : leanFromLine(r.landmark, r.targetPoint, scale) };
   }
   // Your own mark stays where it was; the others' fade in as the map sets off.
   present(r, p) { return r.players.length < 2 || p.id === r.you ? 1 : this.told('go', 220); }
@@ -637,6 +740,7 @@ export class GameMap {
     c.save(); c.setTransform(d, 0, 0, d, 0, 0);
     c.font = '700 11px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
     c.textBaseline = 'middle';
+    const cards = [this.stampBox, this.island].filter(Boolean);
     const placed = !r.tap ? [] : r.players.filter(p => p.points?.length === 1).map(({ points: [[x, y]] }) => ({ x: this.width / 2 + (x - v.x) * v.scale, y: this.height / 2 - (y - v.y) * v.scale - 14, w: 22, h: 28 }));
     for (const p of r.players) {
       if (!p.points?.length || !p.name) continue;
@@ -649,6 +753,8 @@ export class GameMap {
       const th = 20;
       sx = Math.max(tw / 2 + 6, Math.min(this.width - tw / 2 - 6, sx));
       sy = Math.max(th / 2 + 6, Math.min(this.height - th / 2 - 6, sy));
+      // Off the island and the stamp, to the side its mark is on.
+      for (const [x, y, w, h] of cards) if (sx + tw / 2 > x && sx - tw / 2 < x + w && sy + th / 2 > y && sy - th / 2 < y + h) sx = sx > x + w / 2 ? x + w + tw / 2 + 4 : Math.max(tw / 2 + 6, x - tw / 2 - 4);
       const initialY = sy;
       for (let tries = 1; tries <= r.players.length * 4 && placed.some(b => Math.abs(sx - b.x) < (tw + b.w) / 2 + 4 && Math.abs(sy - b.y) < (th + b.h) / 2 + 3); tries++) {
         const offset = Math.ceil(tries / 2) * (tries % 2 ? 1 : -1) * (th + 4);
@@ -671,11 +777,12 @@ export class GameMap {
   }
   paintTarget(r) {
     const progress = this.told('answer', r.tap ? 460 : 560);
-    if (progress) drawLandmarkTarget(this.ctx, r.targetPoint, r.landmark, this.view.scale, progress, INK, Boolean(r.tap));
+    if (progress) drawLandmarkTarget(this.ctx, r.targetPoint, r.landmark, this.view.scale, progress, INK, Boolean(r.tap), this.leans(r).answer);
   }
   // Tap games reveal the right region (or landmark), then a dashed gap from a wrong pin to it, under every pin.
   paintTapReveal(r, path) {
-    const c = this.ctx, v = this.view, px = 1 / v.scale, shown = this.told('answer', 280), reach = 1 - (1 - this.told('line', 330)) ** 3;
+    const c = this.ctx, v = this.view, px = 1 / v.scale, shown = this.told('answer', 280), reach = 1 - (1 - this.told('line', 330)) ** 3, leans = this.leans(r);
+    this.paintPlaces(r);
     if (r.target?.length && shown) {
       c.globalAlpha = shown;
       c.fillStyle = INK.hit; c.fill(path(r.target), 'nonzero');
@@ -686,8 +793,8 @@ export class GameMap {
       c.beginPath(); c.moveTo(...from); c.lineTo(...to); c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.stroke();
       c.strokeStyle = INK.gap; c.lineWidth = 2 * px; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
     }
-    this.paintTarget(r);
-    for (const p of r.players) if ((!r.focus || r.focus === p.id) && p.points?.length === 1) { c.globalAlpha = this.present(r, p); drawPlayerPin(c, p.points[0], v.scale, tone(p.color) || INK.mine, INK.halo); }
+    this.paintTownNames(r); if (reach) this.paintGap(r, clamp01(this.told('line', 330) * 2 - 1)); c.globalAlpha = 1; this.paintTarget(r);
+    for (const p of r.players) if ((!r.focus || r.focus === p.id) && p.points?.length === 1) { c.globalAlpha = this.present(r, p); drawPlayerPin(c, p.points[0], v.scale, tone(p.color) || INK.mine, INK.halo, .86, 1, leans.of(p)); }
     c.globalAlpha = shown; this.paintNames(r, 44); c.globalAlpha = 1;
   }
 }

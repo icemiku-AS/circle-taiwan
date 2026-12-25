@@ -9,7 +9,7 @@ import { loadCatalog } from '../server/catalog.js';
 import { GameMap } from '../public/map.js';
 import { SoloGame, createSoloRecord, selectQuestions } from '../public/solo-game.js';
 import { TIER_EMOJI, stampVerdict } from '../public/passport.js';
-import { challengeScope, revealBounds, scoreText, tapFeedback, tapSummary } from '../public/share.js';
+import { challengeScope, scoreText, tapFeedback, tapSummary } from '../public/share.js';
 import { TAP_TUTORIAL_KEY, TUTORIAL_KEY, markTutorialSeen, shouldShowTutorial, tutorialSteps } from '../public/tutorial.js';
 import { DAY } from '../public/theme.js';
 
@@ -128,7 +128,6 @@ test('點選的郵戳、分數與文字：分數就能分出對錯，點錯會�
   const history = [100, 30].map((score, i) => ({ results: { me: { status: 'valid', score, tap: { hit: !i, distanceM: i * 3000 } } } })).concat({ results: { me: { status: 'skipped', score: 0, tap: { hit: null, distanceM: null } } } });
   assert.equal(tapSummary(history, 'me', 'tap'), '🎯 答對：1 / 3 題（33%）'); assert.equal(tapSummary(history, 'me', 'pin'), '🎯 平均差 1.5 km');
   assert.equal(challengeScope(data, { play: 'tap', challenge: 'town', scope: 'county', county: HSINCHU }), '點鄉鎮市區 · 新竹縣');
-  const b = revealBounds([], [[0, 0]], [100, 0], [0, 0, 100000, 100000]); assert.ok(b[2] - b[0] >= 21999, 'a near-perfect pin is not zoomed to nothing');
 });
 
 test('圈與點分開教：先玩哪一種，另一種第一次還是會教', () => {
@@ -165,7 +164,7 @@ test('多人房間：記住玩法，點選只收一個點、圈選至少三個�
 test('點選接上畫面：不洩漏不計分的縣市、藏起圈選專用按鈕、答對自動換題只用在整輪點名', async () => {
   const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(app, /\$\('#map-context'\)\.textContent = !tap && q\.neutralNames\?\.length/); assert.match(app, /\$\('#undo'\)\.hidden = tap \|\|/); assert.match(app, /\$\('\.tools'\)\.hidden = !answering \|\| tap;/);
-  assert.match(app, /const movesOn = q => state\.mode === 'single' && \[SWEEP, COUNTY_TOUR\]\.includes\(state\.settings\.count\) && Boolean\(q\.results\?\.\[state\.you\]\?\.tap\?\.hit\);\nfunction autoNext\(q\) \{\n  if \(!movesOn\(q\)/);
+  assert.match(app, /const movesOn = q => state\.mode === 'single' && \[SWEEP, COUNTY_TOUR\]\.includes\(state\.settings\.count\) && Boolean\(q\.results\?\.\[state\.you\]\?\.tap\?\.hit\);\r?\nfunction autoNext\(q\) \{\r?\n  if \(!movesOn\(q\)/);
   assert.match(app, /helpRows\(\{ kind, tap, multi,/); assert.match(app, /title: '一縣制霸'/);
   for (const [, settings] of app.matchAll(/settings: \{ (play: 'tap'[^}]*) \}/g)) assert.match(settings, /difficulty: 'easy'/);
 });

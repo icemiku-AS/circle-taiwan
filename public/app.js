@@ -1,5 +1,6 @@
 import { GameMap, drawPath } from './map.js';
-import { revealBounds, scoreNumber, tapFeedback, tapSummary, areaText, scoreImage, multiplayerScoreImage, challengeScope, roundCell, comparison, comparisonBounds, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM, headline, outcomeBeside, outcomeLine, outcomeText, recipient, roundNote, tripLines } from './share.js';
+import { boxOf, countiesIn, fetchOnce, islandCorner, islandWidth, showsIsland, townPacks, townsShow } from './closeup.js';
+import { kilometres, scoreNumber, tapFeedback, tapSummary, areaText, scoreImage, multiplayerScoreImage, challengeScope, roundCell, comparison, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM, headline, outcomeBeside, outcomeLine, outcomeText, recipient, roundNote, tripLines } from './share.js';
 import { questionPool, extentForSettings, extentForQuestion, roams, CHALLENGE_SECONDS, COUNTY_TOUR, SWEEP, sweepAllowed, TAP_SECONDS, isTap, scoreKind, inPoints, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss, isTimed } from '../shared/rules.js';
 import { area, landmarkRulesForSettings, landmarkScoreForArea, regionAt, tapRulesForSettings } from '../shared/scoring.js';
 import { DraftSync } from './draft.js';
@@ -154,7 +155,7 @@ const wideRail = matchMedia('(min-width: 1024px) and (min-height: 600px)');
 const railSizes = new ResizeObserver(() => {
   $('#play').style.setProperty('--head-h', `${$('.game-header').offsetHeight}px`);
   $('#play').style.setProperty('--dock-h', `${$('.game-dock').offsetHeight}px`);
-  measureSheet();
+  measureSheet(); if (map?.reveal) layReveal();
 });
 railSizes.observe($('.game-header')); railSizes.observe($('.game-dock')); railSizes.observe($('#result-panel'));
 // "差 10.6 km" never breaks between the number and its unit.
@@ -183,7 +184,10 @@ function show(id) {
     if (id !== 'play') window.scrollTo(0, 0);
     requestAnimationFrame(() => { if (document.body.dataset.screen === id) focusHeading(`#${id} h1`); });
   }
-  if (id !== 'play') map?.suspend();
+  if (id !== 'play') {
+    map?.suspend();
+    endPlainLook();
+  }
   if (id !== 'lobby') $('#rename-dialog').close();
   if (id === 'home' || id === 'results') {
     vectorController?.abort(); vectorRequest++; vectorView = vectorViewport = null; clearTimeout(vectorTimer);
@@ -326,6 +330,7 @@ async function fetchView(bounds, detail, progress = () => {}, mpp = 1 / map.view
   vectorController?.abort(); vectorController = new AbortController(); const request = ++vectorRequest;
   const clues = map.clues, signal = vectorController.signal;
   clues.bounds = null; clues.detail = -1;
+  endPlainLook();
   const density = Math.min(globalThis.devicePixelRatio || map.dpr || 1, 2);
   const viewKey = localAssets.tileKey?.(bounds, mpp, density) || null;
   vectorView = { bounds, detail, clues, viewKey };
@@ -438,27 +443,70 @@ function preloadCounty() {
 // A new question asks at once: its roads and rivers are usually at hand and join the first picture. Panning and zooming wait
 // for the view to settle, and a map on its way has asked for where it is going.
 function queueViewportClues(view = null) {
-  const atOnce = Boolean(view); if (!atOnce && map.glideTo && !map.glideTo.legs) return; view ||= map.view;
-  if (!state?.question || state.phase === 'results' || !map.cluesVisible || !map.clues || !view || (state.mode === 'multi' && !state.players.find(p => p.id === state.you)?.loaded)) return;
-  const bounds = map.visibleBounds(view).map((n, i) => Math.max(data.bounds[i % 2], Math.min(data.bounds[i % 2 + 2], n)));
-  if (bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) { vectorController?.abort(); vectorView = null; vectorViewport = null; clearTimeout(vectorTimer); $('#clue-status').textContent = ''; return; }
-  const mpp = 1 / view.scale, detail = mpp > 200 ? 0 : mpp > 35 ? 1 : 2, loaded = map.clues.bounds;
+  const atOnce = Boolean(view);
+  if (!atOnce && map.glideTo && !map.glideTo.legs) return;
+  view ||= map.view;
+  if (!state?.question || state.phase === 'results' || !map.cluesVisible || !map.clues || !view) return;
+  if (state.mode === 'multi' && !state.players.find(p => p.id === state.you)?.loaded) return;
+  const reveal = state.phase.startsWith('reveal');
+  if (reveal && keepsPlainLook()) return;
+
+  const bounds = map.visibleBounds(view, reveal).map((n, i) => Math.max(data.bounds[i % 2], Math.min(data.bounds[i % 2 + 2], n)));
+  if (bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) {
+    vectorController?.abort();
+    vectorView = null;
+    vectorViewport = null;
+    clearTimeout(vectorTimer);
+    $('#clue-status').textContent = '';
+    return;
+  }
+  const mpp = 1 / view.scale, detail = mpp > 200 ? 0 : mpp > 35 ? 1 : 2;
   const expanded = paddedBounds(bounds, .2), viewKey = localAssets.tileKey(expanded, mpp, map.dpr);
   const key = `${bounds}:${detail}:${viewKey}`;
   if (vectorViewport?.clues === map.clues && vectorViewport.key === key) return;
-  vectorViewport = { clues: map.clues, key }; clearTimeout(vectorTimer);
-  if (loaded && (map.clues.viewKey || null) === viewKey && map.clues.detail >= detail && bounds[0] >= loaded[0] && bounds[1] >= loaded[1] && bounds[2] <= loaded[2] && bounds[3] <= loaded[3]) return;
-  const pending = vectorView?.bounds;
-  if (pending && vectorView.clues === map.clues && (vectorView.viewKey || null) === viewKey && vectorView.detail >= detail && bounds[0] >= pending[0] && bounds[1] >= pending[1] && bounds[2] <= pending[2] && bounds[3] <= pending[3]) return;
-  vectorController?.abort(); vectorView = null; vectorRequest++;
+  vectorViewport = { clues: map.clues, key };
+  clearTimeout(vectorTimer);
+
+  const inside = area => area && bounds[0] >= area[0] && bounds[1] >= area[1] && bounds[2] <= area[2] && bounds[3] <= area[3];
+  const enough = source => (source.viewKey || null) === viewKey && source.detail >= detail && inside(source.bounds);
+  if (enough(map.clues)) return;
+  if (vectorView?.clues === map.clues && enough(vectorView)) return;
+  vectorController?.abort();
+  vectorView = null;
+  vectorRequest++;
   const load = async () => {
     if (!state?.question || state.phase === 'results') return;
     if (document.activeElement?.dataset.action === 'retry-clues') map.canvas.focus({ preventScroll: true });
     $('#clue-status').textContent = '';
-    try { await fetchView(viewKey ? expanded : paddedBounds(bounds, .3), detail, () => {}, mpp); }
-    catch (error) { if (error.name !== 'AbortError') $('#clue-status').innerHTML = '地圖載入失敗 <button type="button" data-action="retry-clues">重試</button>'; }
+    try {
+      await fetchView(viewKey ? expanded : paddedBounds(bounds, .3), detail, () => {}, mpp);
+    } catch (error) {
+      if (error.name !== 'AbortError') $('#clue-status').innerHTML = '地圖載入失敗 <button type="button" data-action="retry-clues">重試</button>';
+    }
   };
-  if (atOnce) load(); else vectorTimer = setTimeout(load, 180);
+  if (atOnce) load();
+  else vectorTimer = setTimeout(load, 180);
+}
+// On a phone an answer is shown in the look it was given in. From the wide view, the relief and the large waters at hand do,
+// however close the map goes: the roads around it are about a megabyte a question. They come when the player zooms or drags.
+function keepsPlainLook() {
+  const { clues } = map;
+  if (map.handled || map.width >= 700) return false;
+  if (clues.plain) return true;
+  const wide = !clues.raster && !clues.relief && !(clues.detail > 0);
+  if (!wide) return false;
+  if (clues.features.length) {
+    clearTimeout(vectorTimer);
+    clues.plain = true;
+    clues.generation++;
+  }
+  return true;
+}
+// Ends with the reveal. The clues outlive a question, and even a game, so the mark must not stay on them.
+function endPlainLook() {
+  if (!map?.clues?.plain) return;
+  map.clues.plain = false;
+  map.clues.generation++;
 }
 async function ensureRoomLoaded() {
   if (state.phase === 'results' || (state.mode === 'multi' && state.players.find(p => p.id === state.you)?.loaded && (!state.free || roomLoadReady))) return;
@@ -737,7 +785,17 @@ function drawState() {
   $('#timer-pill').hidden = single ? !isTimed(state.settings) : state.phase === 'countdown' || !answering && state.free && !(scored && q.nextAt);
   // The heading and the controls around the map are set, so it is measured once, at the size it keeps for this question.
   map.resize(newQuestion);
-  if (newQuestion) { if (roams(state.settings)) enterCounty(q); else { map.fit(q.extent, playing && Boolean(lastPhase?.startsWith('reveal'))); queueViewportClues(map.viewFor(q.extent)); } }
+  if (!reveal) endPlainLook();
+  if (newQuestion) {
+    map.places = null;
+    placesRun++;
+    if (roams(state.settings)) {
+      enterCounty(q);
+    } else {
+      map.fit(q.extent, playing && Boolean(lastPhase?.startsWith('reveal')));
+      queueViewportClues(map.viewFor(q.extent));
+    }
+  }
   for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === map.mode);
   if (scored && (newQuestion || lastPhase !== state.phase)) focus = single ? state.you : null;
   const review = single && scored ? reviewAsset(q.id) : null;
@@ -755,12 +813,13 @@ function drawState() {
   // Tap games: the gap line belongs to the player in focus, or to you when everyone is shown.
   const tapDetail = !tap ? null : single ? review?.results[state.you]?.tap : (detail || preloadedDetail)?.tap, tapPoint = tap ? drawings.find(p => p.id === (single ? state.you : preloadPlayer))?.points?.[0] : null;
   const failed = single ? reviewFailed.has(q.id) : assets.failed.size > 0, untold = scored && glided !== q.id && !failed;
-  map.reveal = reveal && tap ? { tap: true, untold, you: state.you, players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint, landmark: null, focus,
+  map.reveal = reveal && tap ? { tap: true, untold, you: state.you, players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint, landmark: null, focus, gap: tapDetail?.distanceM > 0 ? kilometres(tapDetail.distanceM) : '',
     lines: tapPoint && tapDetail?.nearestPoint && tapDetail.distanceM > 0 ? [[tapPoint, tapDetail.nearestPoint]] : [] }
     : reveal ? { untold, you: state.you, players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint,
     landmark: single ? review?.results[state.you]?.landmark : detail?.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : null),
     results: single ? landmark && review ? { [state.you]: { ...review.results[state.you], answer: review.answer } } : review?.results : detail ? { [focus]: detail } : null,
     neutral: single ? review?.neutral || [] : detail?.neutral || assets.values.get('neutral:') || [], focus } : null;
+  if (map.reveal?.landmark?.hit === false) map.reveal.gap = kilometres(map.reveal.landmark.outsideDistanceM);
   const fitLabel = (landmark || tap) && scored ? tap ? '查看答案與圖針' : '查看目標與圈選' : '回到完整地圖';
   $('[data-action="home-map"]').setAttribute('aria-label', fitLabel); $('[data-action="home-map"]').title = fitLabel;
   map.editable = state.phase === 'answering' && me.loaded && (!roams(state.settings) || (visit?.question === q.id && visit.ready)) && (!(single || state.free) || roomLoadReady) && !q.locked && !me.spectator && !me.left && !state.readonly && (state.local || socket?.readyState === 1) && (q.deadline === null || now() < q.deadline);
@@ -824,11 +883,12 @@ function drawState() {
   if (single && scored) { $('#single-result').insertAdjacentHTML('beforeend', '<ol class="trail in-result" aria-label="這局的行程"></ol>'); }
   if (panelVisible && !answering) { measureSheet(); map.resize(); }
   sheetMoves(newQuestion ? null : sheetFrom);
+  if (reveal) layReveal();
   // Once per question, when everything to compare has arrived and the map has its final size: bring the answer and the marks
   // into view together.
-  if (scored && comparisonReady && glided !== q.id) { glided = q.id; map.reveal.untold = false; storyEnd = performance.now() + revealView(true); countUp.ms = Math.max(650, storyEnd - countUp.start); }
+  if (scored && comparisonReady && glided !== q.id) { glided = q.id; map.reveal.untold = false; map.handled = false; storyEnd = performance.now() + revealView(true); countUp.ms = Math.max(650, storyEnd - countUp.start); }
   // Waiting for the others, the sheet with their names comes up over the map; it must not cover this player's own answer.
-  if (state.phase === 'scoring' && !single && lastPhase !== 'scoring' && map.points.length) { if (!map.bring(map.points)) map.glide(revealBounds([], map.points, null, q.extent)); }
+  if (state.phase === 'scoring' && !single && lastPhase !== 'scoring' && map.points.length) { if (!map.bring(map.points)) map.glide(map.closeUp({ points: map.points }, q.extent, { near: 0 })); }
   if (scored && roams(state.settings)) preloadCounty();
   // One stamp per round for the player: verdict, score, and for multiplayer the points earned.
   const mine = q.results?.[state.you], stampEl = $('#stamp'), showStamp = Boolean(scored && mine && !me.spectator && !map.reveal?.untold);
@@ -871,13 +931,90 @@ let storyEnd = 0;
 // The map view of a reveal: the answer with every mark shown (or the one in focus). The first time it tells a story: the map
 // travels there from where the player left it, the answer appears, and a miss is measured out. Returns how long that takes.
 function revealView(tell = false) {
-  const r = map.reveal, points = (r?.players || []).filter(p => !r.focus || r.focus === p.id).flatMap(p => p.points || []);
-  if (!r || (!points.length && !r.target?.length && !r.targetPoint)) return 0;
-  const bounds = revealBounds(r.target, points, r.targetPoint, state.question.extent), own = middle(r.players.find(p => p.id === (r.focus || state.you))?.points);
+  const r = map.reveal, q = state.question;
+  if (!r) return 0;
+  const shown = map.shownMarks(r), points = shown.flatMap(p => p.points);
+  if (!points.length && !r.target?.length && !r.targetPoint) return 0;
+  const own = middle(r.players.find(p => p.id === (r.focus || state.you))?.points);
+
   // A run that moves on by itself keeps the map still for a right answer; zooming in and out every second is tiring.
-  const [x0, y0, x1, y1] = revealBounds(r.target, points, r.targetPoint, state.question.extent, 0), still = tell && movesOn(state.question) && map.bring([[x0, y0], [x1, y1]], own);
-  const ms = still ? map.glideTo?.ms || 0 : map.glide(bounds, own);
-  return tell ? map.tell(ms, Boolean(r.lines?.length || r.landmark?.hit === false)) : 0;
+  const [x0, y0, x1, y1] = boxOf(r.target, points, r.targetPoint);
+  const still = tell && movesOn(q) && map.bring([[x0, y0], [x1, y1]], own);
+  let ms = map.glideTo?.ms || 0;
+  if (!still) {
+    const frame = revealFrame(r, q, points, shown.length > 1);
+    ms = map.glide(frame, own);
+    showTowns(q, frame);
+  }
+  if (!tell) return 0;
+  const missed = Boolean(r.lines?.length || r.landmark?.hit === false);
+  return map.tell(ms, missed);
+}
+// The part of the map a reveal shows. It is worked out twice: the first time tells how long the scale bar will be there, and
+// whether the island will be shown in its corner, for the second to keep the answer clear of both.
+function revealFrame(r, q, points, named) {
+  const pins = [r.targetPoint, ...(r.tap ? points : [])].filter(Boolean);
+  const marks = { target: r.target, points, targetPoint: r.targetPoint, pins };
+  const first = map.closeUp(marks, q.extent, { covers: map.uiCovers, named });
+  layReveal(map.viewFor(first).scale);
+  const covers = map.uiCovers.slice();
+  if (map.islandSpot && showsIsland(first, data.bounds)) {
+    const [x, y, height] = map.islandSpot;
+    covers.push([x, y, islandWidth(data.bounds, height), height]);
+  }
+  return map.closeUp(marks, q.extent, { covers, named });
+}
+// What lies on the map while an answer is shown, in its pixels, and the corner that is left for the island. Read once per change
+// of the page, at the places things come to rest in, not while they slide there.
+function layReveal(scale = (map.glideTo?.to || map.view).scale) {
+  const canvas = $('#map').getBoundingClientRect(), stage = $('.map-stage').getBoundingClientRect();
+  const left = canvas.left - stage.left, top = canvas.top - stage.top;
+  const [, , bottom] = map.coveredEdges();
+  const floor = map.height - bottom;
+  // On a phone held upright the result comes up from below, and the scale bar and the zoom buttons ride on top of it.
+  const onSheet = bottom > map.height * .2;
+  const boxOn = (selector, ridesOnSheet = false) => {
+    const el = $(selector), hidden = el.hidden;
+    // The stamp comes down later, but its place is already taken.
+    if (selector === '#stamp') el.hidden = false;
+    const width = el.offsetWidth, height = el.offsetHeight;
+    const x = el.offsetLeft - left;
+    const y = ridesOnSheet && onSheet ? floor - 20 - height : el.offsetTop - top;
+    el.hidden = hidden;
+    const onMap = width && y < floor && y + height > 0 && x < map.width;
+    return onMap ? [x, y, width, height] : null;
+  };
+
+  const me = state.players.find(p => p.id === state.you);
+  const stamped = state.phase === 'reveal-scores' && state.question.results?.[state.you] && !me?.spectator;
+  const stamp = stamped ? boxOn('#stamp') : null;
+  const above = [boxOn('.map-guide'), boxOn('#players-toggle')].filter(Boolean);
+  const scaleBar = boxOn('.map-north', true);
+  if (scaleBar) {
+    // It changes its length with the zoom, and the last figure hangs over its end.
+    scaleBar[2] = barMetres(scale) * scale + (map.width < 500 && onSheet ? 26 : 62);
+  }
+  map.stampBox = stamp;
+  map.uiCovers = [stamp, ...above, scaleBar, boxOn('.zoom', true)].filter(Boolean);
+
+  const inset = wideRail.matches ? 20 : 10, tallest = wideRail.matches ? 132 : 100;
+  const height = Math.round(Math.max(0, Math.min(tallest, floor * .4)));
+  // In a room on a phone the stamp has this corner, and a smaller island goes beside it.
+  map.islandSpot = islandCorner(data.bounds, { corner: [inset, inset], height, stamp, above, below: scaleBar, floor });
+}
+// The towns around a landmark once it is shown, each with its name. Games that ask for counties and towns go without: a name
+// or a border next door may be a later question.
+let placesRun = 0;
+const townOutlines = townPacks(key => localAssets.outline(key));
+const townsOf = async counties => { const known = new Map(data.regions.map(r => [r.id, r])); return (await townOutlines(counties)).map(t => ({ ...t, bounds: known.get(t.id).bounds, label: known.get(t.id).label })); };
+function showTowns(q, frame) {
+  if (state.settings.challenge !== 'landmark' || !map.reveal.targetPoint || !townsShow(map.viewFor(frame).scale)) return;
+  const run = ++placesRun, key = frame.map(Math.round).join(); if (map.places?.key === key) return;
+  localAssets.boundaryPack('county').then(shapes => townsOf(countiesIn(frame, shapes))).then(towns => {
+    if (run !== placesRun || state?.question?.id !== q.id || !map.reveal?.targetPoint) return;
+    // The map of one county draws its town lines already.
+    map.places = { key, at: performance.now(), towns, home: regionAt(map.reveal.targetPoint, towns), names: true, lines: state.settings.scope !== 'county' }; map.render();
+  }, () => { /* The answer does without them. */ });
 }
 const middle = points => points?.length ? [0, 1].map(i => { let low = Infinity, high = -Infinity; for (const p of points) { low = Math.min(low, p[i]); high = Math.max(high, p[i]); } return (low + high) / 2; }) : null;
 const SHEET = { duration: 600, easing: 'cubic-bezier(.2, .72, .24, 1)' };
@@ -1053,10 +1190,10 @@ function renderTrail(q) {
 }
 // The scale bar picks a round distance that spans roughly 70 to 175 pixels at the current zoom, on phones from 45: a longer
 // one would run under the south of the island.
+const barMetres = scale => [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].find(n => n * scale >= (map.width < 500 ? 45 : 70)) || 100000;
 function updateScaleBar() {
   const el = $('#map-scale'); if (!map?.view) return;
-  const metres = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].find(n => n * map.view.scale >= (map.width < 500 ? 45 : 70)) || 100000;
-  const width = metres * map.view.scale, label = metres < 1000 ? `${metres} m` : `${metres / 1000} km`;
+  const metres = barMetres(map.view.scale), width = metres * map.view.scale, label = metres < 1000 ? `${metres} m` : `${metres / 1000} km`;
   if (el.dataset.label === label && Math.abs(Number(el.dataset.width) - width) < .5) return;
   el.dataset.label = label; el.dataset.width = String(width); el.style.setProperty('--w', `${width.toFixed(1)}px`);
   el.querySelector('.map-scale-label').textContent = label;
@@ -1100,18 +1237,82 @@ function dailyCard(play) {
   const result = done ? `<p class="daily-result">${stampDots(tiersOf(done.results, kind), ' is-small')}<span>${inPoints(kind) ? '平均得分' : '平均吻合度'} ${esc(scoreText(done.score, kind))}</span>${streak ? `<span class="daily-streak">· ${esc(streak)}</span>` : ''}</p>` : '';
   return `<section class="daily-card${done ? ' is-done' : ''}" aria-labelledby="daily-title"><h2 id="daily-title">今日五題 <small>No.${dailyNumber(today)}</small></h2><p class="daily-date">${esc(dailyDateLabel(today))}</p><p class="daily-topic"><strong>${esc(dailyTheme(dailySettings(today)))}</strong><span>全台同題</span></p>${result}${streak && !done ? `<p class="daily-streak">${esc(streak)}</p>` : ''}${done ? '<button type="button" class="daily-go" data-action="daily-copy">複製成績</button>' : '<button type="button" class="daily-go" data-action="daily-start">開始 →</button>'}<div id="daily-fallback" class="daily-fallback"></div></section>`;
 }
-// County lines for the small maps on the results page; a circle game has not loaded them yet.
-let countyLines = null;
+// What the small maps draw around an answer: county lines, rivers and lakes, and the towns of the counties they show. A circle
+// game has none of it yet, so it arrives after the page; whatever fails to load is left out.
+let mapExtras = null;
+// The ground a question was asked on, which caps how far its small map backs away.
+function smallExtent(s, round) {
+  if (!roams(s)) return extentForSettings(s, data.regions, data.bounds);
+  const town = data.regions.find(r => r.id === round.regionId);
+  return data.regions.find(r => r.id === town?.county)?.bounds || data.bounds;
+}
+function currentMapExtras() {
+  const game = state.history.map(q => q.id).join(',');
+  if (mapExtras?.game !== game) {
+    mapExtras = { game, version: 0, done: new Set(), pending: new Map(), frames: new Map(), lines: null, water: null, towns: [] };
+  }
+  return mapExtras;
+}
+// frames: what the small maps show, as they report it while they are drawn. The towns of a county are fetched when a map that
+// is close enough to draw them shows a part of it, whatever the size of that map. Resolves when all of it has arrived or failed;
+// what failed is asked for again the next time.
+async function loadMapExtras(frames) {
+  const extras = currentMapExtras(), counties = state.settings.challenge !== 'county';
+  fetchOnce(extras, 'lines', () => localAssets.countyBoundaries(), lines => { extras.lines = lines; });
+  fetchOnce(extras, 'water', () => localAssets.features(data.bounds, 0), features => { extras.water = waterPaths(features); });
+  const close = counties ? frames.filter(({ scale }) => townsShow(scale) > 0) : [];
+  if (close.length) {
+    const shapes = await localAssets.boundaryPack('county').catch(() => []);
+    const inView = new Set(close.flatMap(({ frame }) => countiesIn(frame, shapes)));
+    for (const county of inView) {
+      fetchOnce(extras, `town-${county}`, () => townsOf([county]), towns => { extras.towns = extras.towns.concat(towns); });
+    }
+  }
+  await Promise.all(extras.pending.values());
+  return extras;
+}
+// The long rivers and large waters of the far map, which are usually at hand.
+function waterPaths(features) {
+  const lakes = new Path2D(), rivers = new Path2D();
+  for (const f of features) for (const points of f.paths) { if (!points.length || f.kind === 'road') continue; const path = f.kind === 'water' ? lakes : rivers; path.moveTo(...points[0]); for (const p of points.slice(1)) path.lineTo(...p); if (f.kind === 'water') path.closePath(); }
+  return { lakes, rivers };
+}
 function comparisonScope() {
-  const s = state.settings, extent = extentForSettings(s, data.regions, data.bounds);
-  if (isTap(s)) return { tap: true, lines: countyLines, scopeOutline: s.scope === 'county' ? map.scopeOutline : null, extent, extentOf: roams(s) ? round => data.regions.find(r => r.id === data.regions.find(t => t.id === round.regionId)?.county)?.bounds : null };
-  return s.challenge === 'landmark' ? { lines: countyLines, scopeOutline: s.scope === 'county' ? map.scopeOutline : null, extent } : { lines: countyLines };
+  const s = state.settings, tap = isTap(s);
+  const { lines = null, towns = [], water = null } = mapExtras || {};
+  const outlined = s.scope === 'county' && s.challenge !== 'county' && (tap || s.challenge === 'landmark');
+  return {
+    tap,
+    lines,
+    towns,
+    water,
+    // Next door to a village is mostly the same town, so its name says nothing there.
+    names: s.challenge === 'village' ? null : 0,
+    scopeOutline: outlined ? map.scopeOutline : null,
+    extentOf: round => smallExtent(s, round)
+  };
 }
 // Drawn at the size it is shown, so the map fills its frame; again when the theme changes or the county lines arrive.
+// Returns what the map shows, { frame, scale }, or null when there is no room to draw it yet.
 function drawComparison(canvas, review) {
-  const box = canvas.getBoundingClientRect(), density = Math.min(devicePixelRatio || 1, 2); if (!box.width || !box.height) return false;
-  canvas.width = Math.round(box.width * density); canvas.height = Math.round(box.height * density);
-  comparison(canvas.getContext('2d'), data, review, state.you, 0, 0, canvas.width, canvas.height, { ...comparisonScope(), density }, INK); return true;
+  const box = canvas.getBoundingClientRect(), density = Math.min(devicePixelRatio || 1, 2);
+  if (!box.width || !box.height) return null;
+  const enlarged = Boolean(canvas.closest('dialog'));
+  // The postmark sits over the corner of the map by most of its width.
+  const stamped = (canvas.closest('.summary-item')?.querySelector('.mini-stamp')?.offsetWidth || 50) - 2;
+  const coversOf = ([width, height]) => [[width - stamped, 0, stamped, stamped], [width - 32, height - 32, 32, 32]];
+  let shown = null;
+  const scope = {
+    ...comparisonScope(),
+    density,
+    covers: enlarged ? null : coversOf,
+    onFrame: report => { shown = report; }
+  };
+  if (enlarged && state.settings.challenge === 'landmark') scope.names = 8;
+  canvas.width = Math.round(box.width * density);
+  canvas.height = Math.round(box.height * density);
+  comparison(canvas.getContext('2d'), data, review, state.you, 0, 0, canvas.width, canvas.height, scope, INK);
+  return shown;
 }
 function renderResults() {
   if (state.mode === 'multi') resetAssets();
@@ -1152,19 +1353,34 @@ ${standingsHTML(kind)}`;
 }
 let thumbRun = 0;
 function drawResultThumbs() {
-  if (!countyLines) localAssets.countyBoundaries().then(lines => { countyLines = lines; if (state?.phase === 'results' && state.mode === 'single') drawResultThumbs(); }, () => {});
-  const ready = `${INK.theme}:${Boolean(countyLines)}`, run = ++thumbRun, waiting = [];
+  const extras = currentMapExtras(), { version } = extras;
+  const ready = `${INK.theme}:${version}`, run = ++thumbRun, waiting = [];
   for (const canvas of $('#results').querySelectorAll('[data-comparison]')) {
     const review = reviewAsset(state.history[Number(canvas.dataset.comparison)].id);
     if (review && canvas.dataset.ready !== ready) waiting.push([canvas, review]);
   }
+  if (!waiting.length) return;
+
+  // Once all are drawn: fetch what they are missing, and draw them again if any of it came.
+  const finish = async () => {
+    await loadMapExtras([...extras.frames.values()]);
+    const current = extras === mapExtras && state?.phase === 'results' && state.mode === 'single';
+    if (current && extras.version !== version) drawResultThumbs();
+  };
   // A few at a time between frames, so the page scrolls and answers presses while a long game's maps fill in.
   const step = () => {
     if (run !== thumbRun || document.body.dataset.screen !== 'results') return;
-    for (const start = performance.now(); waiting.length && performance.now() - start < 10;) { const [canvas, review] = waiting.shift(); if (drawComparison(canvas, review)) canvas.dataset.ready = ready; }
+    const start = performance.now();
+    while (waiting.length && performance.now() - start < 10) {
+      const [canvas, review] = waiting.shift(), shown = drawComparison(canvas, review);
+      if (!shown) continue;
+      canvas.dataset.ready = ready;
+      extras.frames.set(canvas.dataset.comparison, shown);
+    }
     if (waiting.length) setTimeout(step, 0);
+    else finish();
   };
-  if (waiting.length) requestAnimationFrame(() => setTimeout(step, 0));
+  requestAnimationFrame(() => setTimeout(step, 0));
 }
 // The result as a postcard. People post screenshots of it, so it holds what belongs in the picture and nothing else: the buttons
 // wait outside.
@@ -1279,15 +1495,32 @@ async function sendChallenge(button) {
   await copyText(`${text}\n${url}`, button, $('#share-fallback'), '挑戰已複製，貼給朋友就能玩同一組題目');
 }
 function openReviewModal(index) {
-  const q = state?.history?.[index]; if (!q) return;
+  const q = state?.history?.[index];
+  if (!q) return;
   const review = reviews.get(q.id);
-  if (!review) { message('圖片載入中…', 'info'); return; }
-  const r = q.results[state.you];
+  if (!review) {
+    message('圖片載入中…', 'info');
+    return;
+  }
+  const r = q.results[state.you], kind = scoreKind(state.settings), tap = isTap(state.settings);
+  const skipped = r.status === 'skipped';
   $('#review-dialog-title').textContent = `${index + 1}. ${questionName(q)}`;
-  $('#review-dialog-meta').textContent = `${inPoints(scoreKind(state.settings)) ? '得分' : '吻合度'} ${score(r.score)}${r.status === 'skipped' ? '（已跳過）' : ''} · 用時 ${seconds(r.elapsed)}`;
-  const tap = isTap(state.settings), noted = (tap || review.targetPoint) && r.status !== 'skipped';
-  $('#review-dialog .pool-note').textContent = !noted ? '' : tap ? plain(tapFeedback(r, scoreKind(state.settings))) : landmarkDetails(r.landmark); $('#review-dialog .pool-note').hidden = !noted;
-  $('#review-dialog').showModal(); drawComparison($('#review-dialog-canvas'), review);
+  $('#review-dialog-meta').textContent = `${inPoints(kind) ? '得分' : '吻合度'} ${score(r.score)}${skipped ? '（已跳過）' : ''} · 用時 ${seconds(r.elapsed)}`;
+  const note = $('#review-dialog .pool-note');
+  note.hidden = skipped || !(tap || review.targetPoint);
+  note.textContent = note.hidden ? '' : tap ? plain(tapFeedback(r, kind)) : landmarkDetails(r.landmark);
+  $('#review-dialog').dataset.question = q.id;
+  $('#review-dialog').showModal();
+  drawReviewMap(q.id, review);
+}
+// The enlarged map shows more ground than its thumbnail, so it may need towns nobody has fetched yet.
+async function drawReviewMap(id, review) {
+  const canvas = $('#review-dialog-canvas'), shown = drawComparison(canvas, review);
+  if (!shown) return;
+  const extras = currentMapExtras(), { version } = extras;
+  await loadMapExtras([shown]);
+  const open = $('#review-dialog').open && $('#review-dialog').dataset.question === id;
+  if (open && extras === mapExtras && extras.version !== version) drawComparison(canvas, review);
 }
 // The picture is shown first, in the page's own look; the other look is one press away. A phone sends it to an app or the photos,
 // and a long press saves it in browsers inside other apps, which ignore downloads. A computer copies or saves it.
@@ -1299,22 +1532,61 @@ function offerSharing(works) {
   $('#picture-save').classList.toggle('primary', phone ? !works : !copies); $('#picture-note').hidden = !phone || works;
 }
 async function openPicture(look = INK.theme) {
-  const run = ++pictureRun; let canvas;
+  const run = ++pictureRun;
+  let canvas = null;
   try {
     const single = state.mode === 'single';
-    if (single && !state.history.every(q => reviews.has(q.id))) { message('圖片載入中，請稍候', 'info'); return; }
-    canvas = single ? scoreImage(data, { ...state, sender: senderName(), record: gameRecord, history: state.history.map(q => reviews.get(q.id)) }, comparisonScope(), undefined, look) : multiplayerScoreImage(data, { ...state, sender: state.players.find(p => p.id === state.you)?.name }, undefined, look);
-    const { width, height } = canvas, blob = await new Promise(done => canvas.toBlob(done, 'image/png')); if (!blob) throw new Error('No picture');
-    if (run !== pictureRun) return;
+    if (single && !state.history.every(q => reviews.has(q.id))) {
+      message('圖片載入中，請稍候', 'info');
+      return;
+    }
+    const current = () => run === pictureRun && state?.phase === 'results';
+    canvas = single ? await singlePicture(look, current) : roomPicture(look);
+    if (!canvas || !current()) return;
+    const { width, height } = canvas;
+    const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
+    if (!blob) throw new Error('No picture');
+    if (!current()) return;
+
     if (picture) URL.revokeObjectURL(picture.url);
-    picture = { url: URL.createObjectURL(blob), file: new File([blob], `圈出台灣-${stampDate().replaceAll('.', '')}${look === 'night' ? '-夜間' : ''}.png`, { type: 'image/png' }) };
-    const link = $('#picture-save'), shown = $('#picture'); link.href = picture.url; link.download = picture.file.name;
-    shown.width = width; shown.height = height; shown.src = picture.url;
-    for (const button of document.querySelectorAll('[data-action="picture-look"]')) button.setAttribute('aria-pressed', String(button.dataset.look === look));
+    const name = `圈出台灣-${stampDate().replaceAll('.', '')}${look === 'night' ? '-夜間' : ''}.png`;
+    picture = { url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/png' }) };
+    const link = $('#picture-save'), shown = $('#picture');
+    link.href = picture.url;
+    link.download = picture.file.name;
+    shown.width = width;
+    shown.height = height;
+    shown.src = picture.url;
+    for (const button of document.querySelectorAll('[data-action="picture-look"]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.look === look));
+    }
     offerSharing(Boolean(navigator.canShare?.({ files: [picture.file] })));
     if (!$('#picture-dialog').open) $('#picture-dialog').showModal();
-  } catch (error) { console.error('Score image failed', error); message('成績圖沒有做出來，請再按一次'); }
-  finally { if (canvas) canvas.width = canvas.height = 0; }
+  } catch (error) {
+    console.error('Score image failed', error);
+    message('成績圖沒有做出來，請再按一次');
+  } finally {
+    if (canvas) canvas.width = canvas.height = 0;
+  }
+}
+function roomPicture(look) {
+  const sender = state.players.find(p => p.id === state.you)?.name;
+  return multiplayerScoreImage(data, { ...state, sender }, undefined, look);
+}
+// Drawn with what is at hand; if a map on it lacks its towns or rivers, they are asked for and the picture is drawn once more.
+// It waits a moment for them, but never for a bad connection. Returns null when the player has left meanwhile.
+async function singlePicture(look, current) {
+  const extras = currentMapExtras(), { version } = extras, frames = [];
+  const history = state.history.map(q => reviews.get(q.id));
+  const game = { ...state, sender: senderName(), record: gameRecord, history };
+  const draw = () => scoreImage(data, game, { ...comparisonScope(), onFrame: report => frames.push(report) }, undefined, look);
+  const canvas = draw();
+  await Promise.race([loadMapExtras(frames), new Promise(done => setTimeout(done, 2500))]);
+  if (extras.version === version) return canvas;
+  canvas.width = canvas.height = 0;
+  if (!current()) return null;
+  drawResultThumbs();
+  return draw();
 }
 async function copyPicture(button) {
   try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture.file })]); button.textContent = '已複製'; setTimeout(() => { button.textContent = '複製圖片'; }, 2000); }
