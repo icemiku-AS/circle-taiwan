@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { DAILY_KEY, DAILY_START, dailyDays, dailyKind, dailyNumber, dailyPlan, dailyRecord, dailySettings, dailyShareText, dailyStatus, dailyStreak, dailyTheme, saveDaily, seededRandom, shiftDate, taipeiDate, weekdayName } from '../public/daily.js';
 import { SoloGame, createSoloRecord } from '../public/solo-game.js';
+import { pageCode } from './source.js';
 
 const memory = () => { const values = new Map(); return { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)) }; };
 const PACKS = ['popular', 'night', 'oldstreet', 'rail', 'spring', 'trip'];
@@ -97,7 +98,8 @@ test('單人狀態帶出今日五題的日期與期數，首頁、結算與說�
   assert.deepEqual(game.view().daily, { date: '2026-12-14', number: plan.number });
   assert.equal(new SoloGame(createSoloRecord(plan.settings, plan.questions, '玩家'), { data, engine: { prepare: async () => {}, close() {} } }).view().daily, null);
 
-  const [app, html, css, share] = await Promise.all(['../public/app.js', '../public/index.html', '../public/style.css', '../public/share.js'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
+  const app = pageCode();
+  const [html, css, share] = await Promise.all(['../public/index.html', '../public/style.css', '../public/share.js'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
   assert.match(app, /data-action="daily-start">開始 →<\/button>/);
   assert.match(app, /data-action="daily-copy">複製成績<\/button>/);
   assert.match(app, /\$\{single \? dailyCard\(settings\.play\) : ''\}\$\{presets\}/, 'the card sits above the one-tap trips, for circling and tapping alike');
@@ -105,7 +107,7 @@ test('單人狀態帶出今日五題的日期與期數，首頁、結算與說�
   assert.match(app, /if \(plan\?\.date\) record\.daily = \{ date: plan\.date, number: plan\.number \};/);
   assert.match(app, /if \(state\) \{ if \(!state\.daily\) settings = \{ \.\.\.state\.settings \};/, 'a daily game leaves the itinerary in the form alone');
   assert.match(app, /bootstrapRetry = \(\) => runLocal\(plan\);/, 'retrying a failed load keeps it a daily game');
-  assert.match(app, /const daily = state\.daily \? dailyResult\(mine\) : null,/);
+  assert.match(app, /const daily = state\.daily \? dailyResult\(mine\) : null;/);
   assert.match(app, /saveDaily\(dailyRun\)/);
   assert.match(css, /\.daily-card \{[^}]*border-left: 4px solid var\(--red\)/);
   assert.match(share, /state\.daily \? `今日五題 No\.\$\{state\.daily\.number\}` : '旅行明信片'/);

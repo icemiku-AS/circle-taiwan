@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { GameMap } from '../public/map.js';
+import { pageCode } from './source.js';
 
 const island = [0, 0, 1000, 1000];
 // A GameMap without a canvas, on a clock of our own.
@@ -75,7 +76,7 @@ test('放大鈕：短短滑過去，連按會累加；手勢和飛進縣市不�
 }));
 
 test('揭曉時面板蓋在地圖上面，地圖不再縮小；行進中不去抓路過的圖塊', async () => {
-  const [css, app] = await Promise.all(['style.css', 'app.js'].map(f => readFile(new URL(`../public/${f}`, import.meta.url), 'utf8')));
+  const css = await readFile(new URL('../public/style.css', import.meta.url), 'utf8'), app = pageCode();
   assert.doesNotMatch(css, /\.(has-panel|has-sheet|result-collapsed)[^{,]*\.map-wrap/); assert.match(css, /\.has-sheet \.result-panel \{ --from: 0, 110%; animation: sheet-in/);
   assert.match(app, /if \(!atOnce && map\.glideTo && !map\.glideTo\.legs\) return;/); assert.match(app, /const movesOn = q =>/);
   assert.match(app, /if \(newQuestion && playing && sheetFrom !== null\) sheetLeaves\(\);/, 'a new game does not bring back the last sheet of the one before'); assert.match(css, /main \{ overflow-x: clip; \}/, 'a stamp coming down does not widen the page');

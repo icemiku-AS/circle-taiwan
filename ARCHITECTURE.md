@@ -11,6 +11,7 @@ flowchart LR
 | 入口 | 職責 |
 | --- | --- |
 | `public/app.js`、`map.js`、`atlas.js`、`theme.js`、`theme-boot.js` | 畫面、圈選與地圖操作；首頁地圖；白天與夜光島兩組色票（`theme-boot.js` 在首次繪製前套用已存的主題，並在部署當下新舊檔案混用、`app.js` 起不來時自動重新載入，最多三次） |
+| `public/page.js`、`trips.js`、`postmarks.js`、`invite.js` | `app.js` 用的小零件，都不碰遊戲狀態：找元素、訊息、焦點、淡入淡出與複製文字；表單預設值與一鍵出發的行程；郵戳、圓點與地名；房間邀請網址與 QR code |
 | `public/controls.js`、`estimate.js` | 重畫後找回同一個控制項（依玩家 ID）；景點即時估分的面積由計分 Worker 量測，失敗不快取 |
 | `public/solo-game.js`、`solo-engine.js`、`solo-worker.js` | 單人狀態與瀏覽器計分；Worker 也替即時估分算交叉筆畫的聯集面積 |
 | `public/sea.js` | 海面裝飾：沿岸淺海、海名與波紋的位置和畫法，作答地圖與首頁地圖共用 |

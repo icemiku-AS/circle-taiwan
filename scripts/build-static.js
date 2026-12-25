@@ -121,7 +121,7 @@ export function buildStatic(out = join(root, 'dist'), { catalog, basemap, multip
   for (const file of readdirSync(join(root, 'public'))) if (/\.(js|html|css|svg|ico|png)$/.test(file)) copyFileSync(join(root, 'public', file), join(out, file));
   // The page names everything it is about to need, so the browser fetches the modules, the map index and the catalogue side by
   // side instead of finding them one after another.
-  const modules = [], follow = file => { if (modules.includes(file)) return; modules.push(file); for (const [, next] of readFileSync(join(root, file), 'utf8').matchAll(/^import [^'\n]*'(\.[^']+)';/gm)) follow(posix.join(posix.dirname(file), next)); };
+  const modules = [], follow = file => { if (modules.includes(file)) return; modules.push(file); for (const [, next] of readFileSync(join(root, file), 'utf8').matchAll(/^import [^']*'(\.[^']+)';/gm)) follow(posix.join(posix.dirname(file), next)); };
   follow('public/app.js');
   const hints = [...modules.map(file => `<link rel="modulepreload" href="/${file.replace('public/', '')}">`), ...['/assets/current.json', manifest.catalog.url, manifest.spotlight.url].map(url => `<link rel="preload" href="${url}" as="fetch" crossorigin>`)];
   writeFileSync(join(out, 'index.html'), readFileSync(join(out, 'index.html'), 'utf8').replace('</head>', `  ${hints.join('\n  ')}\n</head>`));

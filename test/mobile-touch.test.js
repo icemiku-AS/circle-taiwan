@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GameMap } from '../public/map.js';
 import { HAPTIC_MS, externalUrl, initialTouchInput, isLineApp } from '../public/touch.js';
+import { pageCode } from './source.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const LINE_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.9.1';
@@ -47,8 +48,8 @@ test('手機連結：LINE 內建瀏覽器認得出來；邀請與分享網址加
   assert.equal(initialTouchInput('bogus', SAFARI), 'free');
   assert.ok(HAPTIC_MS.vertex < HAPTIC_MS.close && HAPTIC_MS.close < HAPTIC_MS.submit, 'vibrations stay short and grow with the step');
 
-  const app = read('public/app.js');
-  assert.match(app, /function inviteUrl\(code\)[^\n]*return externalUrl\(url\.href\)/, 'invite links and their QR code ask LINE for the browser');
+  const app = pageCode();
+  assert.match(app, /function inviteUrl\(code\) \{[^}]*return externalUrl\(url\.href\)/, 'invite links and their QR code ask LINE for the browser');
   assert.match(app, /url: externalUrl\(`\$\{location\.origin\}\/`\)/, 'copied results carry the same link');
   const html = read('public/index.html');
   assert.match(html, /<p id="line-hint" class="line-hint page-shell" hidden>/);
@@ -156,9 +157,9 @@ test('手機作答畫面：作答時鎖住整頁；描點時「封閉筆畫」�
   assert.match(css, /:not\(:has\(\.dock-actions > button:not\(\[hidden\]\)\)\)/, 'the switch\'s own buttons do not keep an empty dock on screen');
   const phone = [...css.matchAll(/@media \(max-width: 760px\) \{([\s\S]*?)\n\}/g)].map(m => m[1]).join('\n');
   assert.match(phone, /\.dock-actions:has\(#finish-stroke:not\(\[hidden\]\)\) #submit \{ display: none; \}/);
-  const app = read('public/app.js');
+  const app = pageCode();
   assert.match(app, /\$\('#finish-stroke'\)\.hidden = !map\.editable \|\| !map\.keyboardDrawing \|\| !\(state\?\.local \|\| map\.input === 'tap'\);/);
-  assert.match(app, /map = new GameMap\([^\n]*onFeedback: haptic, insets: mapInsets/);
+  assert.match(app, /map = new GameMap\(\$\('#map'\), data, \{ onMessage: message, onFeedback: haptic, insets: mapInsets/);
   assert.match(app, /else if \(action === 'submit'\) \{ haptic\('submit'\); flushDraft\(true\); \}/);
   assert.match(app, /el\.dataset\.action === `input-\$\{touchInput\}`/, 'the switch marks the chosen style');
   assert.match(app, /syncTouchInput\(\); \$\('#input-switch'\)\.hidden = !answering \|\| tap \|\| !coarsePointer\(\);/, 'the switch shows only while answering on a touch screen');

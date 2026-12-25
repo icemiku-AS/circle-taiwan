@@ -13,8 +13,3 @@ export function loadBasemap() {
   const { features } = JSON.parse(gunzipSync(read('basemap.json.gz', manifest.vectorsSha256)));
   return { manifest, terrain, features };
 }
-
-export function visibleFeatures(features, bounds, detail) {
-  return features.filter(f => f.bounds[0] <= bounds[2] && f.bounds[2] >= bounds[0] && f.bounds[1] <= bounds[3] && f.bounds[3] >= bounds[1] &&
-    (f.kind === 'water' ? detail > 0 || Math.max(f.bounds[2] - f.bounds[0], f.bounds[3] - f.bounds[1]) >= 500 : f.tier <= detail));
-}

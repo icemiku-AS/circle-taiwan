@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { DAY, NIGHT, INK, applyInk, tone } from "../public/theme.js";
+import { flat } from './source.js';
 
 const css = readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
 const tokens = block => new Set([...block.matchAll(/(--[\w-]+)\s*:/g)].map(m => m[1]));
@@ -29,7 +30,7 @@ test("夜光島：夜間 CSS 覆寫白天每個顏色變數，成績圖日夜兩
   const nightStart = css.indexOf(':root[data-theme="night"] {');
   const night = tokens(css.slice(nightStart, css.indexOf("}", nightStart)));
   for (const name of day) if (!["--serif", "--mono"].includes(name)) assert.ok(night.has(name), `${name} has a night value`);
-  const share = readFileSync(new URL("../public/share.js", import.meta.url), "utf8"), fields = look => [...share.match(new RegExp(`${look}: \\{ \\.\\.\\.\\w+, (.+) \\}`))[1].matchAll(/(\w+): /g)].map(m => m[1]);
+  const share = flat(readFileSync(new URL("../public/share.js", import.meta.url), "utf8")), fields = look => [...share.match(new RegExp(`${look}: \\{ \\.\\.\\.\\w+, ([^}]+) \\}`))[1].matchAll(/(\w+): /g)].map(m => m[1]);
   assert.ok(fields("day").length > 10); assert.deepEqual(fields("night"), fields("day"), "a score picture has every colour in both looks");
   assert.doesNotMatch(share.slice(share.indexOf("export function scoreImage"), share.indexOf("const MEDALS")), /#[0-9a-f]{6}/i, "and takes them all from there");
   const page = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");

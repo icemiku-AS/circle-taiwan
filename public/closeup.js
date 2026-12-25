@@ -15,8 +15,13 @@ const HEAD = 42, clamp = (n, low = 0, high = 1) => Math.max(low, Math.min(high, 
 
 export function boxOf(target, points, targetPoint) {
   const box = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const ring of [...(target || []).flat(), points || [], targetPoint ? [targetPoint] : []]) for (const [x, y] of ring) {
-    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+  for (const ring of [...(target || []).flat(), points || [], targetPoint ? [targetPoint] : []]) {
+    for (const [x, y] of ring) {
+      box[0] = Math.min(box[0], x);
+      box[1] = Math.min(box[1], y);
+      box[2] = Math.max(box[2], x);
+      box[3] = Math.max(box[3], y);
+    }
   }
   return box;
 }
@@ -24,28 +29,74 @@ export function boxOf(target, points, targetPoint) {
 // The part of the map to show: everything marked, with room for the pins that stand on it, and nothing hidden under `covers`
 // (boxes [x, y, width, height] that lie on the map). pins are the marks with a pin; near 0 keeps the wide look of a question
 // still being answered. named pins carry a player's name, so they need more room to the sides. cost tells how much stays covered, to choose between two places for something.
-export function closeUp({ target, points = [], targetPoint, pins = [] }, [width, height], extent, { covers = [], near = NEAR, named = false } = {}) {
-  const box = boxOf(target, points, targetPoint), span = Math.min(width, height), whole = Math.max(extent[2] - extent[0], extent[3] - extent[1]);
+export function closeUp(
+  { target, points = [], targetPoint, pins = [] },
+  [width, height],
+  extent,
+  { covers = [], near = NEAR, named = false } = {}
+) {
+  const box = boxOf(target, points, targetPoint);
+  const span = Math.min(width, height);
+  const whole = Math.max(extent[2] - extent[0], extent[3] - extent[1]);
   if (!box.every(Number.isFinite) || !(span > 0)) return { frame: extent.slice(), scale: 0, cost: 0 };
-  const least = Math.min(!points.length ? ALONE : near ? Math.max(near, FINEST * span) : Infinity, SLICE * whole), most = span / least;
-  const strokes = points.length > 2 ? points : [], outline = (target || []).flatMap(polygon => polygon[0]);
+  const least = Math.min(!points.length ? ALONE : near ? Math.max(near, FINEST * span) : Infinity, SLICE * whole);
+  const most = span / least;
+  const strokes = points.length > 2 ? points : [];
+  const outline = (target || []).flatMap(polygon => polygon[0]);
   const fit = ([top, right, bottom, left]) => {
-    const w = Math.max(span * .3, width - left - right), h = Math.max(span * .3, height - top - bottom), scale = Math.min(w / Math.max(1, box[2] - box[0]), h / Math.max(1, box[3] - box[1]), most);
-    const x = box[0] - (left + (w - (box[2] - box[0]) * scale) / 2) / scale, y = box[3] + (top + (h - (box[3] - box[1]) * scale) / 2) / scale;
-    const at = ([px, py]) => [(px - x) * scale, (y - py) * scale], under = ([cx, cy, cw, ch], [px, py], pad = 0) => px > cx - pad && px < cx + cw + pad && py > cy - pad && py < cy + ch + pad;
-    const heads = pins.map(at), hidden = covers.map(cover => heads.filter(([px, py]) => under(cover, [px, py - 20], named ? 26 : 13) || under(cover, [px, py])).length + [strokes, outline].reduce((n, list) => n + (list.length ? list.filter(p => under(cover, at(p))).length / list.length : 0), 0));
-    return { frame: [x, y - height / scale, x + width / scale, y], scale, heads, hidden, cost: hidden.reduce((a, b) => a + b, 0) * 2 + Math.log(most / scale) };
+    const w = Math.max(span * .3, width - left - right);
+    const h = Math.max(span * .3, height - top - bottom);
+    const scale = Math.min(w / Math.max(1, box[2] - box[0]), h / Math.max(1, box[3] - box[1]), most);
+    const x = box[0] - (left + (w - (box[2] - box[0]) * scale) / 2) / scale;
+    const y = box[3] + (top + (h - (box[3] - box[1]) * scale) / 2) / scale;
+    const at = ([px, py]) => [(px - x) * scale, (y - py) * scale];
+    const under = ([cx, cy, cw, ch], [px, py], pad = 0) =>
+      px > cx - pad && px < cx + cw + pad && py > cy - pad && py < cy + ch + pad;
+    const heads = pins.map(at);
+    const hidden = covers.map(cover =>
+      heads.filter(([px, py]) =>
+        under(cover, [px, py - 20], named ? 26 : 13) || under(cover, [px, py])).length + [strokes, outline].reduce(
+          (n, list) => n + (list.length ? list.filter(p => under(cover, at(p))).length / list.length : 0),
+          0
+        ));
+    return {
+      frame: [x, y - height / scale, x + width / scale, y],
+      scale,
+      heads,
+      hidden,
+      cost: hidden.reduce((a, b) => a + b, 0) * 2 + Math.log(most / scale)
+    };
   };
   // A pin's head needs room above its point; a circle around a landmark usually has it already.
-  const roomy = ([top, ...rest]) => { let now; for (let tries = 0; tries < 4; tries++) { now = fit([top, ...rest]); const short = Math.max(0, ...now.heads.map(([, y]) => HEAD - y)); if (short < 1) break; top += short; } return now; };
+  const roomy = ([top, ...rest]) => {
+    let now;
+    for (let tries = 0; tries < 4; tries++) {
+      now = fit([top, ...rest]);
+      const short = Math.max(0, ...now.heads.map(([, y]) => HEAD - y));
+      if (short < 1) break;
+      top += short;
+    }
+    return now;
+  };
   const settle = (edges, tries) => {
-    const now = roomy(edges), worst = now.hidden.reduce((at, n, i) => n > .04 && (at < 0 || n > now.hidden[at]) ? i : at, -1); if (worst < 0 || !tries) return now;
+    const now = roomy(edges);
+    const worst = now.hidden.reduce((at, n, i) => n > .04 && (at < 0 || n > now.hidden[at]) ? i : at, -1);
+    if (worst < 0 || !tries) return now;
     const [x, y, w, h] = covers[worst], aside = edges.slice(), over = edges.slice();
-    if (x + w / 2 < width / 2) aside[3] = Math.max(aside[3], x + w + 14); else aside[1] = Math.max(aside[1], width - x + 14);
-    if (y + h / 2 < height / 2) over[0] = Math.max(over[0], y + h + (now.heads.length ? HEAD : 8)); else over[2] = Math.max(over[2], height - y + 8);
+    if (x + w / 2 < width / 2) {
+      aside[3] = Math.max(aside[3], x + w + 14);
+    } else {
+      aside[1] = Math.max(aside[1], width - x + 14);
+    }
+    if (y + h / 2 < height / 2) {
+      over[0] = Math.max(over[0], y + h + (now.heads.length ? HEAD : 8));
+    } else {
+      over[2] = Math.max(over[2], height - y + 8);
+    }
     return [now, settle(aside, tries - 1), settle(over, tries - 1)].reduce((a, b) => b.cost < a.cost - .01 ? b : a);
   };
-  const edge = Math.max(10, span * .1), { frame, scale, cost } = settle([edge, edge * 1.2, edge, edge * 1.2], 2);
+  const edge = Math.max(10, span * .1);
+  const { frame, scale, cost } = settle([edge, edge * 1.2, edge, edge * 1.2], 2);
   return { frame, scale, cost };
 }
 
@@ -55,20 +106,27 @@ export function leanFrom(a, b, scale) {
   if (!a || !b) return 0;
   return (a[0] <= b[0] ? 1 : -1) * .62 * clamp((44 - Math.hypot(a[0] - b[0], a[1] - b[1]) * scale) / 16);
 }
+
 // The pin of a landmark just outside a circle leans away from the line, unless the line runs below it, where no pin stands.
 export function leanFromLine(detail, point, scale) {
-  const line = detail?.hit === false && detail.nearestPoint; if (!line || !point) return 0;
+  const line = detail?.hit === false && detail.nearestPoint;
+  if (!line || !point) return 0;
   return leanFrom(point, line, scale) * 1.5 * clamp(((line[1] - point[1]) * scale + 12) / 12);
 }
 
 export const townsShow = scale => clamp((TOWNS_FADE[1] - 1 / scale) / (TOWNS_FADE[1] - TOWNS_FADE[0]));
 export const showsIsland = (frame, bounds) => frame[3] - frame[1] < (bounds[3] - bounds[1]) * ISLAND_SHARE;
 const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
 // The counties a frame really shows a part of: a county's box alone would fetch half the island next to 南投.
 export function countiesIn(frame, counties) {
-  const near = counties.filter(({ geometry }) => geometry.some(([ring]) => ring.some(([x, y]) => x > frame[0] && x < frame[2] && y > frame[1] && y < frame[3]))), found = new Set(near.map(c => c.id)), others = counties.filter(c => !found.has(c.id));
+  const near = counties.filter(({ geometry }) => geometry.some(([ring]) => ring.some(([x, y]) =>
+    x > frame[0] && x < frame[2] && y > frame[1] && y < frame[3])));
+  const found = new Set(near.map(c => c.id));
+  const others = counties.filter(c => !found.has(c.id));
   // No border in sight: the frame lies inside one county.
-  const inside = others.length && regionAt([(frame[0] + frame[2]) / 2, (frame[1] + frame[3]) / 2], others); if (inside) found.add(inside.id);
+  const inside = others.length && regionAt([(frame[0] + frame[2]) / 2, (frame[1] + frame[3]) / 2], others);
+  if (inside) found.add(inside.id);
   return [...found];
 }
 
@@ -76,8 +134,13 @@ export function countiesIn(frame, counties) {
 export function townPacks(load, most = 8) {
   const packs = new Map();
   return Object.assign(async counties => (await Promise.all(counties.map(county => {
-    const pack = packs.get(county) || load(`town-${county}`).catch(error => { packs.delete(county); throw error; });
-    packs.delete(county); packs.set(county, pack); while (packs.size > most) packs.delete(packs.keys().next().value);
+    const pack = packs.get(county) || load(`town-${county}`).catch(error => {
+      packs.delete(county);
+      throw error;
+    });
+    packs.delete(county);
+    packs.set(county, pack);
+    while (packs.size > most) packs.delete(packs.keys().next().value);
     return pack;
   }))).flat(), { packs });
 }
@@ -161,6 +224,7 @@ export function placeNames(towns, frame, scale, options = {}) {
   }
   return names;
 }
+
 // About 520 spots spread evenly over a map of this size.
 function gridOf(width, height) {
   const step = Math.max(9, Math.sqrt(width * height / 520));
@@ -170,40 +234,93 @@ function gridOf(width, height) {
   }
   return spots;
 }
+
 // Points every seven pixels along a line, so names can keep clear of it.
 function dotsAlong(points) {
   const dots = [];
   for (let i = 1; i < points.length; i++) {
     const [fromX, fromY] = points[i - 1], [toX, toY] = points[i];
     const count = Math.max(1, Math.min(80, Math.ceil(Math.hypot(toX - fromX, toY - fromY) / 7)));
-    for (let k = 0; k <= count; k++) dots.push([fromX + (toX - fromX) * k / count, fromY + (toY - fromY) * k / count]);
+    for (let k = 0; k <= count; k++) {
+      dots.push([fromX + (toX - fromX) * k / count, fromY + (toY - fromY) * k / count]);
+    }
   }
   return dots;
 }
 
 // Text that stays readable over lines, upright on a map whose y axis points up.
 export function mapText(c, text, [x, y], scale, { size, color, halo, alpha = 1, align = 'center' }) {
-  c.save(); c.translate(x, y); c.scale(1 / scale, -1 / scale); c.font = `700 ${size}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round';
-  c.globalAlpha = alpha * .8; c.strokeStyle = halo; c.lineWidth = size * .3; c.strokeText(text, 0, 0); c.globalAlpha = alpha; c.fillStyle = color; c.fillText(text, 0, 0); c.restore();
+  c.save();
+  c.translate(x, y);
+  c.scale(1 / scale, -1 / scale);
+  c.font = `700 ${size}px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif`;
+  c.textAlign = align;
+  c.textBaseline = 'middle';
+  c.lineJoin = 'round';
+  c.globalAlpha = alpha * .8;
+  c.strokeStyle = halo;
+  c.lineWidth = size * .3;
+  c.strokeText(text, 0, 0);
+  c.globalAlpha = alpha;
+  c.fillStyle = color;
+  c.fillText(text, 0, 0);
+  c.restore();
 }
+
 // How far off, written beside the dashed line: null when the line is too short to carry it. box is its place in screen pixels
 // from the middle of the line, for whatever has to keep clear of it.
 export function gapLabel(line, text, scale, size = 13) {
   if (!line || !text) return null;
-  const [a, b] = line, dx = (b[0] - a[0]) * scale, dy = (b[1] - a[1]) * scale, length = Math.hypot(dx, dy), wide = text.length * size * .56; if (length < wide + 34) return null;
+  const [a, b] = line;
+  const dx = (b[0] - a[0]) * scale;
+  const dy = (b[1] - a[1]) * scale;
+  const length = Math.hypot(dx, dy);
+  const wide = text.length * size * .56;
+  if (length < wide + 34) return null;
   // Off to the upper side of the line, far enough for a steep line to miss the words.
-  const side = dx >= 0 ? 1 : -1, nx = -dy / length * side, ny = dx / length * side, off = Math.abs(nx) * wide / 2 + Math.abs(ny) * size * .6 + 5;
+  const side = dx >= 0 ? 1 : -1;
+  const nx = -dy / length * side;
+  const ny = dx / length * side;
+  const off = Math.abs(nx) * wide / 2 + Math.abs(ny) * size * .6 + 5;
   return { text, size, at: [(a[0] + b[0]) / 2 + nx * off / scale, (a[1] + b[1]) / 2 + ny * off / scale], wide };
 }
+
 export function paintNames(c, names, scale, ink, alpha = 1) {
-  for (const n of names) mapText(c, n.text, n.at, scale, { size: n.size, color: n.color || ink.muted, halo: ink.halo, alpha: alpha * (n.color ? 1 : .9) });
+  for (const n of names) {
+    mapText(c, n.text, n.at, scale, {
+      size: n.size,
+      color: n.color || ink.muted,
+      halo: ink.halo,
+      alpha: alpha * (n.color ? 1 : .9)
+    });
+  }
 }
+
 // The town lines of a frame, and the answer's own town tinted in gold, the colour of an answer in every game.
 export function paintTowns(c, towns, frame, scale, ink, { alpha = 1, lines = true, home = null } = {}) {
-  c.save(); c.lineJoin = 'round';
-  if (home) { c.globalAlpha = alpha * (ink.theme === 'night' ? .13 : .17); c.fillStyle = ink.answer; trace(c, home.geometry, 'fill', 'nonzero'); }
-  if (lines) { c.globalAlpha = alpha * .8; c.strokeStyle = ink.countyLine; c.lineWidth = 1 / scale; c.setLineDash([4 / scale, 3 / scale]); for (const t of towns) if (meets(t.bounds, frame)) trace(c, t.geometry, 'stroke'); c.setLineDash([]); }
-  if (home) { c.globalAlpha = alpha * .55; c.strokeStyle = ink.answer; c.lineWidth = 1.5 / scale; trace(c, home.geometry, 'stroke'); }
+  c.save();
+  c.lineJoin = 'round';
+  if (home) {
+    c.globalAlpha = alpha * (ink.theme === 'night' ? .13 : .17);
+    c.fillStyle = ink.answer;
+    trace(c, home.geometry, 'fill', 'nonzero');
+  }
+  if (lines) {
+    c.globalAlpha = alpha * .8;
+    c.strokeStyle = ink.countyLine;
+    c.lineWidth = 1 / scale;
+    c.setLineDash([4 / scale, 3 / scale]);
+    for (const t of towns) {
+      if (meets(t.bounds, frame)) trace(c, t.geometry, 'stroke');
+    }
+    c.setLineDash([]);
+  }
+  if (home) {
+    c.globalAlpha = alpha * .55;
+    c.strokeStyle = ink.answer;
+    c.lineWidth = 1.5 / scale;
+    trace(c, home.geometry, 'stroke');
+  }
   c.restore();
 }
 
@@ -227,6 +344,7 @@ export function islandCorner(bounds, { corner: [left, top], height, stamp = null
   const fits = high >= 58 && !hits(below) && y + high < floor - 8;
   return fits ? [x, y, high] : null;
 }
+
 // Starts a download unless it is done or under way. Only a success is recorded: after a failure the next look asks again.
 // store: { done: Set, pending: Map, version }, version counts what has arrived.
 export function fetchOnce(store, key, load, use) {
@@ -241,13 +359,40 @@ export function fetchOnce(store, key, load, use) {
 
 // The island on a small card, [x, y] its top left corner and height its full height; a frame on it marks what the map shows.
 export const islandWidth = (bounds, height) => (height - 10) * (bounds[2] - bounds[0]) / (bounds[3] - bounds[1]) + 12;
+
 export function paintIsland(c, { land, bounds }, frame, [x, y], height, ink, { density = 1, alpha = 1 } = {}) {
-  const [x0, y0, x1, y1] = bounds, tall = (height - 10) * density, k = tall / (y1 - y0), wide = islandWidth(bounds, height) * density, high = height * density;
-  c.save(); c.globalAlpha = alpha * .92; c.beginPath(); if (c.roundRect) c.roundRect(x, y, wide, high, 7 * density); else c.rect(x, y, wide, high);
-  c.fillStyle = ink.card; c.fill(); c.globalAlpha = alpha; c.strokeStyle = ink.rule; c.lineWidth = density; c.stroke(); c.clip();
-  c.translate(x + (wide - (x1 - x0) * k) / 2, y + 5 * density + tall); c.scale(k, -k); c.translate(-x0, -y0); c.fillStyle = ink.countyLine; trace(c, land, 'fill', 'nonzero');
-  const side = Math.max(frame[2] - frame[0], frame[3] - frame[1], 8 * density / k), room = 3.5 * density / k;
+  const [x0, y0, x1, y1] = bounds;
+  const tall = (height - 10) * density;
+  const k = tall / (y1 - y0);
+  const wide = islandWidth(bounds, height) * density;
+  const high = height * density;
+  c.save();
+  c.globalAlpha = alpha * .92;
+  c.beginPath();
+  if (c.roundRect) {
+    c.roundRect(x, y, wide, high, 7 * density);
+  } else {
+    c.rect(x, y, wide, high);
+  }
+  c.fillStyle = ink.card;
+  c.fill();
+  c.globalAlpha = alpha;
+  c.strokeStyle = ink.rule;
+  c.lineWidth = density;
+  c.stroke();
+  c.clip();
+  c.translate(x + (wide - (x1 - x0) * k) / 2, y + 5 * density + tall);
+  c.scale(k, -k);
+  c.translate(-x0, -y0);
+  c.fillStyle = ink.countyLine;
+  trace(c, land, 'fill', 'nonzero');
+  const side = Math.max(frame[2] - frame[0], frame[3] - frame[1], 8 * density / k);
+  const room = 3.5 * density / k;
   // The mark stays whole at the ends of the island.
-  const cx = clamp((frame[0] + frame[2]) / 2, x0 + side / 2 - room, x1 - side / 2 + room), cy = clamp((frame[1] + frame[3]) / 2, y0 + side / 2 - room, y1 - side / 2 + room);
-  c.strokeStyle = ink.mine; c.lineWidth = 2 * density / k; c.strokeRect(cx - side / 2, cy - side / 2, side, side); c.restore();
+  const cx = clamp((frame[0] + frame[2]) / 2, x0 + side / 2 - room, x1 - side / 2 + room);
+  const cy = clamp((frame[1] + frame[3]) / 2, y0 + side / 2 - room, y1 - side / 2 + room);
+  c.strokeStyle = ink.mine;
+  c.lineWidth = 2 * density / k;
+  c.strokeRect(cx - side / 2, cy - side / 2, side, side);
+  c.restore();
 }

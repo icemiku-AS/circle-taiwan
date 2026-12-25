@@ -1,8 +1,8 @@
 // Home atlas: a quiet map sheet of the island and a strip of postcards that tours real places.
 // The postcards come from the same reviewed catalogue as the questions; a card that later turns up as a question is just luck.
 import { thinRing } from './outlines.js';
+import { esc } from './page.js';
 import { SEAS, WAVE, letters, shoreRings, waveSpots } from './sea.js';
-const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KM = 1000, GRID = 50 * KM, HEIGHT = 1000, PAD = 28, CARDS = 10, DWELL = 6000;
 
 export function shuffled(values, random = Math.random) {

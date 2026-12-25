@@ -9,6 +9,7 @@ import { playCards } from '../public/play-cards.js';
 import { SoloGame, createSoloRecord, selectQuestions } from '../public/solo-game.js';
 import { COUNTY_TOUR, RULES_VERSION, SURVIVAL, SWEEP, isTimed, validateSettings } from '../shared/rules.js';
 import { loadCatalog } from '../server/catalog.js';
+import { flat, pageCode } from './source.js';
 
 const data = loadCatalog().publicData(), regions = data.regions, HSINCHU = '10004';
 const settings = s => validateSettings({ count: 5, ...s }, 'single', regions);
@@ -92,7 +93,7 @@ test('挑戰連結的名字與成績在頁面最前面就離開網址，統計�
 });
 
 test('今日五題與朋友的挑戰載入失敗時，不提供換成高手模式：計分不同就不能比', async () => {
-  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  const app = pageCode();
   assert.match(app, /clueFailure && !plan\?\.date && !plan\?\.rival \? '<button data-action="use-hard">/);
 });
 
@@ -110,7 +111,7 @@ test('景點知道自己在哪個鄉鎮，揭曉可以寫到鄉鎮', () => {
 });
 
 test('多人：大廳用玩法圖卡，離開房間在開始鈕旁邊；排名每人一列，每題都看得到，加入的人也看得到這局要玩什麼', async () => {
-  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), part = (from, to) => app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from)));
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8'), part = (from, to) => flat(app.slice(app.indexOf(from), app.indexOf(to, app.indexOf(from))));
   assert.match(part('function settingsFields(', '\n}'), /step\('玩法', playCards\(s\.play\)/); assert.doesNotMatch(app, /play-switch/);
   const lobby = part('function renderLobby()', '\nfunction renderState()'); assert.match(lobby, /class="lobby-actions"><button data-action="leave">離開房間<\/button>\$\{host \? /); assert.match(lobby, /\$\{tripTicket\(chosen\)\}/);
   const standings = part('function standingsHTML(', '\n}'); assert.match(standings, /medal-\$\{p\.rank\}/); assert.match(standings, /p\.perQuestion\.map/); assert.match(standings, /playerIdentity\(p\)/, 'names are escaped there');

@@ -4,7 +4,7 @@
   --paper: #f3ead7; --paper-deep: #e8dabb; --surface: #fcf8ef; --ink: #2a2620; --muted: #6e6455; --line: #dfd2b8;
   --accent: #4a6b5a; --accent-deep: #34503f; --accent-soft: #e4ebe5; --red: #c23a2e; --red-deep: #9e2a20; --red-soft: #f7e3de; --gold: #d9bf86;
   --card: #fffdf7; --paper-light: #fffaf0; --shadow: #2a2620; --hairline: #c9a96a; --grain: #7a5a2a; --gloss: #ffffff80; --backdrop: #34503f66;
-  --land: #fffaf0; --atlas-sea: #f6eedd; --pin-rim: #fffaf0; --on-red: #fff; --heart-on: #ffd9d4; --ink-soft: #3b352c; --faint: #a89670;
+  --land: #fffaf0; --atlas-sea: #f6eedd; --pin-rim: #fffaf0; --on-red: #fff; --heart-on: #ffd9d4; --ink-soft: #3b352c;
   --track: #d8d0bf; --track-soft: #ece2cc; --slot: #c9b993; --gold-deep: #c9a24a; --sun: #8a6a1f;
   --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   /* Chinese beside the figures (分, 第 1／5 題) keeps the page's typeface instead of the thin fallback of monospace. */
@@ -18,7 +18,7 @@
   --paper: #061722; --paper-deep: #041018; --surface: #0c2530; --ink: #e9f6f2; --muted: #8fb4ad; --line: #1f4651;
   --accent: #2fd2b0; --accent-deep: #8ff0db; --accent-soft: #10393d; --red: #ff7a59; --red-deep: #ff9b80; --red-soft: #3b2420; --gold: #ffd27a;
   --card: #0f2c37; --paper-light: #0c2e3c; --shadow: #000000; --hairline: #2fd2b0; --grain: #2fd2b0; --gloss: #ffffff12; --backdrop: #000000a6;
-  --land: #10333a; --atlas-sea: #041018; --pin-rim: #08202b; --on-red: #08202b; --heart-on: #7a2412; --ink-soft: #cfe6e0; --faint: #6f9690;
+  --land: #10333a; --atlas-sea: #041018; --pin-rim: #08202b; --on-red: #08202b; --heart-on: #7a2412; --ink-soft: #cfe6e0;
   --track: #24505a; --track-soft: #173c45; --slot: #2e6a66; --gold-deep: #ffd27a; --sun: #ffd27a;
 }
 * { box-sizing: border-box; }
@@ -305,7 +305,6 @@ input, select { width: 100%; min-width: 0; min-height: 44px; padding: 8px 11px; 
 .data-notes { padding-block: 30px; }
 .data-notes pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 13px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.spacer { flex: 1; }
 .card { padding: 24px; border: 1px solid var(--line); background: var(--surface); border-radius: 18px; margin-block: 20px; }
 .join { margin-top: 22px; }
 .join .row label { flex: 1; min-width: 160px; }

@@ -8,6 +8,7 @@ import { DAY, NIGHT } from '../public/theme.js';
 import { dailyDays, saveDaily } from '../public/daily.js';
 import { recentQuestions, rememberQuestions } from '../public/recent.js';
 import { localStore } from '../public/storage.js';
+import { pageCode } from './source.js';
 
 const memory = (seed = {}) => { const values = new Map(Object.entries(seed)); return { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)) }; };
 const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
@@ -120,15 +121,16 @@ test('教學蓋住第一題時不計時：關掉後第一題重新起算，已�
 });
 
 test('教學、音效與震動接上遊戲：第一局第一題、蓋章、倒數、結算，以及頁首與說明裡的開關', async () => {
-  const [app, html, css, touch] = await Promise.all(['public/app.js', 'public/index.html', 'public/style.css', 'public/touch.js'].map(f => readFile(f, 'utf8')));
-  assert.match(app, /if \(newQuestion && answering && \(tap \? tapTutorialPending : tutorialPending\) && single && q\.number === 1\) openTutorial\(true\);/);
+  const app = pageCode();
+  const [html, css, touch] = await Promise.all(['public/index.html', 'public/style.css', 'public/touch.js'].map(f => readFile(f, 'utf8')));
+  assert.match(app, /if \(newQuestion && answering && \(tap \? tapTutorialPending : tutorialPending\) && single && q\.number === 1\) \{ openTutorial\(true\); \}/);
   assert.match(app, /function closeTutorial\(\) \{[\s\S]*?if \(coachAuto && state\?\.local\) solo\?\.restartClock\(\);[\s\S]*?dialog\.close\(\);/);
   assert.match(app, /addEventListener\('keydown', e => \{ if \(e\.key === 'Escape'\) \{ e\.preventDefault\(\); closeTutorial\(\); \} \}\)/);
   assert.match(app, /const haptic = kind => \{ if \(sound\.on && coarsePointer\(\)\)/);
   assert.match(app, /sound\.play\(stampSound\(verdict\.tier\)\); haptic\('stamp'\);/);
   assert.match(app, /if \(finishCue !== finished\) \{ finishCue = finished; sound\.play\('finish'\); \}/);
   assert.match(app, /timerCue\(q, remain, time\);/);
-  assert.match(app, /for \(const type of \['pointerdown', 'touchend', 'keydown'\]\) document\.addEventListener\(type, \(\) => sound\.unlock\(\)/);
+  assert.match(app, /for \(const type of \['pointerdown', 'touchend', 'keydown'\]\) \{ document\.addEventListener\(type, \(\) => sound\.unlock\(\)/);
   assert.doesNotMatch(app, /\$\{D\}/);
   assert.equal(html.match(/data-action="toggle-sound"/g)?.length, 2, 'home header and play header');
   assert.match(html, /<dialog id="coach-dialog" class="coach-dialog" aria-labelledby="coach-title"><\/dialog>/);

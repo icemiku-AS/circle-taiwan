@@ -268,7 +268,7 @@ async function checkLighterDownloads(client, manifest, unpack) {
     assert.match((await ask({ action: 'score', regionId: 'nowhere', points: [[0, 0]], bounds: null })).error, /尚未就緒/);
   } finally { Object.assign(globalThis, previous); for (const name of ['onmessage', 'postMessage', 'polygonClipping', 'polyclip']) delete globalThis[name]; }
   const page = await readFile(join(client, 'index.html'), 'utf8'), app = await readFile(join(client, 'app.js'), 'utf8');
-  for (const [, file] of app.matchAll(/^import [^'\n]*'\.\/([^']+)';/gm)) assert.ok(page.includes(`<link rel="modulepreload" href="/${file}">`), file);
+  for (const [, file] of app.matchAll(/^import [^']*'\.\/([^']+)';/gm)) assert.ok(page.includes(`<link rel="modulepreload" href="/${file}">`), file);
   for (const url of ['/assets/current.json', manifest.catalog.url]) assert.ok(page.includes(`<link rel="preload" href="${url}" as="fetch" crossorigin>`));
 }
 
