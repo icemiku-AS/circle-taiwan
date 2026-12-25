@@ -5,6 +5,8 @@ import { extentForQuestion, displayName } from '../shared/rules.js';
 import { landmarkRulesForSettings, tapRulesForSettings } from '../shared/scoring.js';
 
 const newId=()=>crypto.randomUUID();
+// The room waits this long past the end of a question for answers still on their way; whoever is missing then counts as not answered.
+export const ANSWER_GRACE=10000;
 export class MultiplayerHTTP {
   constructor({releaseId,manifest,data,capture,storage,fetch:fetcher=(...args)=>globalThis.fetch(...args),engineFactory=(...args)=>new SoloEngine(...args),document:doc=globalThis.document}={}) {
     Object.assign(this,{releaseId,manifest,data,capture,fetcher,engineFactory,doc});
@@ -174,14 +176,21 @@ export class MultiplayerHTTP {
     }}finally{this.running=false;this.schedulePoll();}
   }
   stopPolling(){this.generation++;clearTimeout(this.timer);this.timer=null;this.pollController?.abort();}
+  moveOnAt() {
+    const s=this.summary;
+    if(s.phase==='reveal')return Number.isFinite(s.nextAt)?s.nextAt:Infinity;
+    // An answer of this player that is still being scored or sent goes first.
+    return s.phase==='playing'&&!(this.pending&&!this.localError)?s.deadline+ANSWER_GRACE:Infinity;
+  }
   schedulePoll(retryDelay=0) {
     clearTimeout(this.timer);this.timer=null;
     if(this.readyState!==1||!this.session||!this.summary||this.hidden||this.final)return;
     const s=this.summary,me=this.state?.players.find(p=>p.id===this.state.you);
     let delay=s.phase==='lobby'||s.phase==='reveal'?4500:2500;
     if(s.phase==='playing'&&!me?.submitted&&this.now()<s.deadline)delay=s.deadline-this.now()+100;
-    // The host moves the room on. Everyone else looks a moment later, one seat after another, and steps in only if nobody did.
-    if(s.phase==='reveal'&&Number.isFinite(s.nextAt))delay=Math.min(delay,Math.max(0,s.nextAt+(s.you===s.host?0:1000+200*s.you)-this.now()));
+    // The host moves the room on: to the reveal when somebody never answers, and to the next question. Everyone else looks a
+    // moment later, one seat after another, and steps in only if nobody did.
+    delay=Math.min(delay,Math.max(0,this.moveOnAt()+(s.you===s.host?0:1000+200*s.you)-this.now()));
     const generation=this.generation;
     this.timer=setTimeout(async()=>{
       if(generation!==this.generation)return;
@@ -189,11 +198,13 @@ export class MultiplayerHTTP {
       let retryDelay=0;
       try{
         const current=this.summary;
-        const due=current.phase==='reveal'&&Number.isFinite(current.nextAt)&&this.now()>=current.nextAt;
+        const due=this.now()>=this.moveOnAt();
         if(due&&current.you!==current.host)await this.syncOnce(this.pollController.signal);
-        if(due&&this.summary.round===current.round&&this.summary.phase==='reveal'){
-          try{await this.command({type:'next',gameId:current.game,questionId:current.round});}
-          catch(error){if(!['round_changed','reveal_active'].includes(error.code))throw error;retryDelay=4500;await this.syncOnce(this.pollController.signal);}
+        if(due&&this.summary.round===current.round&&this.summary.phase===current.phase){
+          // An answer that could not be sent gets one more try before the question closes without it.
+          if(current.phase==='playing'&&this.pending?.answer){retryDelay=4500;await this.upload();}
+          else try{await this.command({type:current.phase==='reveal'?'next':'force-settle',gameId:current.game,questionId:current.round});}
+          catch(error){if(!['round_changed','reveal_active','grace_active'].includes(error.code))throw error;retryDelay=4500;await this.syncOnce(this.pollController.signal);}
         }else if(!due)await this.syncOnce(this.pollController.signal);
       }
       catch(error){if(error.name!=='AbortError'){

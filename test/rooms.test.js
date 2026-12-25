@@ -244,6 +244,29 @@ test('房間自動換題：共用期限、原子推進、舊局與身分限制',
     assert.equal(state.summary.phase, 'lobby'); assert.equal(state.summary.nextAt, null); assert.equal(state.summary.deadline, null);
   });
 
+  await t.test('有人沒送出：時間到十秒後誰都能揭曉，同時到達只算一次；缺的人記為未交卷', async () => {
+    let { state, players } = await start(); const settle = { ...next(state), type: 'force-settle' };
+    await request(submit(state), players[1]); state = await request(submit(state), players[2]); assert.equal(state.summary.phase, 'playing');
+    at = state.summary.deadline + 9999; assert.equal((await request(settle, players[1], 409)).error, 'grace_active');
+    at++; const version = state.summary.version, both = await Promise.all([request(settle, players[1]), request(settle, players[2])]);
+    for (const value of both) { assert.equal(value.summary.phase, 'reveal'); assert.equal(value.summary.version, version + 1); assert.equal(value.summary.nextAt, at + 10000); }
+    state = await poll(players[0]); assert.deepEqual(players.map(p => state.details.rounds[0].results[p.id].status), ['forced_missing', 'ok', 'ok']);
+    assert.equal((await request(submit(state), players[0], 409)).error, 'round_closed', 'too late');
+    at = state.summary.nextAt; state = await request(next(state), players[1]); assert.equal(state.summary.index, 1);
+  });
+
+  await t.test('按了離開的人不再等：最後一位送出就揭曉，剩下的人都送出後才離開也立刻揭曉', async () => {
+    let { state, players } = await start();
+    await request({ type: 'leave' }, players[2]); await request(submit(state), players[0]);
+    assert.equal((await poll(players[0])).summary.phase, 'playing');
+    state = await request(submit(state), players[1]); assert.equal(state.summary.phase, 'reveal', 'the last one still here');
+    assert.equal(state.details.rounds[0].results[players[2].id].status, 'forced_missing');
+    const other = await start(); await request(submit(other.state), other.players[0]); await request(submit(other.state), other.players[1]);
+    assert.equal((await poll(other.players[0])).summary.phase, 'playing'); await request({ type: 'leave' }, other.players[2]);
+    state = await poll(other.players[0]); assert.equal(state.summary.phase, 'reveal'); assert.equal(state.summary.nextAt, at + 10000); assert.equal(state.details.rounds[0].results[other.players[2].id].status, 'forced_missing');
+    at += 1000; await request({ type: 'leave' }, other.players[1]); assert.equal((await poll(other.players[0])).summary.nextAt, at + 9000, 'leaving during a reveal does not restart it');
+  });
+
   await t.test('房主手動與多人自動同時到達只前進一次', async () => {
     let { state, players } = await start();
     state = await reveal(state, players);

@@ -32,7 +32,7 @@ export function applyInk(name) {
 
 // Room colours are picked for paper; on the night sea the darker ones (blue, purple, grey) vanish, so each gets a lit twin.
 const NIGHT_PLAYERS = { '#D55E00': '#FF8A4C', '#0072B2': '#5AB8FF', '#CC79A7': '#F2A6D0', '#9A7300': '#E6B53C', '#5B3F8C': '#B49BF0', '#009E73': '#3FE3B2', '#B14444': '#FF7B7B', '#495057': '#C3CBD2' };
-export const tone = color => (INK.theme === 'night' && typeof color === 'string' && NIGHT_PLAYERS[color.toUpperCase()]) || color;
+export const tone = (color, theme = INK.theme) => (theme === 'night' && typeof color === 'string' && NIGHT_PLAYERS[color.toUpperCase()]) || color;
 
 // The terrain clue is a light hillshade baked into images. At night it is remapped to dark teal by brightness, which keeps the
 // light-and-shadow contrast of the relief; nothing else about the clue changes. The overview copy is cached per image. Detail

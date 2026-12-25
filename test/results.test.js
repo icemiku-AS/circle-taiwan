@@ -85,7 +85,7 @@ test('挑戰連結：壞掉、被改過或題目換版時說得清楚，不會�
 
 test('挑戰連結的名字與成績在頁面最前面就離開網址，統計程式看不到；重新整理還在', async () => {
   const [boot, page] = await Promise.all(['../public/theme-boot.js', '../public/index.html'].map(f => readFile(new URL(f, import.meta.url), 'utf8'))), seen = new Map(), replaced = [];
-  const context = { location: { hash: '#c=abc', pathname: '/', search: '?x=1', origin: 'https://example.test' }, history: { replaceState: (...a) => replaced.push(a[2]) }, localStorage: { getItem: () => null }, sessionStorage: { setItem: (k, v) => seen.set(k, v), getItem: k => seen.get(k) }, document: {}, addEventListener() {} };
+  const context = { location: { hash: '#c=abc', pathname: '/', search: '?x=1', origin: 'https://example.test' }, history: { replaceState: (...a) => replaced.push(a[2]) }, localStorage: { getItem: () => null }, sessionStorage: { setItem: (k, v) => seen.set(k, v), getItem: k => seen.get(k) }, document: { documentElement: { dataset: {} } }, addEventListener() {} };
   context.globalThis = context; vm.runInNewContext(boot, context); assert.deepEqual([replaced, seen.get('circle-challenge'), context.circleChallenge], [['/?x=1'], '#c=abc', '#c=abc']);
   replaced.length = 0; context.location.hash = '#other'; vm.runInNewContext(boot, context); assert.deepEqual(replaced, []);
   assert.match(page.match(/<script[^>]*>/)[0], /theme-boot\.js/, 'nothing runs before it');
@@ -140,5 +140,5 @@ test('首頁與結算：玩法是兩張圖卡；手機先看到玩法，地圖�
   assert.match(app, /const NO_NAME = '玩家';/); assert.match(app, /寫上你的名字/); assert.match(app, /sender: senderName\(\)/);
   // People post screenshots of the postcard, so the buttons stay off it.
   const postcard = app.slice(app.indexOf('function postcardHTML('), app.indexOf('function stampRow(')); assert.ok(postcard.length > 500); assert.doesNotMatch(postcard, /summary-actions|data-action/); assert.match(postcard, /circle\.hiyaowl\.com/);
-  assert.match(app, /'下載成績'/); assert.match(app, /'複製成績'/); assert.doesNotMatch(app, /下載明信片/);
+  assert.match(app, /'分享成績'/); assert.match(app, /'複製成績'/); assert.doesNotMatch(app, /下載(明信片|成績)/);
 });

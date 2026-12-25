@@ -1,20 +1,27 @@
 import { drawPath, drawLandmarkTarget, drawPlayerPin } from './map.js';
 import { paintShallows, shoreRings } from './sea.js';
-// Postcards are printed on paper: share images keep the day palette whatever theme the page shows.
-import { DAY as INK } from './theme.js';
+import { DAY, NIGHT, tone } from './theme.js';
 import { SURVIVAL, inPoints, isTap, poolName, scoreKind } from '../shared/rules.js';
 import { stampVerdict, stampDate, stampTilt } from './passport.js';
 import { clockText, durationText, outcome, shownScore } from './outcome.js';
 
 const SERIF = '"Noto Serif TC", "Songti TC", "PMingLiU", serif', SANS = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 const CREDIT = landmark => `${landmark ? '景點：交通部觀光署、Wikidata、© OpenStreetMap 貢獻者；' : ''}行政邊界：內政部國土測繪中心／政府資料開放授權條款第 1 版`;
-export const STAMP_COLORS = { perfect: INK.red, great: INK.red, hit: INK.red, near: INK.red, miss: INK.muted, skip: INK.muted, none: INK.muted, void: INK.muted };
+// The two looks a score picture can have: the map colours, and what only the picture uses. strong: titles; figure: the big number;
+// sheet: paper lying on the card; under: the paper showing through a stamp; best, soft, deep, onRed: the round marks of a room.
+const LOOKS = {
+  day: { ...DAY, strong: DAY.coast, figure: DAY.red, brand: DAY.accent, sheet: '#fffdf7', under: '#fcf8efd9', shadow: '#2a262026', stripes: [DAY.red, DAY.accent], stamp: [DAY.accent, DAY.card], best: '#f3dfae', soft: '#efd2cb', deep: '#9e2a20', onRed: '#fffdf7' },
+  night: { ...NIGHT, strong: '#8ff0db', figure: '#ffd27a', brand: NIGHT.accent, sheet: '#0f2c37', under: '#0d2731d9', shadow: '#00000066', stripes: ['#a35646', '#1f806f'], stamp: ['#10474a', '#8ff0db'], best: '#4a4530', soft: '#4d2f29', deep: '#ff9b80', onRed: '#08202b' }
+};
+// The look of the picture being drawn. A picture is drawn in one go, so its first line sets this for everything after it.
+let INK = LOOKS.day;
+const stampColor = tier => ['perfect', 'great', 'hit', 'near'].includes(tier) ? INK.red : INK.muted;
 
 // A round rubber stamp: a verdict, with a line under it if there is one, tilted the same way as on screen.
 export function drawStamp(c, x, y, radius, verdict, line, tilt = -8, color = INK.red) {
   c.save(); c.translate(x, y); c.rotate(tilt * Math.PI / 180);
   c.globalAlpha = .9; c.strokeStyle = color; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillStyle = '#fcf8efd9'; c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2); c.fill(); c.fillStyle = color;
+  c.fillStyle = INK.under; c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2); c.fill(); c.fillStyle = color;
   c.lineWidth = radius * .07; c.stroke();
   c.lineWidth = radius * .025; c.beginPath(); c.arc(0, 0, radius * .84, 0, Math.PI * 2); c.stroke();
   c.font = `900 ${Math.round(radius * (line ? verdict.length > 2 ? .35 : .44 : verdict.length > 2 ? .36 : .56))}px ${SERIF}`; c.fillText(verdict, 0, line ? -radius * .14 : radius * .03, radius * 1.5);
@@ -25,7 +32,7 @@ export function drawStamp(c, x, y, radius, verdict, line, tilt = -8, color = INK
 function airmailBorder(c, width, height, band = 14) {
   c.save(); c.beginPath(); c.rect(0, 0, width, height); c.rect(band, band, width - band * 2, height - band * 2); c.clip('evenodd');
   for (let k = 0, i = -height; i < width + height; k++, i += 56) {
-    c.fillStyle = k % 2 ? INK.accent : INK.red;
+    c.fillStyle = INK.stripes[k % 2];
     c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 28, 0); c.lineTo(i + 28 - height, height); c.lineTo(i - height, height); c.closePath(); c.fill();
   }
   c.restore();
@@ -37,11 +44,11 @@ function postageStamp(c, data, x, y, width, height) {
   c.fillStyle = INK.paper;
   for (let i = 0; i <= width + 16; i += 16) { for (const yy of [y - 8, y + height + 8]) { c.beginPath(); c.arc(x - 8 + i, yy, 4.5, 0, Math.PI * 2); c.fill(); } }
   for (let i = 0; i <= height + 16; i += 16) { for (const xx of [x - 8, x + width + 8]) { c.beginPath(); c.arc(xx, y - 8 + i, 4.5, 0, Math.PI * 2); c.fill(); } }
-  c.fillStyle = INK.accent; c.fillRect(x, y, width, height);
+  c.fillStyle = INK.stamp[0]; c.fillRect(x, y, width, height);
   const b = data.bounds, s = Math.min((width - 40) / (b[2] - b[0]), (height - 64) / (b[3] - b[1]));
   c.save(); c.translate(x + width / 2, y + (height - 26) / 2 + 4); c.scale(s, -s); c.translate(-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2);
-  drawPath(c, data.land); c.fillStyle = INK.card; c.fill('nonzero'); c.restore();
-  c.fillStyle = INK.card; c.font = `700 20px ${SERIF}`; c.textAlign = 'center'; c.fillText('臺灣', x + width / 2, y + height - 16);
+  drawPath(c, data.land); c.fillStyle = INK.stamp[1]; c.fill('nonzero'); c.restore();
+  c.fillStyle = INK.stamp[1]; c.font = `700 20px ${SERIF}`; c.textAlign = 'center'; c.fillText('臺灣', x + width / 2, y + height - 16);
   c.restore();
 }
 
@@ -185,7 +192,7 @@ export function revealBounds(target, points, targetPoint, extent, share = .22) {
 }
 
 let shore = { land: null, rings: null };
-// ink: the page passes its live palette for on-screen thumbnails; share images use the day palette. scope.lines are the
+// ink: the page passes its live palette for on-screen thumbnails; score pictures use their own look. scope.lines are the
 // county lines, so a small map still says where in Taiwan it is; scope.density is canvas pixels per screen pixel.
 export function comparison(context, data, round, playerId, x, y, width, height, scope = {}, ink = INK) {
   const points = round.points, result = round.results[playerId];
@@ -244,14 +251,14 @@ function postcard(data, state, { mark, label, record, value, unit, detail, below
   const c = canvas.getContext('2d'); c.fillStyle = INK.paper; c.fillRect(0, 0, canvas.width, canvas.height);
   airmailBorder(c, canvas.width, canvas.height, 18);
   c.fillStyle = INK.card; c.fillRect(28, 28, canvas.width - 56, canvas.height - 56);
-  const brand = line(c, '圈出台灣', LEFT, 104, { size: 38, weight: 900, family: SERIF, color: INK.accent });
+  const brand = line(c, '圈出台灣', LEFT, 104, { size: 38, weight: 900, family: SERIF, color: INK.brand });
   line(c, mark, LEFT + brand + 18, 102, { size: 24, weight: 700, color: INK.red });
-  line(c, trip.title.replace(' · ', '・'), LEFT, 182, { size: 54, width: 600, weight: 900, family: SERIF, color: INK.coast });
+  line(c, trip.title.replace(' · ', '・'), LEFT, 182, { size: 54, width: 600, weight: 900, family: SERIF, color: INK.strong });
   line(c, trip.sub, LEFT, 226, { size: 25, width: 600, color: INK.muted });
-  const labelled = line(c, label, LEFT, 292, { size: 25, weight: 700, color: INK.coast });
+  const labelled = line(c, label, LEFT, 292, { size: 25, weight: 700, color: INK.strong });
   if (record) line(c, '新紀錄！', LEFT + labelled + 16, 292, { size: 25, weight: 700, color: INK.red });
-  const number = line(c, value, LEFT - 4, 412, { size: 128, width: 520, weight: 900, family: SERIF, color: INK.red });
-  if (unit) line(c, unit, LEFT + number + 10, 408, { size: 40, weight: 700, family: SERIF, color: INK.red });
+  const number = line(c, value, LEFT - 4, 412, { size: 128, width: 520, weight: 900, family: SERIF, color: INK.figure });
+  if (unit) line(c, unit, LEFT + number + 10, 408, { size: 40, weight: 700, family: SERIF, color: INK.figure });
   line(c, detail, LEFT, 460, { size: 25, width: 600 });
   c.strokeStyle = INK.rule; c.lineWidth = 2; c.beginPath(); c.moveTo(704, 76); c.lineTo(704, TOP - 40); c.stroke();
   postageStamp(c, data, 986, 76, 142, 180);
@@ -260,24 +267,25 @@ function postcard(data, state, { mark, label, record, value, unit, detail, below
   c.restore();
   drawStamp(c, 924, 236, 78, '圈出台灣', stampDate(date), -12);
   [['寄件人', state.sender], ['收件人', recipient(state)]].filter(([, name]) => name).reverse().forEach(([who, name], i) => {
-    const y = 446 - i * 62; line(c, who, 738, y, { size: 21, color: INK.muted }); line(c, name, 822, y, { size: 32, width: RIGHT - 822, weight: 700, family: SERIF, color: INK.coast });
+    const y = 446 - i * 62; line(c, who, 738, y, { size: 21, color: INK.muted }); line(c, name, 822, y, { size: 32, width: RIGHT - 822, weight: 700, family: SERIF, color: INK.strong });
     c.strokeStyle = INK.rule; c.beginPath(); c.moveTo(738, y + 16); c.lineTo(RIGHT, y + 16); c.stroke();
   });
   return { canvas, c };
 }
 function postcardFoot(c, y, note, landmark) {
   if (note) line(c, note, LEFT, y + 26, { size: 19, width: 680, color: INK.ink });
-  line(c, 'circle.hiyaowl.com', RIGHT, y + 28, { size: 28, weight: 900, family: SERIF, color: INK.accent, align: 'right' });
+  line(c, 'circle.hiyaowl.com', RIGHT, y + 28, { size: 28, weight: 900, family: SERIF, color: INK.brand, align: 'right' });
   line(c, CREDIT(landmark), LEFT, y + 58, { size: 14, width: RIGHT - LEFT, color: INK.muted });
 }
 // A sheet of paper lying on the postcard.
 function sheet(c, x, y, width, height) {
-  c.save(); c.shadowColor = '#2a262026'; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fillStyle = '#fffdf7'; c.fillRect(x, y, width, height); c.restore();
+  c.save(); c.shadowColor = INK.shadow; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fillStyle = INK.sheet; c.fillRect(x, y, width, height); c.restore();
   c.strokeStyle = INK.rule; c.lineWidth = 1; c.strokeRect(x + .5, y + .5, width - 1, height - 1);
 }
 // The single-player result: the postcard with a picture for every question under it. Five questions make a 4:5 picture, the
 // tallest that timelines show whole.
-export function scoreImage(data, state, scope = {}, date = new Date()) {
+export function scoreImage(data, state, scope = {}, date = new Date(), look = 'day') {
+  INK = LOOKS[look];
   const landmark = state.settings.challenge === 'landmark', tap = isTap(state.settings), kind = scoreKind(state.settings), unit = inPoints(kind) ? '分' : '%';
   const results = state.history.map(q => q.results[state.you]), done = headline(outcome(state.settings, results)), rows = cardRows(results.length), tall = rows.at(-1) === 4 ? 350 : 430, gap = 20;
   const summary = tap ? tapSummary(state.history, state.you, kind) : landmark ? landmarkSummary(state.history, state.you) : '';
@@ -291,22 +299,23 @@ export function scoreImage(data, state, scope = {}, date = new Date()) {
       const round = state.history[index], r = results[index], verdict = stampVerdict(r, kind), x = start + i * (wide + gap), pad = 12, photo = tall - 100, radius = inRow === 4 ? 40 : 52;
       sheet(c, x, y, wide, tall);
       comparison(c, data, round, state.you, x + pad, y + pad, wide - pad * 2, photo, { ...scope, density: inRow === 4 ? 1.1 : 1.35 });
-      drawStamp(c, x + wide - radius - 4, y + radius + 4, radius, verdict.label, '', stampTilt(round.id), STAMP_COLORS[verdict.tier]);
+      drawStamp(c, x + wide - radius - 4, y + radius + 4, radius, verdict.label, '', stampTilt(round.id), stampColor(verdict.tier));
       const base = y + pad + photo, order = line(c, String(index + 1), x + 16, base + 34, { size: 20, weight: 700, color: INK.muted });
-      line(c, questionName(round), x + 24 + order, base + 35, { size: 26, width: wide - 40 - order, weight: 900, family: SERIF, color: INK.coast });
-      const shown = line(c, scoreNumber(r.score, kind), x + 16, base + 73, { size: 30, weight: 900, family: SERIF, color: INK.coast }), after = x + 20 + shown;
-      const mark = line(c, unit, after, base + 72, { size: 19, weight: 700, color: INK.coast });
+      line(c, questionName(round), x + 24 + order, base + 35, { size: 26, width: wide - 40 - order, weight: 900, family: SERIF, color: INK.strong });
+      const shown = line(c, scoreNumber(r.score, kind), x + 16, base + 73, { size: 30, weight: 900, family: SERIF, color: INK.strong }), after = x + 20 + shown;
+      const mark = line(c, unit, after, base + 72, { size: 19, weight: 700, color: INK.strong });
       line(c, [roundNote(round, r, state.settings), `${(Math.round(r.elapsed / 100) / 10).toFixed(1)} 秒`].filter(Boolean).join(' · '), x + wide - 16, base + 72, { size: 19, width: x + wide - 28 - after - mark, color: INK.muted, align: 'right' });
     }
     y += tall + gap;
   }
-  postcardFoot(c, y, tap ? '紅針：你點的位置　金色：正解' : landmark ? '實線：圈的範圍　紅針：景點　虛線：差多遠' : '實線：圈的範圍　紅色虛線：正解　金色：圈對的地方', landmark);
+  postcardFoot(c, y, look === 'night' ? tap ? '紅針：你點的位置　金色：正解' : landmark ? '橘圈：圈的範圍　金針：景點　虛線：差多遠' : '橘線：圈的範圍　金色虛線：正解　金色：圈對的地方' : tap ? '紅針：你點的位置　金色：正解' : landmark ? '實線：圈的範圍　紅針：景點　虛線：差多遠' : '實線：圈的範圍　紅色虛線：正解　金色：圈對的地方', landmark);
   return canvas;
 }
 
 const MEDALS = { 1: ['#d9a83f', '#3b2c08'], 2: ['#c3c8ca', '#2f3436'], 3: ['#cc9468', '#3a2413'] };
 // The result of a room: the same postcard with the final standings under it, a strip of paper for every player.
-export function multiplayerScoreImage(data, state, date = new Date()) {
+export function multiplayerScoreImage(data, state, date = new Date(), look = 'day') {
+  INK = LOOKS[look];
   const landmark = state.settings.challenge === 'landmark', kind = scoreKind(state.settings), players = state.standings, count = state.history.length, mine = players.find(p => p.id === state.you), average = `平均${inPoints(kind) ? '得分' : '吻合度'}`;
   const ranked = mine?.rank != null, long = count > 5, head = 46, tall = 96, gap = 12, legend = long ? Math.ceil(count / 5) * 32 + 14 : 0;
   const { canvas, c } = postcard(data, state, { mark: '多人結算', label: ranked ? `第 ${mine.rank} 名／${players.length} 人` : mine ? '本局無有效成績' : `${players.length} 人完成`, value: ranked ? String(mine.points) : '—', unit: ranked ? '點' : '',
@@ -315,28 +324,28 @@ export function multiplayerScoreImage(data, state, date = new Date()) {
   state.history.forEach((q, i) => {
     const x = cells + cell * (i + .5);
     if (long) line(c, String(i + 1), x, TOP + 28, { size: 20, weight: 700, color: INK.muted, align: 'center' });
-    else line(c, questionName(q), x, TOP + 28, { size: 19, width: cell - 8, weight: 700, family: SERIF, color: INK.coast, align: 'center' });
+    else line(c, questionName(q), x, TOP + 28, { size: 19, width: cell - 8, weight: 700, family: SERIF, color: INK.strong, align: 'center' });
   });
   let y = TOP + head;
   for (const p of players) {
     sheet(c, LEFT, y, RIGHT - LEFT, tall);
     if (p.id === state.you) { c.strokeStyle = INK.accent; c.lineWidth = 3; c.strokeRect(LEFT + 1.5, y + 1.5, RIGHT - LEFT - 3, tall - 3); }
-    const [fill, text] = MEDALS[p.rank] || ['#fffdf7', INK.muted]; c.beginPath(); c.arc(LEFT + 48, y + tall / 2, 23, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); if (!MEDALS[p.rank]) { c.strokeStyle = INK.rule; c.lineWidth = 2; c.stroke(); }
+    const [fill, text] = MEDALS[p.rank] || [INK.sheet, INK.muted]; c.beginPath(); c.arc(LEFT + 48, y + tall / 2, 23, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); if (!MEDALS[p.rank]) { c.strokeStyle = INK.rule; c.lineWidth = 2; c.stroke(); }
     line(c, p.rank == null ? '—' : String(p.rank), LEFT + 48, y + tall / 2 + 9, { size: 26, weight: 900, family: SERIF, color: text, align: 'center' });
     const x = LEFT + 88, wide = cells - x - 128;
-    line(c, p.name, x, y + 37, { size: 27, width: wide, weight: 900, family: SERIF, color: INK.coast });
-    c.fillStyle = INK.rule; c.fillRect(x, y + 49, wide, 8); c.fillStyle = p.color; c.fillRect(x, y + 49, wide * p.points / most, 8);
+    line(c, p.name, x, y + 37, { size: 27, width: wide, weight: 900, family: SERIF, color: INK.strong });
+    c.fillStyle = INK.rule; c.fillRect(x, y + 49, wide, 8); c.fillStyle = tone(p.color, look); c.fillRect(x, y + 49, wide * p.points / most, 8);
     line(c, `平均 ${scoreText(p.score, kind, true)} · ${Number.isFinite(p.time) ? `${p.time.toFixed(1)} 秒` : '—'}`, x, y + 80, { size: 17, width: wide, color: INK.muted });
-    line(c, '點', cells - 22, y + 60, { size: 20, weight: 700, family: SERIF, color: INK.coast, align: 'right' }); line(c, String(p.points), cells - 46, y + 61, { size: 42, weight: 900, family: SERIF, color: INK.coast, align: 'right' });
+    line(c, '點', cells - 22, y + 60, { size: 20, weight: 700, family: SERIF, color: INK.strong, align: 'right' }); line(c, String(p.points), cells - 46, y + 61, { size: 42, weight: 900, family: SERIF, color: INK.strong, align: 'right' });
     p.perQuestion.forEach((r, i) => {
-      const left = cells + cell * i, middle = left + cell / 2, { points, note } = roundCell(r, kind), { tier } = stampVerdict(r, kind), color = STAMP_COLORS[tier], full = tier === 'perfect', radius = long ? 21 : 24;
-      if (r.points === best[i]) { c.fillStyle = '#f3dfae'; c.fillRect(left + 3, y + 7, cell - 6, tall - 14); }
-      c.beginPath(); c.arc(middle, y + 38, radius, 0, Math.PI * 2); c.fillStyle = full ? color : ['great', 'hit'].includes(tier) ? '#efd2cb' : '#fffdf7'; c.fill(); c.strokeStyle = color; c.lineWidth = 2.5; c.stroke();
-      line(c, points, middle, y + 45, { size: long ? 18 : 20, weight: 700, color: full ? '#fffdf7' : tier === 'miss' ? color : '#9e2a20', align: 'center' }); line(c, note, middle, y + 82, { size: 16, width: cell - 10, color: INK.muted, align: 'center' });
+      const left = cells + cell * i, middle = left + cell / 2, { points, note } = roundCell(r, kind), { tier } = stampVerdict(r, kind), color = stampColor(tier), full = tier === 'perfect', radius = long ? 21 : 24;
+      if (r.points === best[i]) { c.fillStyle = INK.best; c.fillRect(left + 3, y + 7, cell - 6, tall - 14); }
+      c.beginPath(); c.arc(middle, y + 38, radius, 0, Math.PI * 2); c.fillStyle = full ? color : ['great', 'hit'].includes(tier) ? INK.soft : INK.sheet; c.fill(); c.strokeStyle = color; c.lineWidth = 2.5; c.stroke();
+      line(c, points, middle, y + 45, { size: long ? 18 : 20, weight: 700, color: full ? INK.onRed : tier === 'miss' ? color : INK.deep, align: 'center' }); line(c, note, middle, y + 82, { size: 16, width: cell - 10, color: INK.muted, align: 'center' });
     });
     y += tall + gap;
   }
-  if (long) state.history.forEach((q, i) => line(c, `${i + 1}　${questionName(q)}`, LEFT + (i % 5) * 216, y + 24 + Math.floor(i / 5) * 32, { size: 18, width: 206, color: INK.coast }));
+  if (long) state.history.forEach((q, i) => line(c, `${i + 1}　${questionName(q)}`, LEFT + (i % 5) * 216, y + 24 + Math.floor(i / 5) * 32, { size: 18, width: 206, color: INK.strong }));
   postcardFoot(c, y + legend, '', landmark);
   return canvas;
 }

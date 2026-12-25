@@ -84,7 +84,7 @@ export class GameMap {
     this.spotlight = null; this.veilAt = 0;
     this.extent = data.bounds; this.mode = 'draw'; this.editable = false; this.pointers = new Map(); this.view = null;
     this.cursor = [(data.bounds[0] + data.bounds[2]) / 2, (data.bounds[1] + data.bounds[3]) / 2];
-    this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(canvas);
+    this.observer = new ResizeObserver(() => { this.resize(); this.flush(); }); this.observer.observe(canvas);
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * .0015), this.local(e)); }, { passive: false });
     canvas.addEventListener('pointerdown', e => this.down(e));
@@ -102,16 +102,17 @@ export class GameMap {
     return [a[0], a[1], b[0], b[1]].map((n, i) => Math.max(this.data.playBounds[i % 2], Math.min(this.data.playBounds[i % 2 + 2], n)));
   }
   scaleFor(bounds) { return Math.min(this.width / (bounds[2] - bounds[0]), this.height / (bounds[3] - bounds[1])) * .88; }
-  resize() {
+  // still: the map stays where it is and shows more or less of itself; otherwise it keeps the same part in view.
+  resize(still = false) {
     const b = this.canvas.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return;
     if (!this.suspended && this.width === b.width && this.height === b.height && this.dpr === Math.min(devicePixelRatio || 1, 2)) return;
     this.suspended = false;
     const oldWidth = this.width, oldHeight = this.height; this.width = b.width; this.height = b.height; this.dpr = Math.min(devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(this.width * this.dpr); this.canvas.height = Math.round(this.height * this.dpr);
     if (!this.view) this.fit(this.extent);
     else {
       const dx = this.extent[2] - this.extent[0], dy = this.extent[3] - this.extent[1];
-      if (oldWidth && oldHeight) this.view.scale *= Math.min(this.width / dx, this.height / dy) / Math.min(oldWidth / dx, oldHeight / dy);
+      if (still && oldWidth) { this.view.x += (this.width - oldWidth) / 2 / this.view.scale; this.view.y -= (this.height - oldHeight) / 2 / this.view.scale; }
+      else if (oldWidth && oldHeight) this.view.scale *= Math.min(this.width / dx, this.height / dy) / Math.min(oldWidth / dx, oldHeight / dy);
       this.render();
     }
   }
@@ -144,7 +145,7 @@ export class GameMap {
     if (!this.width || !this.view) return;
     const reduced = !globalThis.matchMedia || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) { this.view = this.viewFor(extent); this.clamp(); this.render(); return; }
-    this.glideTo = { from: { ...this.view }, to: this.viewFor(extent), start: now(), ms }; this.render();
+    this.glideTo = { from: { ...this.view }, extent, start: now(), ms }; this.render();
   }
   // A question travelling to its county: back out to the whole island if need be, a beat to see which county lights up, then
   // down into it. done runs once it lands; any press, wheel, key or zoom button lands it at once.
@@ -475,9 +476,17 @@ export class GameMap {
     if (this.frame !== undefined) return;
     this.frame = requestAnimationFrame(() => { this.frame = undefined; this.paint(); });
   }
+  // A size change is noticed after this frame's drawing is done; waiting for the next one would show the old picture stretched.
+  flush() {
+    if (this.frame === undefined) return;
+    cancelAnimationFrame(this.frame); this.frame = undefined; this.paint();
+  }
   paint() {
     this.stepGlide();
-    const c = this.ctx, v = this.view, d = this.dpr, px = 1 / v.scale;
+    const c = this.ctx, v = this.view, d = this.dpr, px = 1 / v.scale, wide = Math.round(this.width * d), high = Math.round(this.height * d);
+    // Setting the size empties a canvas, so it happens here, right before everything is drawn again: never an empty map in between.
+    if (this.canvas.width !== wide) this.canvas.width = wide;
+    if (this.canvas.height !== high) this.canvas.height = high;
     this.paintBase();
     this.onViewChange?.();
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INK.sea;
@@ -546,14 +555,15 @@ export class GameMap {
       const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = INK.accent; c.lineWidth = 1.5 * px; c.stroke();
     }
   }
-  // Player names beside their marks when everyone is shown; chips that would collide step up or down. rise clears the mark.
+  // Player names beside their marks when everyone is shown; chips that would collide with each other or cover someone's pin
+  // step up or down. rise clears the mark.
   paintNames(r, rise = 14) {
     const c = this.ctx, v = this.view, d = this.dpr;
     if (r.focus || r.players.length < 2 || !c.fillText) return;
     c.save(); c.setTransform(d, 0, 0, d, 0, 0);
     c.font = '700 11px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
     c.textBaseline = 'middle';
-    const placed = [];
+    const placed = !r.tap ? [] : r.players.filter(p => p.points?.length === 1).map(({ points: [[x, y]] }) => ({ x: this.width / 2 + (x - v.x) * v.scale, y: this.height / 2 - (y - v.y) * v.scale - 14, w: 22, h: 28 }));
     for (const p of r.players) {
       if (!p.points?.length || !p.name) continue;
       let top = p.points[0];
@@ -566,11 +576,11 @@ export class GameMap {
       sx = Math.max(tw / 2 + 6, Math.min(this.width - tw / 2 - 6, sx));
       sy = Math.max(th / 2 + 6, Math.min(this.height - th / 2 - 6, sy));
       const initialY = sy;
-      for (let tries = 1; tries <= r.players.length * 2 && placed.some(b => Math.abs(sx - b.x) < (tw + b.w) / 2 + 4 && Math.abs(sy - b.y) < th + 3); tries++) {
+      for (let tries = 1; tries <= r.players.length * 4 && placed.some(b => Math.abs(sx - b.x) < (tw + b.w) / 2 + 4 && Math.abs(sy - b.y) < (th + b.h) / 2 + 3); tries++) {
         const offset = Math.ceil(tries / 2) * (tries % 2 ? 1 : -1) * (th + 4);
         sy = Math.max(th / 2 + 6, Math.min(this.height - th / 2 - 6, initialY + offset));
       }
-      placed.push({ x: sx, y: sy, w: tw });
+      placed.push({ x: sx, y: sy, w: tw, h: th });
       const x0 = sx - tw / 2, y0 = sy - th / 2;
       c.fillStyle = INK.label;
       c.strokeStyle = tone(p.color) || INK.ink;

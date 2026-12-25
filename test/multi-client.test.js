@@ -84,6 +84,44 @@ test('房主沒有換題時，其他人同步後代為換題', async t => {
   assert.equal(f.client.summary.round, 'round-b');
 });
 
+// The room as it is while a question is being answered: this player has sent, the host has not.
+const asking = f => { f.advanceRound(); f.packet.summary.players[1][4] = 'ok'; f.client.apply(f.snapshot()); f.requests.length = 0; };
+const settles = f => f.requests.filter(r => r.input?.type === 'force-settle');
+test('房主離開頁面時，時間到十秒後由其他人代為揭曉；房主自己在就由房主送出', async t => {
+  const reveal = packet => Object.assign(packet.summary, { phase: 'reveal', version: 3, metadata: 3, nextAt: packet.summary.deadline + 21000, deadline: packet.summary.deadline + 21000 });
+  const f = await fixture(t, ({ input, packet }) => { if (input?.type === 'force-settle') { assert.equal(input.questionId, 'round-b'); reveal(packet); } });
+  asking(f);
+  await f.advance(26000 + 10000 + 1000); assert.equal(settles(f).length, 0, 'the host gets the first try');
+  await f.advance(300); assert.equal(settles(f).length, 1); assert.equal(f.client.summary.phase, 'reveal');
+  assert.equal(f.requests.at(-2).method, 'GET', 'one look first, in case the answer has just arrived');
+  assert.equal(f.events.filter(e => e.type === 'error').length, 0);
+});
+
+test('自己的答案還在路上時不代為揭曉；別人先揭曉或時間未到都安靜重試', async t => {
+  let answer = Response.json({ error: 'grace_active', message: '請等候其他玩家送出' }, { status: 409 });
+  const f = await fixture(t, ({ input }) => input?.type === 'force-settle' ? answer.clone() : null);
+  f.packet.summary.you = 0; f.advanceRound(); f.client.apply(f.snapshot()); f.requests.length = 0;
+  f.client.pending = { gameId: 'game', questionId: 'round-b', points: [] };
+  await f.advance(45000); assert.equal(settles(f).length, 0);
+  f.client.pending = null; while (!settles(f).length) await f.advance(100);
+  await f.advance(4300); assert.equal(settles(f).length, 1, 'backs off'); await f.advance(200); assert.equal(settles(f).length, 2);
+  assert.equal(f.events.filter(e => e.type === 'error').length, 0);
+});
+
+test('送不出去的答案在時限前再送一次，不直接當成沒作答；仍然失敗也不會連續重送', async t => {
+  let down = true;
+  const f = await fixture(t, ({ input, packet }) => {
+    if (input?.type !== 'submit') return;
+    if (down) return Response.json({ error: 'unavailable', message: '服務暫時無法使用' }, { status: 503 });
+    packet.summary.players[0][4] = 'ok'; packet.summary.version = 3;
+  });
+  const sent = () => f.requests.filter(r => r.input?.type === 'submit').length;
+  f.packet.summary.you = 0; f.advanceRound(); f.client.apply(f.snapshot()); f.requests.length = 0;
+  f.client.pending = { gameId: 'game', questionId: 'round-b', points: [], attempts: 1, answer: { submissionId: 's', status: 'ok', score: 80, elapsed: 1, points: [] } }; f.client.localError = 'upload';
+  await f.advance(35900); assert.equal(sent(), 0); await f.advance(200); assert.equal(sent(), 1); assert.equal(settles(f).length, 0);
+  await f.advance(4000); assert.equal(sent(), 1, 'backs off'); down = false; await f.advance(1000); assert.equal(sent(), 2); assert.equal(settles(f).length, 0);
+});
+
 test('揭曉回應附上大家的筆跡時直接使用，不再另外請求；換題後不沿用', async t => {
   const f = await fixture(t);
   f.client.apply({ ...f.snapshot(), drawings: { round: 'round-a', list: [{ id: 'host', points: '[[1,2]]' }, { id: 'guest', points: '[]' }] } });

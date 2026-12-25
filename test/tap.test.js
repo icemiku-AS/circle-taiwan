@@ -194,3 +194,14 @@ test('飛進縣市：先回全島再進去，落地才通知；中途按一下�
     globalThis.matchMedia = () => ({ matches: true }); const still = make(); still.view = still.viewFor(island); still.fly(island, home, () => landed++); await Promise.resolve(); assert.equal(landed, 3, 'reduced motion goes straight there'); assert.equal(still.glideTo, undefined);
   } finally { globalThis.performance.now = time; delete globalThis.matchMedia; }
 });
+
+test('多人揭曉：名牌不蓋住任何人的圖針，也不互相重疊；圖針疊在一起時照樣排得開', async () => {
+  const { GameMap } = await import('../public/map.js');
+  for (const spots of [[[0, 0], [0, -24]], [[0, 0], [3, -30], [-2, -55]], [[0, 0], [0, 0], [40, 6], [5, -40]]]) {
+    const chips = [], ctx = new Proxy({ measureText: t => ({ width: t.length * 12 }), roundRect: (x, y, w, h) => chips.push([x, y, x + w, y + h]) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true });
+    const players = spots.map((at, i) => ({ id: `p${i}`, name: `玩家${i}`, points: [at], color: '#D55E00' }));
+    GameMap.prototype.paintNames.call({ ctx, dpr: 1, width: 360, height: 420, view: { x: 0, y: 0, scale: 1 } }, { tap: true, players }, 44);
+    assert.equal(chips.length, spots.length); const pins = spots.map(([x, y]) => [180 + x - 9, 210 - y - 26, 180 + x + 9, 210 - y]), hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    chips.forEach((chip, i) => { for (const pin of pins) assert.ok(!hit(chip, pin), `${spots.length} players: name ${i} covers a pin`); for (const other of chips.slice(0, i)) assert.ok(!hit(chip, other), 'names overlap'); });
+  }
+});

@@ -3,7 +3,7 @@ import { revealBounds, scoreNumber, tapFeedback, tapSummary, areaText, scoreImag
 import { questionPool, extentForSettings, extentForQuestion, roams, CHALLENGE_SECONDS, COUNTY_TOUR, SWEEP, sweepAllowed, TAP_SECONDS, isTap, scoreKind, inPoints, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss, isTimed } from '../shared/rules.js';
 import { area, landmarkRulesForSettings, landmarkScoreForArea, regionAt, tapRulesForSettings } from '../shared/scoring.js';
 import { DraftSync } from './draft.js';
-import { MultiplayerHTTP } from './multi-client.js';
+import { MultiplayerHTTP, ANSWER_GRACE } from './multi-client.js';
 import { SoloAssets } from './solo-assets.js';
 import { SoloEngine } from './solo-engine.js';
 import { SoloGame, createSoloRecord, selectQuestions } from './solo-game.js';
@@ -59,11 +59,12 @@ const countLabel = n => n === SURVIVAL ? '生存' : `${n} 題`;
 const NO_NAME = '玩家';
 let data, map, socket, state, session, mode = 'single', settings = { ...defaultSettings }, nickname = NO_NAME, lobbyRender = {};
 // Day / 夜光島 switch in the page corner. CSS follows data-theme on <html>; canvases read INK when they paint, so a repaint is enough.
-// Share images stay on the day palette (they are postcards). theme-boot.js has already applied a saved choice before first paint.
+// theme-boot.js has already applied the saved choice, or else the phone's, before the first paint.
+const boot = globalThis.circleTheme || { chosen: null, dark: false };
 function setTheme(name, save = true) {
   const theme = applyInk(name), root = document.documentElement;
   if (theme === 'night') root.dataset.theme = 'night'; else delete root.dataset.theme;
-  if (save) try { localStorage.setItem(THEME_KEY, theme); } catch { /* Not remembered when storage is blocked. */ }
+  if (save) { boot.chosen = theme; boot.picked = true; try { localStorage.setItem(THEME_KEY, theme); } catch { /* Not remembered when storage is blocked. */ } }
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BAR[theme]);
   for (const button of document.querySelectorAll('[data-action="toggle-theme"]')) button.setAttribute('aria-pressed', String(theme === 'night'));
   for (const el of document.querySelectorAll('[data-color]')) el.style.backgroundColor = tone(el.dataset.color);
@@ -72,6 +73,10 @@ function setTheme(name, save = true) {
   if (data && state?.history && !$('#results').hidden) drawResultThumbs();
 }
 setTheme(INK.theme, false);
+// The phone turned dark or light, or its browser turned out to recolour the page. The player's own choice stays.
+boot.onchange = () => { const wanted = boot.chosen || (boot.dark ? 'night' : 'day'); if (wanted !== INK.theme) switchTheme(wanted, false); };
+// Night copies share the tile budget, so make room for them and let the clue view re-plan.
+function switchTheme(name, save) { setTheme(name, save); localAssets?.trimTiles(); queueViewportClues(); }
 let homeEntry = 'create', joinCode = '', playersExpanded = false, rankingView = 'round';
 try { nickname = (localStorage.getItem('circle-nickname') || nickname).slice(0, 16); } catch {}
 // The last itinerary is restored into the form and offered as a one-tap ticket.
@@ -147,7 +152,7 @@ railSizes.observe($('.game-header')); railSizes.observe($('.game-dock')); railSi
 // The stamp's colour already tells right from wrong, so the coloured ball of the plain-text version stays out.
 const plain = text => text.replace(/^(🎯|🟢|🔴)\s*/u, '');
 const verdictHTML = text => esc(plain(text)).replace(/差(不到)? [\d.]+ km/, '<span class="keep">$&</span>');
-// On phones a single-player result sheet is only as tall as what it says, and the map takes the rest.
+// On phones a result sheet is only as tall as what it says, and the map takes the rest.
 function measureSheet() { $('#play').style.setProperty('--sheet-h', `${$('#result-panel').offsetHeight}px`); }
 let reviews = new Map(), reviewPending = new Map(), reviewFailed = new Set(), reviewController = new AbortController(), resultKey = null, messageTimer;
 const now = () => Date.now() + clockOffset;
@@ -421,7 +426,9 @@ function preloadCounty() {
   const next = state.local ? solo?.record.questions[solo.record.index + 1] : socket?.details?.questions[socket.summary.index + 1], county = data.regions.find(r => r.id === next)?.county;
   if (county && visit && visit.preloaded !== county) { visit.preloaded = county; townLines(county).catch(() => {}); }
 }
-function queueViewportClues() {
+// A new question asks at once: its roads and rivers are usually at hand and join the first picture. Panning and zooming wait
+// for the view to settle.
+function queueViewportClues(atOnce = false) {
   if (!state?.question || state.phase === 'results' || !map.cluesVisible || !map.clues || !map.view || (state.mode === 'multi' && !state.players.find(p => p.id === state.you)?.loaded)) return;
   const bounds = map.visibleBounds().map((n, i) => Math.max(data.bounds[i % 2], Math.min(data.bounds[i % 2 + 2], n)));
   if (bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) { vectorController?.abort(); vectorView = null; vectorViewport = null; clearTimeout(vectorTimer); $('#clue-status').textContent = ''; return; }
@@ -434,13 +441,14 @@ function queueViewportClues() {
   const pending = vectorView?.bounds;
   if (pending && vectorView.clues === map.clues && (vectorView.viewKey || null) === viewKey && vectorView.detail >= detail && bounds[0] >= pending[0] && bounds[1] >= pending[1] && bounds[2] <= pending[2] && bounds[3] <= pending[3]) return;
   vectorController?.abort(); vectorView = null; vectorRequest++;
-  vectorTimer = setTimeout(async () => {
+  const load = async () => {
     if (!state?.question || state.phase === 'results') return;
     if (document.activeElement?.dataset.action === 'retry-clues') map.canvas.focus({ preventScroll: true });
     $('#clue-status').textContent = '';
     try { await fetchView(viewKey ? expanded : paddedBounds(bounds, .3), detail, () => {}, mpp); }
     catch (error) { if (error.name !== 'AbortError') $('#clue-status').innerHTML = '地圖載入失敗 <button type="button" data-action="retry-clues">重試</button>'; }
-  }, 180);
+  };
+  if (atOnce) load(); else vectorTimer = setTimeout(load, 180);
 }
 async function ensureRoomLoaded() {
   if (state.phase === 'results' || (state.mode === 'multi' && state.players.find(p => p.id === state.you)?.loaded && (!state.free || roomLoadReady))) return;
@@ -502,9 +510,9 @@ function reviewAsset(id) {
   return null;
 }
 function notices() { return `<div class="room-notices" role="status">${state.notices.slice(state.phase === 'lobby' ? -3 : -2).map(n => `<p>${esc(n.text)}</p>`).join('')}</div>`; }
-function playerIdentity(player) {
+function playerIdentity(player, you = '（你）') {
   const duplicate = state.players.some(p => p.id !== player.id && !p.left && p.name === player.name);
-  return `${esc(player.name)}${player.id === state.you ? '（你）' : ''}${duplicate ? ` <small>${esc(player.id.slice(0, 4))}</small>` : ''}`;
+  return `${esc(player.name)}${player.id === state.you ? you : ''}${duplicate ? ` <small>${esc(player.id.slice(0, 4))}</small>` : ''}`;
 }
 // What the room is about to play, for everyone in it.
 function tripTicket(s) {
@@ -518,7 +526,13 @@ function waitingStatus() {
   if (state.free && !me.submitted) return '送出中…';
   const players = state.players.filter(p => !p.spectator && (state.free || !p.left));
   const received = players.filter(p => p.submitted || (!state.free && p.id === state.you && q.locked)).length;
-  return received < players.length ? '等待其他玩家…' : '即將揭曉…';
+  return received >= players.length || now() >= q.deadline + ANSWER_GRACE ? '即將揭曉…' : now() < q.deadline ? '等其他人作答' : '還有人沒送出';
+}
+// style.css writes the seconds after the words, so a screen reader hears the words once and not every second. Past the end they
+// count down to the reveal, which no longer waits for whoever is missing.
+function showWaiting() {
+  const text = waitingStatus(), overlay = $('#map-overlay'), { deadline } = state.question, end = now() < deadline ? deadline : deadline + ANSWER_GRACE; setText('#map-overlay', text);
+  if (['等其他人作答', '還有人沒送出'].includes(text)) overlay.dataset.left = Math.max(1, Math.ceil((end - now()) / 1000)); else delete overlay.dataset.left;
 }
 function ranking(rows, title, cumulative = false) {
   return `<div class="table-wrap"><table class="${cumulative ? 'cumulative-ranking' : ''}" aria-label="${esc(title)}"><thead><tr><th>名次／玩家</th><th>${cumulative ? '總積分' : '積分'}</th>${cumulative ? '' : `<th>${inPoints(scoreKind(state.settings)) ? '得分' : '吻合度 %'}</th>${isTap(state.settings) ? '<th>用時</th>' : ''}`}</tr></thead><tbody>${rows.map(p => {
@@ -621,7 +635,7 @@ function renderLobby() {
     <div class="seats-head"><h2>旅伴 <small>${participants.length}／${chosen.capacity} 人</small></h2><p class="load-status" role="status">${esc(status)}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}</div>
     <ul class="seats">${state.players.filter(p => !p.left).map(p => {
       const isHost = p.id === state.hostId, loading = !p.loaded || (p.id === state.you && !loaded), [tone, label] = !p.online ? ['off', '離線'] : loading ? ['wait', '載入中'] : p.spectator ? ['off', '觀戰'] : isHost ? ['host', '房主'] : p.ready ? ['ready', '已準備'] : ['wait', '未準備'];
-      return `<li class="seat is-${tone}"><span class="seat-face" data-color="${p.color}" aria-hidden="true">${esc([...p.name][0] || '')}</span><span class="seat-who"><strong class="player-name">${playerIdentity(p)}</strong><small class="seat-state">${label}</small></span>${host && p.id !== state.you ? `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(playerLabel(p, state.players))}" title="移除">✕</button>` : p.id === state.you ? `<button data-action="rename" aria-label="改名字" title="改名字">${PEN}</button>` : ''}</li>`;
+      return `<li class="seat is-${tone}"><span class="seat-face" data-color="${p.color}" aria-hidden="true">${esc([...p.name][0] || '')}</span><span class="seat-who"><strong class="player-name">${playerIdentity(p, '<span class="me">（你）</span>')}</strong><small class="seat-state">${label}</small></span>${host && p.id !== state.you ? `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(playerLabel(p, state.players))}" title="移除">✕</button>` : p.id === state.you ? `<button data-action="rename" aria-label="改名字" title="改名字">${PEN}</button>` : ''}</li>`;
     }).join('')}${Array.from({ length: Math.max(0, chosen.capacity - participants.length) }, () => '<li class="seat is-empty">等待加入</li>').join('')}</ul>
     ${tripTicket(chosen)}
     <div class="lobby-actions"><button data-action="leave">離開房間</button>${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>` : `<button class="primary" data-action="ready" ${me.spectator || !loaded ? 'disabled' : ''}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div>${notices()}</div>${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(chosen, state.mode)}</div></form>` : ''}</div>`;
@@ -660,15 +674,15 @@ function renderState() {
   $('#play').classList.toggle('has-panel', panelVisible);
   $('#play').classList.toggle('is-answering', answering);
   $('#play').classList.toggle('is-reveal', scored);
+  $('#play').classList.toggle('is-waiting', !single && !scored && !answering);
+  $('#play').classList.toggle('has-sheet', panelVisible && !answering);
   $('#play').classList.toggle('is-landmark', landmark || tap);
   $('#play').classList.toggle('is-tap', tap);
   $('#play').classList.toggle('is-single', single);
   $('#players-toggle').hidden = single || !answering || wide;
   $('#players-toggle').setAttribute('aria-expanded', String(playersExpanded));
   $('#players-toggle').textContent = `玩家 (${state.players.filter(p => !p.spectator && !p.left).length})`;
-  // Before the map fits a new question: the switch is part of the bottom controls the fit leaves room for.
   syncTouchInput(); $('#input-switch').hidden = !answering || tap || !coarsePointer();
-  map.resize();
   map.cluesVisible = state.settings.difficulty === 'easy';
   map.countiesVisible = false;
   if (!landmark && !tap && !outlinesCounty(state.settings)) map.scopeOutline = map.internalBoundaries = map.spotlight = null;
@@ -680,7 +694,6 @@ function renderState() {
     resetAssets(q.id); draftSync.reset(q.id, q.revision, q.points || []);
     $('#play').classList.remove('result-collapsed');
     map.points = q.points || []; map.beforeStroke = null; map.reveal = null; map.mode = 'draw'; map.keyboardDrawing = state.local && !q.closed; map.resetGestures();
-    if (roams(state.settings)) enterCounty(q); else map.fit(q.extent);
     for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === 'draw');
   }
   if (!['answering', 'countdown'].includes(state.phase) && q.points) map.points = q.points;
@@ -696,6 +709,9 @@ function renderState() {
   $('.play-tip').textContent = `${tap ? '' : '右鍵'}拖曳移動，滾輪縮放`;
   if (newQuestion && answering && (tap ? tapTutorialPending : tutorialPending) && single && q.number === 1) openTutorial(true);
   $('#timer-pill').hidden = single ? !isTimed(state.settings) : state.phase === 'countdown' || !answering && state.free && !(scored && q.nextAt);
+  // The heading and the controls around the map are set, so it is measured once, at the size it keeps for this question.
+  map.resize(newQuestion);
+  if (newQuestion) { if (roams(state.settings)) enterCounty(q); else { map.fit(q.extent); queueViewportClues(true); } }
   for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === map.mode);
   if (scored && (newQuestion || lastPhase !== state.phase)) focus = single ? state.you : null;
   const review = single && scored ? reviewAsset(q.id) : null;
@@ -733,7 +749,7 @@ function renderState() {
   const totals = new Map((state.cumulativeStandings || []).map(p => [p.id, p.points]));
   $('#players').innerHTML = state.players.map(p => {
     const isDone = p.submitted || (!state.free && p.id === state.you && q.locked);
-    const statusText = q.voided ? '本題作廢' : q.results?.[p.id]?.status === 'forced_missing' ? '未交卷 · 0 分' : q.results?.[p.id] ? score(q.results[p.id].score) : p.left ? '已離開' : p.submitted ? '✓ 已寄出' : p.id === state.you && q.checking ? '計分中…' : '等待結果';
+    const statusText = q.voided ? '本題作廢' : q.results?.[p.id]?.status === 'forced_missing' ? '未交卷 · 0 分' : q.results?.[p.id] ? score(q.results[p.id].score) : p.left ? '已離開' : p.submitted ? '✓ 已寄出' : p.id === state.you && q.checking ? '計分中…' : now() < q.deadline ? '作答中…' : '還沒送出';
     return `<div class="player"><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}</span><span class="score ${!q.results?.[p.id] && isDone ? 'status-done' : ''}">${answering && !q.locked ? `${totals.get(p.id) ?? 0} 點` : statusText}</span></div>`;
   }).join('');
   $('#players').hidden = scored;
@@ -762,23 +778,23 @@ function renderState() {
   $('#next').hidden = state.mode !== 'single' || state.phase !== 'reveal-scores'; $('#next').disabled = false;
   $('#next').textContent = (q.count == null ? state.lives === 0 || q.left === 0 : q.number === q.count) ? '看整局成績' : '下一題';
   $('#skip-question').hidden = state.mode !== 'single' || state.phase !== 'answering'; $('#skip-question').disabled = !map.editable;
-  $('#force').hidden = state.mode === 'single' || state.hostId !== state.you || (!['scoring', 'error', 'reveal-scores'].includes(state.phase));
-  $('#force').dataset.action = state.free && state.phase !== 'reveal-scores' ? 'force-settle' : 'force-next';
-  if (state.free) { $('#force').disabled = state.phase !== 'reveal-scores' && now() < q.deadline + 10000; $('#force').textContent = state.phase === 'reveal-scores' ? (q.number === q.count ? '看整局成績' : '下一題') : '強制結算'; }
+  $('#force').hidden = state.mode === 'single' || state.hostId !== state.you || !(state.free ? ['reveal-scores'] : ['scoring', 'error', 'reveal-scores']).includes(state.phase);
+  if (state.free) { $('#force').disabled = false; $('#force').textContent = q.number === q.count ? '看整局成績' : '下一題'; }
   $('#retry').hidden = state.phase !== 'error' || (!state.free && state.hostId !== state.you);
   $('#retry').textContent = state.localFailure === 'upload' ? '重新送出' : '重新計分';
   $('#report-failure').hidden = !state.free || !state.canReportFailure;
   $('#failure-note').hidden = $('#report-failure').hidden;
-  $('#force').classList.toggle('primary', scored && state.free);
+  $('#force').classList.toggle('primary', state.free);
   if (single && scored) {
     const result = q.results[state.you];
     if (tap) {
       $('#single-result').innerHTML = `<div class="score-big"><span class="count" data-kind="${kind}" data-value="${result.score}">${scoreNumber(countedScore(q.id, result.score), kind)}</span><small>分</small></div><p class="landmark-verdict">${verdictHTML(tapFeedback(result, kind, tappedName(review?.points?.[0])))}</p><p class="score-message">${seconds(result.elapsed)}</p>${survivalNote(result)}${kind === 'pin' ? revealPlace(q) : ''}`;
     } else if (landmark) {
       $('#single-result').innerHTML = `<div class="score-big"><span class="count" data-kind="${kind}" data-value="${result.score}">${scoreNumber(countedScore(q.id, result.score), kind)}</span><small>分</small></div><p class="landmark-verdict">${verdictHTML(landmarkFeedback(result))}</p><p class="score-message">${seconds(result.elapsed)}</p>${survivalNote(result)}${revealPlace(q)}`;
-    } else $('#single-result').innerHTML = `<div class="result-head single-result-head"><button type="button" class="quiet" data-action="toggle-result" aria-controls="single-result-details" aria-expanded="${!collapsed}">${collapsed ? '展開' : '收合'}</button></div><div class="score-big"><span class="count" data-kind="${kind}" data-value="${result.score}">${scoreNumber(countedScore(q.id, result.score), kind)}</span><small>% 吻合度</small></div><p class="score-message">${result.status === 'skipped' ? '已跳過 · ' : missText(q.id, result, review)}${seconds(result.elapsed)}</p>${survivalNote(result)}<div id="single-result-details" class="result-details"><div class="breakdown" aria-label="占聯集面積的比例">${[['hit', '圈對'], ['extra', '多圈'], ['miss', '漏圈']].map(([key, label]) => `<div class="breakdown-row"><span>${label}</span><meter min="0" max="100" value="${result.breakdown[key]}" aria-label="${label}占聯集面積"></meter><strong>${result.breakdown[key].toFixed(1)}%</strong></div>`).join('')}</div></div>`;
+    } else $('#single-result').innerHTML = `<div class="score-big"><span class="count" data-kind="${kind}" data-value="${result.score}">${scoreNumber(countedScore(q.id, result.score), kind)}</span><small>% 吻合度</small></div><p class="score-message">${result.status === 'skipped' ? '已跳過 · ' : missText(q.id, result, review)}${seconds(result.elapsed)}</p>${survivalNote(result)}<div class="breakdown" aria-label="占聯集面積的比例">${[['hit', '圈對'], ['extra', '多圈'], ['miss', '漏圈']].map(([key, label]) => `<div class="breakdown-row"><span>${label}</span><meter min="0" max="100" value="${result.breakdown[key]}" aria-label="${label}占聯集面積"></meter><strong>${result.breakdown[key].toFixed(1)}%</strong></div>`).join('')}</div>`;
   }
-  if (single && scored) { $('#single-result').insertAdjacentHTML('beforeend', '<ol class="trail in-result" aria-label="這局的行程"></ol>'); measureSheet(); map.resize(); }
+  if (single && scored) { $('#single-result').insertAdjacentHTML('beforeend', '<ol class="trail in-result" aria-label="這局的行程"></ol>'); }
+  if (panelVisible && !answering) { measureSheet(); map.resize(); }
   // Once per question, when everything to compare has arrived and the map has its final size: bring the answer and the marks
   // into view together.
   if (scored && comparisonReady && glided !== q.id) { glided = q.id; revealView(true); }
@@ -805,7 +821,8 @@ function renderState() {
   renderTrail(q); renderEstimate();
   $('#map-overlay').hidden = !['countdown', 'scoring', 'error'].includes(state.phase);
   $('#map-overlay').classList.toggle('is-countdown', state.phase === 'countdown');
-  $('#map-overlay').textContent = state.phase === 'countdown' ? String(Math.max(0, Math.ceil((q.start - now()) / 1000))) : state.phase === 'error' ? state.error : state.phase === 'scoring' ? (state.free ? waitingStatus() : '計分中…') : '';
+  $('#map-overlay').textContent = state.phase === 'countdown' ? String(Math.max(0, Math.ceil((q.start - now()) / 1000))) : state.phase === 'error' ? state.error : state.phase === 'scoring' ? '計分中…' : ''; delete $('#map-overlay').dataset.left;
+  if (state.free && state.phase === 'scoring') showWaiting();
   if (activeComparison >= 0) document.querySelectorAll(comparisonButtons)[activeComparison]?.focus({ preventScroll: true });
   lastPhase = state.phase; map.render(); updateClock();
   if (tap && single && scored) autoNext(q);
@@ -841,7 +858,7 @@ function updateClock() {
   $('#timer-pill')?.classList.toggle('is-submitted', state.mode === 'multi' && state.phase === 'answering' && Boolean(q.locked));
   if (state.phase === 'answering' && q.deadline !== null && time >= q.deadline) { map.editable = false; syncStrokeButtons(); }
   if (!state.free && state.phase === 'answering' && q.deadline !== null && !finalFlush && time >= q.deadline - 250 && time < q.deadline) { finalFlush = true; flushDraft(false, true); }
-  if (state.free && ['scoring', 'error'].includes(state.phase)) $('#force').disabled = time < q.deadline + 10000;
+  if (state.free && state.phase === 'scoring') showWaiting();
   if (!state.free && state.phase === 'reveal-scores') {
     $('#force').disabled = time - q.scoredAt < 10000;
     $('#force').textContent = time - q.scoredAt < 10000 ? `房主換題（${Math.ceil((10000 - time + q.scoredAt) / 1000)}）` : '房主換題';
@@ -904,10 +921,14 @@ function landmarkEstimate(points = map?.points || []) {
   } catch { return null; }
 }
 // The parts of the map canvas the bottom controls cover (phones put them over the map; the desktop rail sits beside it).
+// In a reveal every mark has to be seen: pins and names stand above their point, and on a small map the zoom buttons take the
+// right edge.
 function mapInsets() {
-  const canvas = $('#map').getBoundingClientRect(), dock = $('.game-dock').getBoundingClientRect();
-  if (!canvas.height || !dock.height || dock.right <= canvas.left || dock.left >= canvas.right || dock.bottom <= canvas.top || dock.top >= canvas.bottom) return null;
-  return dock.top > canvas.top + canvas.height / 2 ? [0, 0, canvas.bottom - dock.top, 0] : null;
+  const canvas = $('#map').getBoundingClientRect(), dock = $('.game-dock').getBoundingClientRect(), zoom = $('.zoom').getBoundingClientRect();
+  if (!canvas.height) return null;
+  const over = r => r.height && r.right > canvas.left && r.left < canvas.right && r.bottom > canvas.top && r.top < canvas.bottom, reveal = Boolean(state?.phase?.startsWith('reveal'));
+  return [reveal && $('#play').classList.contains('is-landmark') ? state.mode === 'single' ? 30 : 50 : 0, reveal && canvas.width < 600 && over(zoom) ? canvas.right - zoom.left : 0,
+    over(dock) && dock.top > canvas.top + canvas.height / 2 ? canvas.bottom - dock.top : 0, 0];
 }
 // Submit and Undo follow the map in every mode; multiplayer drafts return early, so this runs first.
 // Close appears while a stroke is placed point by point: keyboard strokes in single player, tapped ones in every mode.
@@ -1062,7 +1083,7 @@ function renderResults() {
   $('#results').innerHTML = `${postcardHTML({
     results: mine?.perQuestion, kind,
     card: `<p class="score-card-label">${mine?.rank == null ? '本局無有效成績' : `第 ${mine.rank} 名／${state.standings.length} 人`}</p><p class="score-card-value">${mine?.rank == null ? '—' : `${mine.points}<small>點</small>`}</p><p>${mine ? `平均${points ? '得分' : '吻合度'} ${score(mine.score)}</p><p>作答 ${totalTime(mine.time)}` : `共 ${state.standings.length} 位參賽者完成本局`}</p>`
-  })}${actionsHTML('<button type="button" class="primary" data-action="replay">返回大廳</button><button type="button" data-action="share">下載成績</button><button type="button" data-action="copy-result">複製成績</button><button type="button" data-action="leave">離開房間</button>')}
+  })}${actionsHTML('<button type="button" class="primary" data-action="replay">返回大廳</button><button type="button" data-action="share">分享成績</button><button type="button" data-action="copy-result">複製成績</button><button type="button" data-action="leave">離開房間</button>')}
 ${standingsHTML(kind)}`;
   for (const row of $('#results').querySelectorAll('[data-share]')) { row.style.setProperty('--player', tone(row.dataset.player)); row.style.setProperty('--share', row.dataset.share); }
   tiltStamps();
@@ -1147,7 +1168,7 @@ function resultActions(daily) {
   const first = next ? button('daily-other', `接著玩「${playTitle(otherPlay())}」的五題`, 'primary') : daily ? '' : button('replay', '再玩一局', 'primary');
   // Circling has no whole-county sweep, so there the other play can be a shorter game: say so on the button.
   const other = daily ? null : fixSelection({ ...state.settings, play: otherPlay() }, 'single'), asks = other && other.count !== SURVIVAL && questionCount(other);
-  return `${first}${challenge ? button('challenge', '挑戰朋友', first ? 'is-challenge' : 'primary') : ''}${button('share', '下載成績')}${button('copy-result', '複製成績')}${other ? button('switch-play', `改玩「${playTitle(otherPlay())}」${asks && asks !== state.history.length ? ` ${asks} 題` : ''}`) : ''}${button('leave', '回首頁')}`;
+  return `${first}${challenge ? button('challenge', '挑戰朋友', first ? 'is-challenge' : 'primary') : ''}${button('share', '分享成績')}${button('copy-result', '複製成績')}${other ? button('switch-play', `改玩「${playTitle(otherPlay())}」${asks && asks !== state.history.length ? ` ${asks} 題` : ''}`) : ''}${button('leave', '回首頁')}`;
 }
 function duelResult(done) {
   const rival = state.rival; if (!rival) return '';
@@ -1206,27 +1227,36 @@ function openReviewModal(index) {
   $('#review-dialog .pool-note').textContent = !noted ? '' : tap ? plain(tapFeedback(r, scoreKind(state.settings))) : landmarkDetails(r.landmark); $('#review-dialog .pool-note').hidden = !noted;
   $('#review-dialog').showModal(); drawComparison($('#review-dialog-canvas'), review);
 }
-// A computer saves the picture at once. A phone shows it first: from there it goes to an app or the photos, and a long press
-// saves it in browsers inside other apps, which ignore downloads.
-let picture = null;
-// Without sharing, saving is the main button, with a hint for browsers inside other apps. Messages would end up behind the picture.
-function offerSharing(works) { $('#picture-share').hidden = !works; $('#picture-save').classList.toggle('primary', !works); $('#picture-note').hidden = works; }
-async function downloadScore() {
-  let canvas;
+// The picture is shown first, in the page's own look; the other look is one press away. A phone sends it to an app or the photos,
+// and a long press saves it in browsers inside other apps, which ignore downloads. A computer copies or saves it.
+let picture = null, pictureRun = 0;
+// Messages would end up behind the picture, so the hint and the buttons say what works here.
+function offerSharing(works) {
+  const phone = coarsePointer(), copies = !phone && Boolean(navigator.clipboard?.write && globalThis.ClipboardItem);
+  $('#picture-share').hidden = !(phone && works); $('#picture-copy').hidden = !copies; $('#picture-copy').textContent = '複製圖片';
+  $('#picture-save').classList.toggle('primary', phone ? !works : !copies); $('#picture-note').hidden = !phone || works;
+}
+async function openPicture(look = INK.theme) {
+  const run = ++pictureRun; let canvas;
   try {
     const single = state.mode === 'single';
-    if (single && !state.history.every(q => reviews.has(q.id))) { message('圖片載入中，請稍後下載'); return; }
-    canvas = single ? scoreImage(data, { ...state, sender: senderName(), record: gameRecord, history: state.history.map(q => reviews.get(q.id)) }, comparisonScope()) : multiplayerScoreImage(data, { ...state, sender: state.players.find(p => p.id === state.you)?.name });
-    const blob = await new Promise(done => canvas.toBlob(done, 'image/png')); if (!blob) throw new Error('No picture');
+    if (single && !state.history.every(q => reviews.has(q.id))) { message('圖片載入中，請稍候', 'info'); return; }
+    canvas = single ? scoreImage(data, { ...state, sender: senderName(), record: gameRecord, history: state.history.map(q => reviews.get(q.id)) }, comparisonScope(), undefined, look) : multiplayerScoreImage(data, { ...state, sender: state.players.find(p => p.id === state.you)?.name }, undefined, look);
+    const { width, height } = canvas, blob = await new Promise(done => canvas.toBlob(done, 'image/png')); if (!blob) throw new Error('No picture');
+    if (run !== pictureRun) return;
     if (picture) URL.revokeObjectURL(picture.url);
-    picture = { url: URL.createObjectURL(blob), file: new File([blob], `圈出台灣-${stampDate().replaceAll('.', '')}.png`, { type: 'image/png' }) };
-    const link = $('#picture-save'); link.href = picture.url; link.download = picture.file.name;
-    if (!coarsePointer()) { link.click(); message('成績圖已下載', 'info'); return; }
-    $('#picture').src = picture.url;
+    picture = { url: URL.createObjectURL(blob), file: new File([blob], `圈出台灣-${stampDate().replaceAll('.', '')}${look === 'night' ? '-夜間' : ''}.png`, { type: 'image/png' }) };
+    const link = $('#picture-save'), shown = $('#picture'); link.href = picture.url; link.download = picture.file.name;
+    shown.width = width; shown.height = height; shown.src = picture.url;
+    for (const button of document.querySelectorAll('[data-action="picture-look"]')) button.setAttribute('aria-pressed', String(button.dataset.look === look));
     offerSharing(Boolean(navigator.canShare?.({ files: [picture.file] })));
-    $('#picture-dialog').showModal();
-  } catch (error) { console.error('Score image failed', error); message('成績圖產生失敗，成績已保留；請重試下載'); }
+    if (!$('#picture-dialog').open) $('#picture-dialog').showModal();
+  } catch (error) { console.error('Score image failed', error); message('成績圖沒有做出來，請再按一次'); }
   finally { if (canvas) canvas.width = canvas.height = 0; }
+}
+async function copyPicture(button) {
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture.file })]); button.textContent = '已複製'; setTimeout(() => { button.textContent = '複製圖片'; }, 2000); }
+  catch { button.hidden = true; $('#picture-save').classList.add('primary'); }
 }
 
 // A new name in the room: sent once, and only while everyone waits (free-rooms.js). The dialog stands outside the lobby, which
@@ -1293,9 +1323,9 @@ document.addEventListener('click', async e => {
   const action = button.dataset.action; clearMessage();
   if (action === 'home') e.preventDefault();
   if (action === 'toggle-theme') {
-    setTheme(INK.theme === 'night' ? 'day' : 'night');
-    // Night copies share the tile budget, so make room for them and let the clue view re-plan.
-    localAssets?.trimTiles(); queueViewportClues(); return;
+    switchTheme(INK.theme === 'night' ? 'day' : 'night');
+    if (INK.theme === 'day' && boot.recoloured) message('手機瀏覽器會把日間版調暗，顏色會有落差', 'info');
+    return;
   }
   if (action === 'toggle-sound') { sound.set(!sound.on).then(running => { if (running) sound.play('go'); }); syncSound(); if (sound.on) haptic('close'); message(`${coarsePointer() && navigator.vibrate ? '音效與震動' : '音效'}：${sound.on ? '開' : '關'}`, 'info', 1600); return; }
   if (action === 'coach-next') { if (coachStep < 2) { coachStep++; renderCoach(); $('#coach-dialog [data-action="coach-next"]').focus(); } else closeTutorial(); return; }
@@ -1383,7 +1413,7 @@ document.addEventListener('click', async e => {
       if (state.mode === 'multi' && me && !me.spectator && !me.ready) send({ type: 'ready', ready: true });
       send({ type: 'start', questionId: state.question?.id });
     }
-    else if (action === 'seen' || action === 'force-next' || action === 'force-settle' || action === 'retry') send({ type: action, questionId: state.question?.id });
+    else if (action === 'seen' || action === 'force-next' || action === 'retry') send({ type: action, questionId: state.question?.id });
     else if (action === 'next' || action === 'skip-question') { if (send({ type: action, questionId: state.question.id }) && !state.local) button.disabled = true; }
     else if (action === 'replay') { if (state.local) { settings = fixSelection({ ...state.settings }, 'single'); await runLocal(); } else { autoStart = state.mode === 'single'; send({ type: 'replay' }); } }
     else if (action === 'submit') { haptic('submit'); flushDraft(true); }
@@ -1411,7 +1441,9 @@ document.addEventListener('click', async e => {
       }
       catch { $('#manual-invite').hidden = false; const field = $('#invite-url'); field.value = url.href; field.focus(); field.select(); }
     }
-    else if (action === 'share') await downloadScore();
+    else if (action === 'share') await openPicture();
+    else if (action === 'picture-look') await openPicture(button.dataset.look);
+    else if (action === 'picture-copy') await copyPicture(button);
     else if (action === 'picture-share') await navigator.share({ files: [picture.file] }).catch(error => { if (error.name !== 'AbortError') offerSharing(false); });
     else if (action === 'picture-close') $('#picture-dialog').close();
     else if (action === 'rename') openRename();

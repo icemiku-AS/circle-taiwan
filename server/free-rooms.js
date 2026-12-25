@@ -35,6 +35,9 @@ function answer(input, room) {
     elapsed: ['invalid','unanswered'].includes(a.status) ? seconds * 1000 : a.elapsed };
 }
 
+// A question is over once everyone still in the game has answered; nobody waits for a player who left.
+const COMPLETE = 'NOT EXISTS(SELECT 1 FROM room_players p WHERE p.room_id=rooms.id AND p.in_game=1 AND p.left=0 AND NOT EXISTS(SELECT 1 FROM room_answers a WHERE a.room_id=rooms.id AND a.game_id=rooms.game_id AND a.round_id=rooms.round_id AND a.player_id=p.id))';
+
 export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now = Date.now, logError = error => console.error('Room API failure', error) } = {}) {
   if (![releaseId, dataVersion, runtimeVersion].every(v => typeof v === 'string' && v.length)) throw new Error('Missing room build configuration');
   const expected = { dataVersion, rulesVersion: RULES_VERSION, runtimeVersion };
@@ -50,6 +53,8 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
   const cleanup = async env => env.DB.prepare('DELETE FROM rooms WHERE id IN (SELECT id FROM rooms WHERE expires_at <= ? ORDER BY expires_at LIMIT 8)').bind(now()).run();
   function sweep(env, ctx) { const job = cleanup(env).catch(logError); if (ctx?.waitUntil) ctx.waitUntil(job); return job; }
   const stmt = (env, sql, ...args) => env.DB.prepare(sql).bind(...args);
+  // Runs right after a room may have reached its reveal: players without an answer get the row that says so.
+  const fillMissing = (env, r) => stmt(env,"INSERT OR IGNORE INTO room_answers(room_id,game_id,round_id,round_index,player_id,submission_id,status,score,elapsed,points) SELECT r.id,r.game_id,r.round_id,r.round_index,p.id,'forced:'||p.id,'forced_missing',0,?,NULL FROM rooms r JOIN room_players p ON p.room_id=r.id AND p.in_game=1 WHERE r.id=? AND r.game_id=? AND r.round_id=? AND r.phase='reveal'",JSON.parse(r.settings).seconds*1000,r.id,r.game_id,r.round_id);
   async function read(env, code, token, version, includeDetails = true) {
     // Keep metadata and sealed scores in the same snapshot across replay/next transactions.
     const [rs, ps, answers] = await env.DB.batch([
@@ -140,7 +145,8 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       await env.DB.batch([
         stmt(env,"DELETE FROM room_players WHERE room_id=? AND id=? AND EXISTS(SELECT 1 FROM rooms WHERE id=? AND phase='lobby')",r.id,target,r.id),
         stmt(env,'UPDATE room_players SET left=1,ready=0 WHERE room_id=? AND id=?',r.id,target),
-        stmt(env,'UPDATE rooms SET metadata_version=metadata_version+1,version=version+1 WHERE id=?',r.id)
+        stmt(env,`UPDATE rooms SET phase=CASE WHEN phase='playing' AND ${COMPLETE} THEN 'reveal' ELSE phase END,deadline=CASE WHEN phase='playing' AND ${COMPLETE} THEN ? ELSE deadline END,metadata_version=metadata_version+1,version=version+1 WHERE id=?`,at+REVEAL,r.id),
+        ...(r.phase==='playing'?[fillMissing(env,r)]:[])
       ]);
       if(type==='leave')return{closed:true};
     } else if(type==='rename') {
@@ -185,12 +191,12 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
     } else if(type==='submit') {
       const a=answer(input,r),points=JSON.stringify(a.points);
       const previous=await stmt(env,'SELECT submission_id,status,score,elapsed FROM room_answers WHERE room_id=? AND game_id=? AND round_id=? AND player_id=?',r.id,input.gameId,input.questionId,p.id).first();
-      if(previous){if(previous.submission_id!==a.submissionId)throw fail('本題已送出',409,'answer_locked');return{...(await read(env,code,token,input.metadata)).response,receipt:previous};}
+      if(previous){if(previous.status==='forced_missing')throw fail('本題已結束，無法補交',409,'round_closed');if(previous.submission_id!==a.submissionId)throw fail('本題已送出',409,'answer_locked');return{...(await read(env,code,token,input.metadata)).response,receipt:previous};}
       round();
-      const complete="(SELECT COUNT(*) FROM room_answers WHERE room_id=rooms.id AND round_id=rooms.round_id)=(SELECT COUNT(*) FROM room_players WHERE room_id=rooms.id AND in_game=1)";
       const result=await env.DB.batch([
         stmt(env,"INSERT OR IGNORE INTO room_answers(room_id,game_id,round_id,round_index,player_id,submission_id,status,score,elapsed,points) SELECT r.id,r.game_id,r.round_id,r.round_index,?,?,?,?,?,? FROM rooms r JOIN room_players p ON p.room_id=r.id AND p.id=? WHERE r.id=? AND r.game_id=? AND r.round_id=? AND r.phase='playing' AND r.start_at<=? AND r.expires_at>? AND p.in_game=1 AND p.left=0",p.id,a.submissionId,a.status,a.score,a.elapsed,points,p.id,r.id,input.gameId,input.questionId,at,at),
-        stmt(env,`UPDATE rooms SET phase=CASE WHEN ${complete} THEN 'reveal' ELSE phase END,deadline=CASE WHEN ${complete} THEN ? ELSE deadline END,metadata_version=metadata_version+CASE WHEN ${complete} THEN 1 ELSE 0 END,version=version+1,expires_at=? WHERE id=? AND changes()=1`,at+REVEAL,until,r.id)
+        stmt(env,`UPDATE rooms SET phase=CASE WHEN ${COMPLETE} THEN 'reveal' ELSE phase END,deadline=CASE WHEN ${COMPLETE} THEN ? ELSE deadline END,metadata_version=metadata_version+CASE WHEN ${COMPLETE} THEN 1 ELSE 0 END,version=version+1,expires_at=? WHERE id=? AND changes()=1`,at+REVEAL,until,r.id),
+        fillMissing(env,r)
       ]);
       const receipt=await stmt(env,'SELECT submission_id,status,score,elapsed FROM room_answers WHERE room_id=? AND game_id=? AND round_id=? AND player_id=?',r.id,input.gameId,input.questionId,p.id).first();
       if(!receipt || receipt.submission_id!==a.submissionId)throw fail('本題已結束，無法補交',409,'round_closed');
@@ -198,10 +204,13 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       if(result[0].meta.changes && response.summary.phase==='reveal')sweep(env,ctx);
       return{...response,receipt};
     } else if(type==='force-settle') {
-      host();round();if(at<r.deadline+GRACE)throw fail('請等候其他玩家送出',409,'grace_active');
+      // Any player may ask, not only the host: the host may be the one who is away.
+      round();
+      if(!p.in_game)throw fail('你不在這一局',403,'identity_lost');
+      if(r.phase==='playing'&&at<r.deadline+GRACE)throw fail('請等候其他玩家送出',409,'grace_active');
       await env.DB.batch([
-        stmt(env,"INSERT OR IGNORE INTO room_answers(room_id,game_id,round_id,round_index,player_id,submission_id,status,score,elapsed,points) SELECT r.id,r.game_id,r.round_id,r.round_index,p.id,'forced:'||p.id,'forced_missing',0,?,NULL FROM rooms r JOIN room_players p ON p.room_id=r.id AND p.in_game=1 WHERE r.id=? AND r.game_id=? AND r.round_id=? AND r.phase='playing' AND r.expires_at>? AND r.deadline+10000<=?",JSON.parse(r.settings).seconds*1000,r.id,r.game_id,r.round_id,at,at),
-        stmt(env,"UPDATE rooms SET phase='reveal',deadline=?,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='playing' AND expires_at>? AND deadline+10000<=?",at+REVEAL,until,r.id,r.game_id,r.round_id,at,at)
+        stmt(env,"UPDATE rooms SET phase='reveal',deadline=?,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='playing' AND expires_at>? AND deadline+?<=?",at+REVEAL,until,r.id,r.game_id,r.round_id,at,GRACE,at),
+        fillMissing(env,r)
       ]);sweep(env,ctx);
     } else if(type==='next' || type==='force-next') {
       round();

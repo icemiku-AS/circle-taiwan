@@ -24,16 +24,37 @@ test("夜光島：深色玩家顏色在夜間換成亮色，白天維持原色",
   assert.equal(tone("#0072B2"), "#0072B2");
 });
 
-test("夜光島：夜間 CSS 覆寫白天每個顏色變數，分享圖固定用白天色票", () => {
+test("夜光島：夜間 CSS 覆寫白天每個顏色變數，成績圖日夜兩套欄位一致", () => {
   const day = tokens(css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {"))));
   const nightStart = css.indexOf(':root[data-theme="night"] {');
   const night = tokens(css.slice(nightStart, css.indexOf("}", nightStart)));
   for (const name of day) if (!["--serif", "--mono"].includes(name)) assert.ok(night.has(name), `${name} has a night value`);
-  const share = readFileSync(new URL("../public/share.js", import.meta.url), "utf8");
-  assert.match(share, /import \{ DAY as INK \} from '\.\/theme\.js'/);
+  const share = readFileSync(new URL("../public/share.js", import.meta.url), "utf8"), fields = look => [...share.match(new RegExp(`${look}: \\{ \\.\\.\\.\\w+, (.+) \\}`))[1].matchAll(/(\w+): /g)].map(m => m[1]);
+  assert.ok(fields("day").length > 10); assert.deepEqual(fields("night"), fields("day"), "a score picture has every colour in both looks");
+  assert.doesNotMatch(share.slice(share.indexOf("export function scoreImage"), share.indexOf("const MEDALS")), /#[0-9a-f]{6}/i, "and takes them all from there");
   const page = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   assert.ok(page.indexOf("/theme-boot.js") < page.indexOf("</head>"), "the saved theme is applied before first paint");
   assert.equal((page.match(/data-action="toggle-theme"/g) || []).length, 2, "one switch on the pages, one on the play rail");
+});
+
+// theme-boot.js on a phone: what it reports, what was chosen before, and what a white picture looks like when read back.
+function bootTheme({ dark = false, chosen = null, pixels = null, before } = {}) {
+  const root = { dataset: {} }, media = { matches: dark, addEventListener(type, fn) { media.change = fn; } }, images = [];
+  const context = { document: { documentElement: root, querySelector: () => null, createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: () => ({ data: pixels || Array(16).fill(255) }) }) }) },
+    localStorage: { getItem: () => chosen }, sessionStorage: { getItem: () => null }, matchMedia: () => media, Image: class { constructor() { images.push(this); } }, location: { origin: "https://game.test" }, addEventListener() {} };
+  context.globalThis = context; vm.runInNewContext(readFileSync(new URL("../public/theme-boot.js", import.meta.url), "utf8"), context);
+  const first = root.dataset.theme || "day"; before?.(context.circleTheme); images.forEach(image => image.onload()); return { first, get now() { return root.dataset.theme || "day"; }, media, theme: context.circleTheme };
+}
+test("日夜跟著手機：沒選過才跟，選過就照玩家的", () => {
+  assert.equal(bootTheme().now, "day"); assert.equal(bootTheme({ dark: true }).first, "night", "before the first paint");
+  assert.equal(bootTheme({ dark: true, chosen: "day" }).now, "day"); assert.equal(bootTheme({ chosen: "night" }).now, "night");
+  const page = bootTheme(); page.media.matches = true; page.media.change(); assert.equal(page.now, "night"); page.media.matches = false; page.media.change(); assert.equal(page.now, "day");
+});
+test("會自己調暗網頁的瀏覽器：白圖讀回來變灰就換夜光島；打亂像素的不算，以前選的日間讓開，這次選的留著", () => {
+  const grey = Array.from({ length: 16 }, (_, i) => i % 4 === 3 ? 255 : 48), noise = Array.from({ length: 16 }, (_, i) => i % 4 === 3 ? 255 : i * 11 % 190);
+  assert.equal(bootTheme({ pixels: grey }).now, "night"); assert.equal(bootTheme({ pixels: noise }).now, "day"); assert.equal(bootTheme({ pixels: Array(16).fill(0) }).now, "day", "a blank canvas says nothing");
+  const old = bootTheme({ pixels: grey, chosen: "day" }); assert.equal(old.first, "day"); assert.equal(old.now, "night"); assert.equal(old.theme.recoloured, true, "app.js can say why day looks dull");
+  const now = bootTheme({ pixels: grey, before: theme => { theme.chosen = "day"; theme.picked = true; } }); assert.equal(now.now, "day");
 });
 
 // Runs theme-boot.js as the browser does, with a page whose app.js never started.

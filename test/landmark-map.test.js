@@ -4,6 +4,20 @@ import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { compressedBytes, SoloAssets } from '../public/solo-assets.js';
 import { GameMap, lineFade } from '../public/map.js';
+
+test('換題時地圖換大小：重畫的那一刻才改畫布，中間不會出現空白；同一格就畫完', () => {
+  const painted = [], canvas = { width: 720, height: 420, getBoundingClientRect: () => ({ width: 360, height: 540 }) };
+  const map = Object.assign(Object.create(GameMap.prototype), { canvas, width: 360, height: 210, dpr: 2, extent: [0, 0, 100, 100], view: { x: 50, y: 50, scale: 2 }, stepGlide() {}, paintBase() { painted.push([canvas.width, canvas.height]); throw new Error('stop'); } });
+  const saved = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame, globalThis.devicePixelRatio]; let cancelled = 0;
+  globalThis.requestAnimationFrame = () => 7; globalThis.cancelAnimationFrame = id => { assert.equal(id, 7); cancelled++; }; globalThis.devicePixelRatio = 2;
+  try {
+    const corner = map.world([0, 0]); map.resize(true);
+    assert.deepEqual([canvas.width, canvas.height], [720, 420], 'the old picture stays until the new one is drawn');
+    assert.equal(map.view.scale, 2); assert.deepEqual(map.world([0, 0]), corner, 'a still map keeps its place');
+    assert.throws(() => map.flush(), /stop/); assert.deepEqual(painted, [[720, 1080]]); assert.equal(cancelled, 1);
+    map.flush(); assert.equal(painted.length, 1, 'nothing waiting, nothing drawn');
+  } finally { [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame, globalThis.devicePixelRatio] = saved; }
+});
 import { drawClueTiles } from '../public/clue-tiles.js';
 import { INK } from '../public/theme.js';
 
