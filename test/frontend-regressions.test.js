@@ -43,7 +43,7 @@ test('房主離開會關閉整個房間，所以先問一聲；其他人、只�
   const players = [{ id: 'a' }, { id: 'b' }, { id: 'c', left: true }], room = { mode: 'multi', hostId: 'a', you: 'a', players };
   assert.equal(leavePrompt(room), '你是房主，離開後房間會關閉，另外 1 人也會退出。確定要離開嗎？');
   assert.equal(leavePrompt({ ...room, you: 'b' }), ''); assert.equal(leavePrompt({ ...room, players: [players[0], players[2]] }), ''); assert.equal(leavePrompt({ ...room, mode: 'single' }), ''); assert.equal(leavePrompt(null), '');
-  assert.match(read('public/app.js'), /const ask = leavePrompt\(state\); if \(ask && !confirm\(ask\)\) return;/);
+  assert.match(read('public/app.js'), /const ask = leavePrompt\(state\);\s+if \(ask && !confirm\(ask\)\) return;/);
 });
 
 function drawingMap() {
@@ -75,9 +75,10 @@ test('多人復原：交卷前畫兩次，復原鈕可用並回到第一筆；�
   assert.deepEqual(map.points, first, 'A cancelled stroke leaves the previous answer');
   map.editable = false;
   assert.ok(!map.canUndo() && !map.canSubmit(), 'A locked map offers neither');
-  // The multiplayer draft branch returns early, so the app must sync both buttons before it.
+  // Both buttons follow every change, in every mode, before the draft is kept.
   const app = read('public/app.js'), handler = app.slice(app.indexOf('onChange(points, immediate) {'));
-  assert.ok(handler.indexOf('syncStrokeButtons()') < handler.indexOf('state?.free'), 'buttons sync before the multiplayer return');
+  const synced = handler.indexOf('syncStrokeButtons()'), kept = handler.indexOf('flushDraft()');
+  assert.ok(synced > 0 && kept > synced, 'buttons sync first');
 });
 
 test('景點估分：交叉圈用正式聯集面積；量測失敗顯示暫時無法估分、恢復後免重整再估；舊結果不覆蓋新筆畫', async () => {
@@ -163,4 +164,22 @@ test('窄螢幕：多人揭曉郵戳讓出縮放欄、「離開」單行；短�
   const short = blocks('(max-width: 760px) and (max-height: 500px) and (orientation: landscape)');
   assert.match(short, /\.home-side \{ order: -1; \}/);
   assert.match(short, /\.join-inline \.row \{ flex-wrap: nowrap; \}/);
+});
+
+test('等待揭曉：還在的人都送出就即將揭曉，已離開的人不算；自己的還沒送到先說送出中', () => {
+  const app = read('public/app.js'), start = app.indexOf('function waitingStatus() {');
+  const source = app.slice(start, app.indexOf('\n}', start) + 2);
+  const player = (id, submitted, left = false) => ({ id, submitted, left });
+  const status = (players, { at = 5000, checking = false } = {}) => {
+    const state = { you: 'me', players, question: { deadline: 20000, checking } };
+    return new Function('state', 'now', 'ANSWER_GRACE', `${source}\nreturn waitingStatus();`)(state, () => at, 10000);
+  };
+  const me = player('me', true);
+  assert.equal(status([me, player('a', false)]), '等其他人作答');
+  assert.equal(status([me, player('a', false)], { at: 21000 }), '還有人沒送出');
+  assert.equal(status([me, player('a', false)], { at: 30000 }), '即將揭曉…');
+  assert.equal(status([me, player('a', true), player('b', false, true)]), '即將揭曉…', 'nobody waits for a player who left');
+  assert.equal(status([me, player('a', false), player('b', true, true)]), '等其他人作答', 'and an answer left behind does not stand in for a missing one');
+  assert.equal(status([player('me', false), player('a', true)]), '送出中…');
+  assert.equal(status([me, player('a', false)], { checking: true }), '計分中…');
 });

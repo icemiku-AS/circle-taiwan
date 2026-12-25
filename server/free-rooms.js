@@ -69,7 +69,6 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
     const summary = { room:r.id, game:r.game_id, round:r.round_id, phase:r.phase, index:r.round_index, start:r.start_at, deadline:r.deadline,
       expires:r.expires_at, now:now(), nextAt:r.phase==='reveal'?r.deadline:null, version:r.version, metadata:r.metadata_version, plan:r.plan_version,
       host:players.find(p=>p.id===r.host_id)?.seat, you:me.seat, players:players.map(p=>[p.seat,p.ready,p.loaded_version===r.plan_version?1:0,p.left,p.answer_status||null]) };
-    if (new TextEncoder().encode(JSON.stringify(summary)).byteLength > 1024) throw new Error('Room summary exceeds 1 KiB');
     const response = { summary };
     if (includeDetails && Number(version) !== r.metadata_version) {
       const questions = JSON.parse(r.questions), settings = JSON.parse(r.settings), ranking = { speedBonus:settings.speedBonus === true, play:settings.play };
@@ -188,21 +187,43 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
         stmt(env,'UPDATE room_players SET in_game=1 WHERE room_id=? AND left=0 AND EXISTS(SELECT 1 FROM rooms WHERE id=? AND game_id=?)',r.id,r.id,game)
       ]);
       if(!results[0].meta.changes)throw fail('等所有玩家準備好再開始',409,'not_ready');
-    } else if(type==='submit') {
-      const a=answer(input,r),points=JSON.stringify(a.points);
-      const previous=await stmt(env,'SELECT submission_id,status,score,elapsed FROM room_answers WHERE room_id=? AND game_id=? AND round_id=? AND player_id=?',r.id,input.gameId,input.questionId,p.id).first();
-      if(previous){if(previous.status==='forced_missing')throw fail('本題已結束，無法補交',409,'round_closed');if(previous.submission_id!==a.submissionId)throw fail('本題已送出',409,'answer_locked');return{...(await read(env,code,token,input.metadata)).response,receipt:previous};}
+    } else if (type === 'submit') {
+      const a = answer(input, r), points = JSON.stringify(a.points);
+      const receiptOf = stmt(env,
+        'SELECT submission_id,status,score,elapsed FROM room_answers WHERE room_id=? AND game_id=? AND round_id=? AND player_id=?',
+        r.id, input.gameId, input.questionId, p.id);
+      // The room read above already tells whether this question has an answer; only a retry has to look for its receipt.
+      const isCurrent = input.gameId === r.game_id && input.questionId === r.round_id;
+      const previous = isCurrent && !p.answer_status ? null : await receiptOf.first();
+      if (previous) {
+        if (previous.status === 'forced_missing') throw fail('本題已結束，無法補交', 409, 'round_closed');
+        if (previous.submission_id !== a.submissionId) throw fail('本題已送出', 409, 'answer_locked');
+        return { ...(await read(env, code, token, input.metadata)).response, receipt: previous };
+      }
       round();
-      const result=await env.DB.batch([
-        stmt(env,"INSERT OR IGNORE INTO room_answers(room_id,game_id,round_id,round_index,player_id,submission_id,status,score,elapsed,points) SELECT r.id,r.game_id,r.round_id,r.round_index,?,?,?,?,?,? FROM rooms r JOIN room_players p ON p.room_id=r.id AND p.id=? WHERE r.id=? AND r.game_id=? AND r.round_id=? AND r.phase='playing' AND r.start_at<=? AND r.expires_at>? AND p.in_game=1 AND p.left=0",p.id,a.submissionId,a.status,a.score,a.elapsed,points,p.id,r.id,input.gameId,input.questionId,at,at),
-        stmt(env,`UPDATE rooms SET phase=CASE WHEN ${COMPLETE} THEN 'reveal' ELSE phase END,deadline=CASE WHEN ${COMPLETE} THEN ? ELSE deadline END,metadata_version=metadata_version+CASE WHEN ${COMPLETE} THEN 1 ELSE 0 END,version=version+1,expires_at=? WHERE id=? AND changes()=1`,at+REVEAL,until,r.id),
-        fillMissing(env,r)
+      // Every question gives the room another half hour when it starts, so an answer does not extend it again: expires_at is
+      // indexed, and each change would count as one more written row.
+      const [inserted, , , receipts] = await env.DB.batch([
+        stmt(env, `INSERT OR IGNORE INTO room_answers(room_id,game_id,round_id,round_index,player_id,submission_id,status,score,elapsed,points)
+          SELECT r.id,r.game_id,r.round_id,r.round_index,?,?,?,?,?,?
+          FROM rooms r JOIN room_players p ON p.room_id=r.id AND p.id=?
+          WHERE r.id=? AND r.game_id=? AND r.round_id=? AND r.phase='playing' AND r.start_at<=? AND r.expires_at>? AND p.in_game=1 AND p.left=0`,
+          p.id, a.submissionId, a.status, a.score, a.elapsed, points, p.id, r.id, input.gameId, input.questionId, at, at),
+        stmt(env, `UPDATE rooms SET
+            phase=CASE WHEN ${COMPLETE} THEN 'reveal' ELSE phase END,
+            deadline=CASE WHEN ${COMPLETE} THEN ? ELSE deadline END,
+            metadata_version=metadata_version+CASE WHEN ${COMPLETE} THEN 1 ELSE 0 END,
+            version=version+1
+          WHERE id=? AND changes()=1`,
+          at + REVEAL, r.id),
+        fillMissing(env, r),
+        receiptOf
       ]);
-      const receipt=await stmt(env,'SELECT submission_id,status,score,elapsed FROM room_answers WHERE room_id=? AND game_id=? AND round_id=? AND player_id=?',r.id,input.gameId,input.questionId,p.id).first();
-      if(!receipt || receipt.submission_id!==a.submissionId)throw fail('本題已結束，無法補交',409,'round_closed');
-      const response=(await read(env,code,token,input.metadata)).response;
-      if(result[0].meta.changes && response.summary.phase==='reveal')sweep(env,ctx);
-      return{...response,receipt};
+      const receipt = receipts.results[0];
+      if (!receipt || receipt.submission_id !== a.submissionId) throw fail('本題已結束，無法補交', 409, 'round_closed');
+      const { response } = await read(env, code, token, input.metadata);
+      if (inserted.meta.changes && response.summary.phase === 'reveal') sweep(env, ctx);
+      return { ...response, receipt };
     } else if(type==='force-settle') {
       // Any player may ask, not only the host: the host may be the one who is away.
       round();
@@ -212,17 +233,24 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
         stmt(env,"UPDATE rooms SET phase='reveal',deadline=?,metadata_version=metadata_version+1,version=version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='playing' AND expires_at>? AND deadline+?<=?",at+REVEAL,until,r.id,r.game_id,r.round_id,at,GRACE,at),
         fillMissing(env,r)
       ]);sweep(env,ctx);
-    } else if(type==='next' || type==='force-next') {
+    } else if (type === 'next' || type === 'force-next') {
       round();
-      if(!p.in_game)throw fail('你不在這一局',403,'identity_lost');
-      if(p.id!==r.host_id&&r.phase==='reveal'&&at<r.deadline)throw fail('還沒到換題時間',409,'reveal_active');
-      const last=r.round_index+1>=JSON.parse(r.questions).length,question=last?null:key();
-      const result=await env.DB.batch([
-        stmt(env,"UPDATE rooms SET phase=?,round_id=?,round_index=?,start_at=?,deadline=?,version=version+1,metadata_version=metadata_version+1,expires_at=? WHERE id=? AND game_id=? AND round_id=? AND phase='reveal' AND expires_at>? AND EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND id=? AND in_game=1 AND left=0) AND (host_id=? OR deadline<=?)",last?'results':'playing',question,r.round_index+(last?0:1),last?null:at+BUFFER,last?null:at+BUFFER+JSON.parse(r.settings).seconds*1000,until,r.id,r.game_id,r.round_id,at,p.id,p.id,at),
-        stmt(env,'UPDATE room_answers SET points=NULL WHERE room_id=? AND round_id=? AND changes()=1',r.id,r.round_id)
-      ]);
-      if(!result[0].meta.changes)throw fail('回合已更新',409,'round_changed');
-      if(last)sweep(env,ctx);
+      if (!p.in_game) throw fail('你不在這一局', 403, 'identity_lost');
+      if (p.id !== r.host_id && r.phase === 'reveal' && at < r.deadline) throw fail('還沒到換題時間', 409, 'reveal_active');
+      const last = r.round_index + 1 >= JSON.parse(r.questions).length;
+      const start = last ? null : at + BUFFER;
+      const deadline = last ? null : start + JSON.parse(r.settings).seconds * 1000;
+      // The marks of the question that ends stay in the table until the room goes. Nobody can read them any more: read() and
+      // /api/round hand out marks only for the question on screen, and only while it is being revealed.
+      const result = await stmt(env, `UPDATE rooms SET phase=?,round_id=?,round_index=?,start_at=?,deadline=?,
+            version=version+1,metadata_version=metadata_version+1,expires_at=?
+          WHERE id=? AND game_id=? AND round_id=? AND phase='reveal' AND expires_at>?
+            AND EXISTS(SELECT 1 FROM room_players WHERE room_id=rooms.id AND id=? AND in_game=1 AND left=0)
+            AND (host_id=? OR deadline<=?)`,
+        last ? 'results' : 'playing', last ? null : key(), r.round_index + (last ? 0 : 1), start, deadline, until,
+        r.id, r.game_id, r.round_id, at, p.id, p.id, at).run();
+      if (!result.meta.changes) throw fail('回合已更新', 409, 'round_changed');
+      if (last) sweep(env, ctx);
     } else throw fail('不支援這項操作');
     return (await read(env,code,token,input.metadata)).response;
   }

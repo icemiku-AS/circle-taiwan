@@ -188,6 +188,21 @@ test('房間自動換題：共用期限、原子推進、舊局與身分限制',
   const next = state => ({ type: 'next', gameId: state.summary.game, questionId: state.summary.round });
   const submit = (state, status = 'ok') => ({ type: 'submit', gameId: state.summary.game, questionId: state.summary.round,
     answer: { submissionId: crypto.randomUUID(), status, score: status === 'ok' ? 80 : null, elapsed: 1000, points: [[0, 0], [1, 0], [0, 1]] } });
+  // The marks of a question that is over are still in the table, but no request brings them back.
+  async function assertMarksHidden(state, over, players) {
+    for (const player of players) {
+      const view = await poll(player);
+      assert.equal(view.drawings, undefined);
+      assert.ok(view.details.rounds.some(round => round.id === over.questionId), 'its scores are still there');
+      assert.equal(JSON.stringify(view).includes('[[0,0],[1,0],[0,1]]'), false, 'but no marks');
+      const query = new URLSearchParams({ code: player.code, game: over.gameId, question: over.questionId });
+      const response = await mf.dispatchFetch(`http://localhost/api/round?${query}`, {
+        headers: { ...headers, Authorization: `Bearer ${player.token}`, 'X-Test-Now': String(at) }
+      });
+      assert.equal(response.status, 409);
+      assert.equal((await response.json()).error, 'round_changed');
+    }
+  }
   async function reveal(state, players) {
     for (const player of players) state = await request(submit(state), player);
     return state;
@@ -221,8 +236,7 @@ test('房間自動換題：共用期限、原子推進、舊局與身分限制',
     assert.equal(state.summary.index, 1); assert.equal(state.summary.nextAt, null);
     assert.equal(state.summary.start, at + 6000); assert.equal(state.summary.deadline, at + 26000);
     assert.equal((await request(previous, players[1], 409)).error, 'round_changed');
-    const strokes = await db.prepare('SELECT COUNT(*) AS count FROM room_answers WHERE room_id=? AND round_id=? AND points IS NOT NULL').bind(state.summary.room, previous.questionId).first();
-    assert.equal(strokes.count, 0);
+    await assertMarksHidden(state, previous, players);
     at = state.summary.start;
     state = await request(submit(state, 'calculation_failed'), players[0]);
     state = await request(submit(state), players[1]);
@@ -238,7 +252,9 @@ test('房間自動換題：共用期限、原子推進、舊局與身分限制',
     state = await request({ ...next(state), type: 'force-settle' }, players[0]);
     assert.equal(state.summary.nextAt, at + 10000);
     at = state.summary.nextAt;
-    state = await request(next(state), players[2]);
+    const ended = next(state);
+    state = await request(ended, players[2]);
+    await assertMarksHidden(state, ended, players);
     assert.equal(state.summary.phase, 'results'); assert.equal(state.summary.nextAt, null); assert.equal(state.summary.deadline, null);
     state = await request({ type: 'replay', gameId: state.summary.game, ...plan }, players[0]);
     assert.equal(state.summary.phase, 'lobby'); assert.equal(state.summary.nextAt, null); assert.equal(state.summary.deadline, null);
@@ -385,4 +401,135 @@ test('同庫換版、房號碰撞、併發滿房與重連查詢次數', async t 
   assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE versions=?').bind(JSON.stringify(config)).first('n'), 64);
   await post({ type: 'leave' }, second.session);
   assert.ok((await post(plan)).session);
+});
+
+// A room server in this process over a local D1, counting what each request costs there.
+async function countedRoom(t, name) {
+  const mf = new Miniflare({
+    script: 'export default { fetch() { return new Response(); } }', modules: true, compatibilityDate: '2026-05-15',
+    cf: false, port: 0, d1Databases: { DB: name }, log: new Log(LogLevel.ERROR)
+  });
+  t.after(() => mf.dispose());
+  const db = await mf.getD1Database('DB');
+  const schema = await readFile(new URL('../server/free-schema.sql', import.meta.url), 'utf8');
+  await db.batch(schema.split(';').map(sql => sql.trim()).filter(Boolean).map(sql => db.prepare(sql)));
+
+  const cost = { trips: 0, written: 0 };
+  const clock = { at: 1800000000000 };
+  const tally = results => {
+    cost.trips++;
+    for (const result of results) cost.written += result.meta.rows_written;
+  };
+  const counted = statement => ({
+    statement,
+    bind: (...values) => counted(statement.bind(...values)),
+    async run() {
+      const result = await statement.run();
+      tally([result]);
+      return result;
+    },
+    async first() {
+      const result = await statement.all();
+      tally([result]);
+      return result.results[0] ?? null;
+    }
+  });
+  const env = {
+    DB: {
+      prepare: sql => counted(db.prepare(sql)),
+      async batch(list) {
+        const results = await db.batch(list.map(item => item.statement));
+        tally(results);
+        return results;
+      }
+    }
+  };
+  const worker = createFreeWorker({ ...config, now: () => clock.at });
+  async function ask(input, session, expected = 200) {
+    Object.assign(cost, { trips: 0, written: 0 });
+    const response = await worker.fetch(new Request('https://example.test/api/room', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json', ...(session ? { Authorization: `Bearer ${session.token}` } : {}) },
+      body: JSON.stringify({ requestId: crypto.randomUUID(), code: session?.code, ...input })
+    }), env, {});
+    const value = await response.json();
+    assert.equal(response.status, expected, JSON.stringify(value));
+    return value;
+  }
+  // Opens a room, fills it and starts the game; the clock stands at the first question.
+  async function play(people, questions) {
+    const settings = { challenge: 'county', difficulty: 'easy', scope: 'mainland', count: 5, seconds: 20, capacity: people };
+    const created = await ask({ type: 'create', nickname: '一二三四五六七八九十一二三四五六', settings, questions, versions });
+    const players = [created.session];
+    while (players.length < people) {
+      const joined = await ask({ type: 'join', code: created.session.code, nickname: `旅伴${players.length}`, versions });
+      players.push(joined.session);
+    }
+    for (const player of players) {
+      await ask({ type: 'loaded', revision: 1, versions }, player);
+      await ask({ type: 'ready', revision: 1, ready: true }, player);
+    }
+    const state = await ask({ type: 'start', revision: 1 }, players[0]);
+    clock.at = state.summary.start;
+    return { state, players };
+  }
+  return { ask, play, cost, clock, db };
+}
+const answerTo = ({ summary }, status = 'ok') => ({
+  type: 'submit', gameId: summary.game, questionId: summary.round,
+  answer: { submissionId: crypto.randomUUID(), status, score: status === 'ok' ? 80 : null, elapsed: 1000, points: [[0, 0], [1, 0], [0, 1]] }
+});
+
+test('省 D1：交卷三趟、寫三列，不展延房間期限；換題只寫房間，不碰已收下的答案', { timeout: 30000 }, async t => {
+  const { ask, play, cost, clock, db } = await countedRoom(t, 'test-cost');
+  const { state: started, players } = await play(3, ['a', 'b']);
+  let state = started;
+  for (const [index, player] of players.entries()) {
+    clock.at += 1000;
+    state = await ask(answerTo(state), player);
+    assert.equal(cost.trips, 3, 'look, write, look again');
+    assert.equal(cost.written, 3, 'the answer, its key and the room');
+    assert.equal(state.summary.expires, started.summary.expires, 'only a new question extends the room');
+    assert.equal(state.summary.phase, index < 2 ? 'playing' : 'reveal');
+  }
+  const before = state.summary;
+  state = await ask({ type: 'next', gameId: before.game, questionId: before.round }, players[0]);
+  assert.equal(cost.written, 2, 'the room and the index of its time limit');
+  assert.equal(state.summary.expires, clock.at + 30 * 60 * 1000);
+  const { count } = await db.prepare('SELECT COUNT(points) AS count FROM room_answers WHERE round_id=?').bind(before.round).first();
+  assert.equal(count, 3);
+});
+
+test('交卷的回覆弄丟時重送：同一題、下一題開始後都拿回原本的回執；換一份答案或太晚都不收', { timeout: 30000 }, async t => {
+  const { ask, play, clock } = await countedRoom(t, 'test-receipt');
+  const { state: started, players: [host, guest] } = await play(2, ['a', 'b']);
+  const first = answerTo(started);
+  const { receipt } = await ask(first, host);
+  assert.equal(receipt.submission_id, first.answer.submissionId);
+  assert.deepEqual((await ask(first, host)).receipt, receipt);
+  assert.equal((await ask(answerTo(started), host, 409)).error, 'answer_locked');
+
+  let state = await ask(answerTo(started), guest);
+  state = await ask({ type: 'next', gameId: state.summary.game, questionId: state.summary.round }, host);
+  assert.equal(state.summary.index, 1);
+  assert.deepEqual((await ask(first, host)).receipt, receipt, 'also after the room has moved on');
+
+  clock.at = state.summary.start;
+  await ask(answerTo(state), host);
+  clock.at = state.summary.deadline + 10000;
+  await ask({ type: 'force-settle', gameId: state.summary.game, questionId: state.summary.round }, host);
+  assert.equal((await ask(answerTo(state), guest, 409)).error, 'round_closed');
+});
+
+test('輪詢摘要：八人滿房、每個狀態都最長時仍在 1 KiB 內', { timeout: 30000 }, async t => {
+  const { ask, play, db } = await countedRoom(t, 'test-summary');
+  const { state: started, players } = await play(8, ['a', 'b', 'c', 'd', 'e']);
+  let state = started;
+  for (const player of players) state = await ask(answerTo(state, 'calculation_failed'), player);
+  await db.prepare('UPDATE rooms SET version=999999,metadata_version=999999,plan_version=999999').run();
+  const { summary } = await ask({ type: 'poll' }, players[7]);
+  assert.equal(summary.phase, 'reveal');
+  assert.equal(summary.players.length, 8);
+  const bytes = new TextEncoder().encode(JSON.stringify(summary)).byteLength;
+  assert.ok(bytes <= 1024, `${bytes} bytes`);
 });

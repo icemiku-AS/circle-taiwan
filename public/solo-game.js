@@ -39,7 +39,7 @@ export function selectQuestions(data, input, random = Math.random, mode = 'singl
 }
 export function createSoloRecord(settings, questions, nickname, now = Date.now(), id = localId) {
   return { id: id(), settings, questions, nickname, phase: 'answering', index: 0,
-    rounds: [{ id: id(), regionId: questions[0], start: now, points: [], revision: 0, closed: true, submittedAt: null, skipped: false, result: null }] };
+    rounds: [{ id: id(), regionId: questions[0], start: now, points: [], closed: true, submittedAt: null, skipped: false, result: null }] };
 }
 export class SoloGame {
   constructor(record, { data, engine, onChange = () => {}, onMessage = () => {}, now = Date.now, id = localId }) {
@@ -60,7 +60,7 @@ export class SoloGame {
   restartClock() { const q = this.current; if (this.active && this.record.phase === 'answering' && !q.submittedAt && !q.points.length) { q.start = this.now(); this.publish(); } }
   draft(points, closed = true) {
     if (!this.active || this.record.phase !== 'answering') return;
-    this.current.points = validatePoints(points, this.data.playBounds); this.current.closed = closed; this.current.revision++;
+    this.current.points = validatePoints(points, this.data.playBounds); this.current.closed = closed;
   }
   async submit(questionId, skip = false) {
     if (!this.active || this.record.phase !== 'answering' || this.current.id !== questionId) return;
@@ -101,7 +101,7 @@ export class SoloGame {
     if (this.record.rounds.length === this.record.questions.length || (this.survival && this.misses >= SURVIVAL_LIVES)) { this.record.phase = 'results'; this.engine.close(); }
     else {
       this.record.index++; this.record.phase = 'answering';
-      this.record.rounds.push({ id: this.id(), regionId: this.record.questions[this.record.index], start: this.now(), points: [], revision: 0, closed: true, submittedAt: null, skipped: false, result: null });
+      this.record.rounds.push({ id: this.id(), regionId: this.record.questions[this.record.index], start: this.now(), points: [], closed: true, submittedAt: null, skipped: false, result: null });
       this.prewarm();
     }
     this.publish();
@@ -124,13 +124,13 @@ export class SoloGame {
   }
   view() {
     const r = this.record, q = this.current, revealed = r.phase === 'reveal-scores';
-    const player = { id: 'solo', name: r.nickname, color: '#4a6b5a', loaded: true, online: true, left: false, spectator: false };
+    const player = { id: 'solo', name: r.nickname, color: '#4a6b5a', loaded: true, left: false };
     const region = this.byId.get(q.regionId);
     return { local: true, type: 'state', mode: 'single', code: r.id, phase: r.phase, settings: r.settings, settingsRevision: 1, you: 'solo', hostId: 'solo', players: [player], daily: r.daily || null,
-      serverNow: this.now(), error: this.tap ? '計分失敗，圖針已保留，請重試' : '計分失敗，圈選已保留，請重試或重畫', notices: [], lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
+      serverNow: this.now(), error: this.tap ? '計分失敗，圖針已保留，請重試' : '計分失敗，圈選已保留，請重試或重畫', lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
       question: r.phase === 'results' ? null : { id: q.id, name: this.nameOf(region), officialName: region.officialName, anchorLabel: region.anchorLabel, county: region.county,
         number: r.index + 1, count: this.survival ? null : r.questions.length, left: r.questions.length - r.rounds.length, start: q.start, deadline: null,
-        points: q.points, closed: q.closed, extent: this.extent, revision: q.revision, locked: r.phase !== 'answering', checking: false, town: region.town, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null,
+        points: q.points, closed: q.closed, extent: this.extent, locked: r.phase !== 'answering', checking: false, town: region.town, neutralNames: region.neutralNames || [], results: revealed ? { solo: q.result } : null,
         // Tap games colour in what is already answered; the question on screen shows its own reveal.
         ...(this.tap ? { done: r.rounds.filter(round => round !== q && round.result).map(round => [round.regionId, round.result.tap?.hit === true]) } : {}) },
       // Answering time of the questions already sent, for the running clock; one still being scored counts too.

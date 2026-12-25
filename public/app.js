@@ -1,9 +1,8 @@
-import { GameMap, drawPath } from './map.js';
+import { GameMap } from './map.js';
 import { boxOf, countiesIn, fetchOnce, islandCorner, islandWidth, showsIsland, townPacks, townsShow } from './closeup.js';
 import { kilometres, scoreNumber, tapFeedback, tapSummary, areaText, scoreImage, multiplayerScoreImage, challengeScope, roundCell, comparison, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM, headline, outcomeBeside, outcomeLine, outcomeText, recipient, roundNote, tripLines } from './share.js';
-import { questionPool, extentForSettings, extentForQuestion, roams, CHALLENGE_SECONDS, COUNTY_TOUR, SWEEP, sweepAllowed, TAP_SECONDS, isTap, scoreKind, inPoints, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss, isTimed } from '../shared/rules.js';
+import { questionPool, extentForSettings, roams, CHALLENGE_SECONDS, COUNTY_TOUR, SWEEP, sweepAllowed, TAP_SECONDS, isTap, scoreKind, inPoints, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss, isTimed } from '../shared/rules.js';
 import { area, landmarkRulesForSettings, landmarkScoreForArea, regionAt, tapRulesForSettings } from '../shared/scoring.js';
-import { DraftSync } from './draft.js';
 import { MultiplayerHTTP, ANSWER_GRACE } from './multi-client.js';
 import { SoloAssets } from './solo-assets.js';
 import { SoloEngine } from './solo-engine.js';
@@ -141,7 +140,7 @@ function miniStamp(result, id, challenge) {
 const releaseId = document.documentElement.dataset.releaseId;
 let solo, staticManifest, localAssets, defaultData, environment = { multiplayer: 'coming', url: null };
 let bootstrappingLocal = false, bootstrapGeneration = 0, bootstrapEngine, bootstrapRetry, localPlan = null, dailyRun = null;
-let autoStart = false, clockOffset = 0, lastQuestion = null, lastPhase = null, revision = 0, focus = null, draftTimer, reconnectTimer, finalFlush = false;
+let clockOffset = 0, lastQuestion = null, lastPhase = null, focus = null, draftTimer;
 // The first game on this device opens the tutorial over its first question; finishCue plays the results sound once per game.
 let tutorialPending = shouldShowTutorial(), tapTutorialPending = tutorialPending && shouldShowTutorial(localStore(), TAP_TUTORIAL_KEY), coachStep = 0, coachAuto = false, cueKey = null, finishCue = null;
 // Reveals move the map once per question; right answers in sweeps and tours go on by themselves once.
@@ -150,7 +149,6 @@ let vectorTimer, vectorController, vectorView, vectorViewport, vectorRequest = 0
 // Postmarks earned this game, by question number, for the row in the side rail.
 let trail = { code: null, marks: new Map() };
 let roomLoadKey = null, roomLoadReady = false, roomLoadError = '', assets = { id: null, values: new Map(), pending: new Set(), failed: new Set() };
-const draftSync = new DraftSync();
 const wideRail = matchMedia('(min-width: 1024px) and (min-height: 600px)');
 const railSizes = new ResizeObserver(() => {
   $('#play').style.setProperty('--head-h', `${$('.game-header').offsetHeight}px`);
@@ -164,7 +162,7 @@ const plain = text => text.replace(/^(🎯|🟢|🔴)\s*/u, '');
 const verdictHTML = text => esc(plain(text)).replace(/差(不到)? [\d.]+ km/, '<span class="keep">$&</span>');
 // On phones a result sheet is only as tall as what it says, and the map takes the rest.
 function measureSheet() { $('#play').style.setProperty('--sheet-h', `${$('#result-panel').offsetHeight}px`); }
-let reviews = new Map(), reviewPending = new Map(), reviewFailed = new Set(), reviewController = new AbortController(), resultKey = null, messageTimer;
+let reviews = new Map(), reviewPending = new Map(), reviewFailed = new Set(), resultKey = null, messageTimer;
 const now = () => Date.now() + clockOffset;
 
 function message(text, kind = 'error', duration = 3200) {
@@ -509,65 +507,65 @@ function endPlainLook() {
   map.clues.generation++;
 }
 async function ensureRoomLoaded() {
-  if (state.phase === 'results' || (state.mode === 'multi' && state.players.find(p => p.id === state.you)?.loaded && (!state.free || roomLoadReady))) return;
-  if (state.local) return;
+  if (state.local || state.phase === 'results') return;
+  if (roomLoadReady && state.players.find(p => p.id === state.you)?.loaded) return;
   const key = `${state.code}:${state.settingsRevision}`;
   if (roomLoadKey === key) return;
   roomLoadKey = key; roomLoadReady = false; roomLoadError = '';
   const current = state;
   const isCurrent = () => state && roomLoadKey === key && state.code === current.code && state.settingsRevision === current.settingsRevision && state.phase !== 'results';
   try {
-    await Promise.all([prepareClues(current.settings, isCurrent), socket instanceof MultiplayerHTTP ? socket.loadEngine() : null]);
+    await Promise.all([prepareClues(current.settings, isCurrent), socket.loadEngine()]);
     if (!isCurrent()) return;
     roomLoadReady = true;
-    if (state.free && state.phase !== 'lobby') { renderState(); return; }
-    send({ type: 'loaded', revision: current.settingsRevision, versions: socket instanceof MultiplayerHTTP ? socket.versions : undefined, dataVersion: data.manifest.version, rulesVersion: data.rulesVersion,
-      terrainSha256: current.settings.difficulty === 'easy' ? map.clues.terrainSha256 : null,
-      vectorsSha256: current.settings.difficulty === 'easy' ? map.clues.vectorsSha256 : null });
+    if (state.phase === 'lobby') send({ type: 'loaded', revision: current.settingsRevision });
+    else renderState();
   } catch (error) {
     if (!isCurrent()) return;
     roomLoadError = error.message; renderState();
   }
 }
 function roundAsset(asset, player = '') {
-  const cache = assets, q = state.question, key = `${asset}:${player}`;
+  const cache = assets, key = `${asset}:${player}`;
   if (cache.values.has(key)) return cache.values.get(key);
-  if (!cache.pending.has(key) && !cache.failed.has(key)) {
-    cache.pending.add(key);
-    const query = new URLSearchParams({ code: state.code, question: q.id, asset, player });
-    (socket instanceof MultiplayerHTTP ? socket.roundAsset(asset, player).then(value => ({ ok: true, json: async () => value })) : fetch(`/api/round?${query}`, { signal: cache.controller?.signal, headers: { 'X-Circle-Release': releaseId, Authorization: `Bearer ${session.token}` } })).then(async response => {
-      if (!response.ok) throw new Error('揭曉資料載入失敗');
-      const value = await response.json(); cache.values.set(key, value);
-      if (asset === 'comparison') cache.values.set('neutral:', value.neutral);
-    }).catch(error => { if (error.name !== 'AbortError') cache.failed.add(key); }).finally(() => {
-      cache.pending.delete(key); if (assets === cache && state?.question?.id === cache.id && state.phase.startsWith('reveal')) renderState();
-    });
-  }
+  if (cache.pending.has(key) || cache.failed.has(key)) return null;
+  cache.pending.add(key);
+  socket.roundAsset(asset, player).then(value => {
+    cache.values.set(key, value);
+    if (asset === 'comparison') cache.values.set('neutral:', value.neutral);
+  }).catch(error => {
+    if (error.name !== 'AbortError') cache.failed.add(key);
+  }).finally(() => {
+    cache.pending.delete(key);
+    if (assets === cache && state?.question?.id === cache.id && state.phase.startsWith('reveal')) renderState();
+  });
   return null;
 }
 function resetAssets(id = null) {
-  assets.controller?.abort(); assets = { id, values: new Map(), pending: new Set(), failed: new Set(), controller: new AbortController() };
+  assets = { id, values: new Map(), pending: new Set(), failed: new Set() };
 }
 function resetReviews() {
-  reviewController.abort(); reviewController = new AbortController(); reviews = new Map(); reviewPending = new Map(); reviewFailed = new Set(); resultKey = null;
+  reviews = new Map();
+  reviewPending = new Map();
+  reviewFailed = new Set();
+  resultKey = null;
 }
 function reviewAsset(id) {
   if (reviews.has(id)) return reviews.get(id);
   // At most ten rounds per game; two in flight also bounds a results-page refresh.
-  if (reviewPending.size < 2 && !reviewPending.has(id) && !reviewFailed.has(id)) {
-    const cache = reviews, pending = reviewPending, failed = reviewFailed;
-    const query = new URLSearchParams({ code: state.code, question: id, asset: 'review' });
-    const request = (state.local ? solo.review(id).then(value => ({ ok: true, json: async () => value })) : fetch(`/api/round?${query}`, { signal: reviewController.signal, headers: { 'X-Circle-Release': releaseId, Authorization: `Bearer ${session.token}` } })).then(async response => {
-      if (!response.ok) throw new Error('揭曉資料載入失敗');
-      cache.set(id, await response.json());
-    }).catch(error => { if (error.name !== 'AbortError') failed.add(id); }).finally(() => {
-      pending.delete(id); if (reviews === cache && state && ['results', 'reveal-scores'].includes(state.phase)) renderState();
-    });
-    pending.set(id, request);
-  }
+  if (reviewPending.size >= 2 || reviewPending.has(id) || reviewFailed.has(id)) return null;
+  const cache = reviews, pending = reviewPending, failed = reviewFailed;
+  const request = solo.review(id).then(value => {
+    cache.set(id, value);
+  }).catch(error => {
+    if (error.name !== 'AbortError') failed.add(id);
+  }).finally(() => {
+    pending.delete(id);
+    if (reviews === cache && state && ['results', 'reveal-scores'].includes(state.phase)) renderState();
+  });
+  pending.set(id, request);
   return null;
 }
-function notices() { return `<div class="room-notices" role="status">${state.notices.slice(state.phase === 'lobby' ? -3 : -2).map(n => `<p>${esc(n.text)}</p>`).join('')}</div>`; }
 function playerIdentity(player, you = '（你）') {
   const duplicate = state.players.some(p => p.id !== player.id && !p.left && p.name === player.name);
   return `${esc(player.name)}${player.id === state.you ? you : ''}${duplicate ? ` <small>${esc(player.id.slice(0, 4))}</small>` : ''}`;
@@ -579,12 +577,12 @@ function tripTicket(s) {
 }
 function waitingStatus() {
   const q = state.question, me = state.players.find(p => p.id === state.you);
-  if (state.phase === 'error') return state.error;
   if (q.checking) return '計分中…';
-  if (state.free && !me.submitted) return '送出中…';
-  const players = state.players.filter(p => !p.spectator && (state.free || !p.left));
-  const received = players.filter(p => p.submitted || (!state.free && p.id === state.you && q.locked)).length;
-  return received >= players.length || now() >= q.deadline + ANSWER_GRACE ? '即將揭曉…' : now() < q.deadline ? '等其他人作答' : '還有人沒送出';
+  if (!me.submitted) return '送出中…';
+  // Nobody waits for a player who has left.
+  const missing = state.players.some(p => !p.left && !p.submitted);
+  if (!missing || now() >= q.deadline + ANSWER_GRACE) return '即將揭曉…';
+  return now() < q.deadline ? '等其他人作答' : '還有人沒送出';
 }
 // style.css writes the seconds after the words, so a screen reader hears the words once and not every second. Past the end they
 // count down to the reveal, which no longer waits for whoever is missing.
@@ -593,11 +591,21 @@ function showWaiting() {
   if (['等其他人作答', '還有人沒送出'].includes(text)) overlay.dataset.left = Math.max(1, Math.ceil((end - now()) / 1000)); else delete overlay.dataset.left;
 }
 function ranking(rows, title, cumulative = false) {
-  return `<div class="table-wrap"><table class="${cumulative ? 'cumulative-ranking' : ''}" aria-label="${esc(title)}"><thead><tr><th>名次／玩家</th><th>${cumulative ? '總積分' : '積分'}</th>${cumulative ? '' : `<th>${inPoints(scoreKind(state.settings)) ? '得分' : '吻合度 %'}</th>${isTap(state.settings) ? '<th>用時</th>' : ''}`}</tr></thead><tbody>${rows.map(p => {
-    const live = state.players?.find(x => x.id === p.id);
-    const seenBadge = !cumulative && live && !live.spectator && !live.left && live.seen ? '<span class="seen-badge" title="已按我看完了">✓</span>' : '';
-    return `<tr class="${p.id === state.you ? 'is-you' : ''} ${focus === p.id ? 'is-focused' : ''}" data-action="compare" data-player="${p.id}"><td><div class="rank-identity"><span class="rank-num">${p.rank == null ? '—' : p.rank + '.'}</span><button type="button" class="rank-player player-name" data-action="compare" data-player="${p.id}" aria-pressed="${focus === p.id}" title="${esc(p.name)}${p.id === state.you ? '（你）' : ''}${p.left ? '（已離開）' : ''}" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i><span class="rank-label">${playerIdentity(p)}${p.left ? '（已離開）' : ''}</span></button>${seenBadge}</div></td><td>${p.points}</td>${cumulative ? '' : `<td>${Number.isFinite(p.score) ? scoreNumber(p.score, scoreKind(state.settings), true) : '—'}</td>${isTap(state.settings) ? `<td>${Number.isFinite(p.time) ? p.time.toFixed(1) : '—'}</td>` : ''}`}</tr>`;
-  }).join('')}</tbody></table></div>`;
+  const kind = scoreKind(state.settings), timed = isTap(state.settings);
+  const heads = cumulative ? ['總積分'] : ['積分', inPoints(kind) ? '得分' : '吻合度 %', ...(timed ? ['用時'] : [])];
+  const row = p => {
+    const you = p.id === state.you, gone = p.left ? '（已離開）' : '';
+    const cells = [p.points];
+    if (!cumulative) cells.push(Number.isFinite(p.score) ? scoreNumber(p.score, kind, true) : '—');
+    if (!cumulative && timed) cells.push(Number.isFinite(p.time) ? p.time.toFixed(1) : '—');
+    const button = `<button type="button" class="rank-player player-name" data-action="compare" data-player="${p.id}" aria-pressed="${focus === p.id}"
+      title="${esc(p.name)}${you ? '（你）' : ''}${gone}" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i><span class="rank-label">${playerIdentity(p)}${gone}</span></button>`;
+    return `<tr class="${you ? 'is-you' : ''} ${focus === p.id ? 'is-focused' : ''}" data-action="compare" data-player="${p.id}">
+      <td><div class="rank-identity"><span class="rank-num">${p.rank == null ? '—' : p.rank + '.'}</span>${button}</div></td>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`;
+  };
+  return `<div class="table-wrap"><table class="${cumulative ? 'cumulative-ranking' : ''}" aria-label="${esc(title)}">
+    <thead><tr><th>名次／玩家</th>${heads.map(head => `<th>${head}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(row).join('')}</tbody></table></div>`;
 }
 function send(value) {
   if (state?.local) {
@@ -606,7 +614,7 @@ function send(value) {
     else if (value.type === 'retry') solo.retry().catch(error => message(error.message));
     return true;
   }
-  if (socket?.readyState !== 1) { message('連線中斷，圈選尚未送出；請等待重連'); return false; }
+  if (socket?.readyState !== 1) { message('還沒連上房間，請稍候再試'); return false; }
   return socket.send(JSON.stringify(value)) ?? true;
 }
 function savedSession(stored, invite) {
@@ -617,64 +625,75 @@ function persistSession(value) {
   try { if (value) sessionStorage.setItem('circle-session', JSON.stringify(value)); else sessionStorage.removeItem('circle-session'); } catch {}
 }
 function connect(hello) {
-  clearTimeout(reconnectTimer); if (socket) { socket.intentional = true; socket.close(); }
+  if (socket) {
+    socket.intentional = true;
+    socket.close();
+  }
   $('#connection').textContent = '連線中…';
   const ws = socket = new MultiplayerHTTP({ releaseId, manifest: staticManifest, data: defaultData, capture: () => map.points });
-  // A room can be set to villages at any time, so its players have the list from the start.
-  ws.onopen = async () => { roomLoadKey = null; roomLoadReady = false; try { await needVillages(); } catch (error) { if (ws !== socket || ws.intentional) return; leaveHome(); message(error.message); return; } if (ws !== socket || ws.intentional) return; ws.send(JSON.stringify({ ...hello, transportVersion: 1 })); };
+  const replaced = () => ws !== socket || ws.intentional;
+  ws.onopen = async () => {
+    roomLoadKey = null;
+    roomLoadReady = false;
+    // A room can be set to villages at any time, so its players have the list from the start.
+    try {
+      await needVillages();
+    } catch (error) {
+      if (replaced()) return;
+      leaveHome();
+      message(error.message);
+      return;
+    }
+    if (!replaced()) ws.send(JSON.stringify(hello));
+  };
   ws.onmessage = event => {
-    if (ws !== socket || ws.intentional) return;
+    if (replaced()) return;
     const value = JSON.parse(event.data);
-    if (value.type === 'session') { session = value; persistSession(value); }
-    else if (value.type === 'sync') { clockOffset = value.serverNow - Date.now(); }
-    else if (value.type === 'state') {
-      const reconnecting = $('#connection').textContent !== '已連線';
-      if (reconnecting) clearMessage();
+    if (value.type === 'session') {
+      session = value;
+      persistSession(value);
+    } else if (value.type === 'state') {
+      if ($('#connection').textContent !== '已連線') clearMessage();
       state = value;
-      if (reconnecting && value.question) draftSync.reset(value.question.id, value.question.revision, value.question.points || []);
-      clockOffset = value.serverNow - Date.now(); $('#connection').textContent = '已連線'; renderState();
-      if (session) { session.mode = value.mode; session.settings = value.settings; persistSession(session); }
-      if (reconnecting && state.phase === 'answering' && !state.free) flushDraft(false, true);
-    } else if (value.type === 'ack' && ['draft', 'submit'].includes(value.action)) {
-      if (value.questionId && value.questionId !== state?.question?.id) return;
-      draftSync.ack(value); revision = Math.max(revision, value.revision || 0);
-      if (value.resync && !value.locked && !value.checking) { flushDraft(false, true); return; }
-      if (state?.question && (value.locked || value.checking !== undefined)) { state.question.locked = Boolean(value.locked || value.checking); state.question.checking = Boolean(value.checking && !value.locked); }
-      if (value.locked && state?.mode === 'multi') $('#submit').textContent = '✓ 已寄出・等待其他人…';
+      clockOffset = value.serverNow - Date.now();
+      $('#connection').textContent = '已連線';
+      renderState();
+      if (session) {
+        session.mode = value.mode;
+        session.settings = value.settings;
+        persistSession(session);
+      }
     } else if (value.type === 'left' || value.type === 'removed') {
       leaveHome();
       if (value.message) message(value.message);
       if (value.code === 'version_mismatch') {
         const reload = document.createElement('button');
-        reload.type = 'button'; reload.dataset.action = 'reload-page'; reload.textContent = '重新整理';
+        reload.type = 'button';
+        reload.dataset.action = 'reload-page';
+        reload.textContent = '重新整理';
         $('#error').append(reload);
       }
-    }
-    else if (value.type === 'info') message(value.message, 'info');
-    else if (value.type === 'error') {
+    } else if (value.type === 'info') {
+      message(value.message, 'info');
+    } else if (value.type === 'error') {
       if (hello.type === 'resume' && $('#connection').textContent !== '已連線') leaveHome();
-      if (state?.phase === 'answering' && !state.free) $('#submit').disabled = !map.editable || map.points.length < 3;
       message(value.message);
-      if (!state) { ws.intentional = true; ws.close(); persistSession(null); session = null; $('#connection').textContent = '已就緒'; }
+      if (!state) {
+        ws.intentional = true;
+        ws.close();
+        persistSession(null);
+        session = null;
+        $('#connection').textContent = '已就緒';
+      }
     }
   };
-  ws.onclose = event => {
-    if (ws !== socket || ws.intentional) return;
-    if (event.code === 4001) { leaveHome(); message('此遊戲已在另一個分頁開啟，本分頁已停止重連'); return; }
-    $('#connection').textContent = '離線，等待重連';
-    map.editable = false;
-    syncStrokeButtons(); $('#clear').disabled = true; $('#skip-question').disabled = true;
-    message('連線中斷，正在重連；圈選已保留，倒數繼續');
-    if (session) reconnectTimer = setTimeout(() => connect({ type: 'resume', code: session.code, token: session.token }), 1500);
-  };
-  ws.onerror = () => { $('#connection').textContent = '連線失敗'; };
 }
 function leaveHome() {
   solo?.stop(); solo = null;
   bootstrapGeneration++; bootstrapEngine?.close(); bootstrapEngine = null; bootstrappingLocal = false; $('main').inert = false;
-  autoStart = false; roomLoadKey = null; roomLoadReady = false; roomLoadError = ''; resetAssets(); resetReviews(); vectorController?.abort(); vectorView = null; vectorViewport = null; clearTimeout(vectorTimer);
+  roomLoadKey = null; roomLoadReady = false; roomLoadError = ''; resetAssets(); resetReviews(); vectorController?.abort(); vectorView = null; vectorViewport = null; clearTimeout(vectorTimer);
   if (socket) { socket.intentional = true; socket.close(); }
-  clearTimeout(reconnectTimer); clearTimeout(draftTimer); persistSession(null); session = null;
+  clearTimeout(draftTimer); persistSession(null); session = null;
   roomChanges.reset();
   if (state) { if (!state.daily) settings = { ...state.settings }; mode = state.mode; } state = null; lastQuestion = null; lastPhase = null; $('#connection').textContent = ''; fade(renderHome);
 }
@@ -686,23 +705,48 @@ function seatsFill(ids) {
   $('#lobby').querySelectorAll('.seat:not(.is-empty)').forEach((el, i) => { if (!before.ids.includes(ids[i])) el.animate?.([{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'scale(1.03)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' }); });
 }
 function renderLobby() {
-  show('lobby'); const me = state.players.find(p => p.id === state.you), host = state.hostId === state.you;
-  $('#lobby').setAttribute('aria-label', state.mode === 'single' ? '單人地圖準備' : '多人房間');
+  show('lobby');
+  $('#lobby').setAttribute('aria-label', '多人房間');
+  const me = state.players.find(p => p.id === state.you), host = state.hostId === state.you;
   // The host sees each pick at once; the others see it when the room has it.
-  const chosen = roomChanges.wanted || state.settings, loaded = me.loaded && ((state.mode === 'multi' && !state.free) || roomLoadReady);
-  const participants = state.players.filter(p => !p.spectator && !p.left), ready = participants.filter(p => p.online && p.loaded && p.ready).length;
-  const othersReady = participants.every(p => p.online && p.loaded && (p.ready || (host && p.id === state.you && loaded)));
-  const canStart = loaded && !roomChanges.wanted && participants.length >= (state.mode === 'single' ? 1 : 2) && (ready === participants.length || (host && !me.spectator && othersReady));
-  const pending = participants.filter(p => p.id !== state.hostId && (!p.online || !p.loaded || !p.ready)).length;
-  const status = roomLoadError || (!loaded ? '載入地圖中…' : host ? participants.length < 2 ? '至少需要 2 人' : !canStart ? `還差 ${pending} 人準備` : '都準備好了' : me.ready ? '已準備，等待房主開始' : '');
-  const lobbyMarkup = state.mode === 'single' ? `<div class="card"><h1>準備單人挑戰</h1><p role="status">${roomLoadError ? esc(roomLoadError) : loaded ? '地圖已就緒，即將開始' : '載入地圖中…'}</p>${roomLoadError ? `<button data-action="retry-load">重試載入</button><form id="room-settings"><div class="settings-fields">${settingsFields(state.settings, 'single')}</div></form>` : ''}<button data-action="leave">返回設定</button></div>` : `<div class="lobby-grid${host ? '' : ' is-guest'}"><div class="card lobby-room"><div class="invite-row"><div><h1>多人房間・房號</h1><code class="room-code">${esc(state.code)}</code><button data-action="copy-invite">複製邀請連結</button></div>${inviteQr(state.code)}</div><span id="invite-status" class="sr-only" role="status"></span><p id="manual-invite" hidden><label>邀請連結（請選取複製）<input id="invite-url" type="url" readonly></label></p>
+  const chosen = roomChanges.wanted || state.settings, loaded = me.loaded && roomLoadReady;
+  const participants = state.players.filter(p => !p.left);
+  // The host is ready by pressing the button.
+  const pending = participants.filter(p => p.id !== state.hostId && (!p.loaded || !p.ready)).length;
+  const canStart = loaded && !roomChanges.wanted && participants.length >= 2 && !pending;
+  let status = '';
+  if (roomLoadError) status = roomLoadError;
+  else if (!loaded) status = '載入地圖中…';
+  else if (!host) status = me.ready ? '已準備，等待房主開始' : '';
+  else if (participants.length < 2) status = '至少需要 2 人';
+  else status = pending ? `還差 ${pending} 人準備` : '都準備好了';
+
+  const seatState = p => {
+    if (!p.loaded || (p.id === state.you && !loaded)) return ['wait', '載入中'];
+    if (p.id === state.hostId) return ['host', '房主'];
+    return p.ready ? ['ready', '已準備'] : ['wait', '未準備'];
+  };
+  const seatButton = p => {
+    if (p.id === state.you) return `<button data-action="rename" aria-label="改名字" title="改名字">${PEN}</button>`;
+    if (!host) return '';
+    return `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(playerLabel(p, state.players))}" title="移除">✕</button>`;
+  };
+  const seats = participants.map(p => {
+    const [tone, label] = seatState(p);
+    return `<li class="seat is-${tone}"><span class="seat-face" data-color="${p.color}" aria-hidden="true">${esc([...p.name][0] || '')}</span>
+      <span class="seat-who"><strong class="player-name">${playerIdentity(p, '<span class="me">（你）</span>')}</strong><small class="seat-state">${label}</small></span>${seatButton(p)}</li>`;
+  });
+  const empty = Array(Math.max(0, chosen.capacity - participants.length)).fill('<li class="seat is-empty">等待加入</li>');
+  const lobbyMarkup = `<div class="lobby-grid${host ? '' : ' is-guest'}"><div class="card lobby-room">
+    <div class="invite-row"><div><h1>多人房間・房號</h1><code class="room-code">${esc(state.code)}</code><button data-action="copy-invite">複製邀請連結</button></div>${inviteQr(state.code)}</div>
+    <span id="invite-status" class="sr-only" role="status"></span>
+    <p id="manual-invite" hidden><label>邀請連結（請選取複製）<input id="invite-url" type="url" readonly></label></p>
     <div class="seats-head"><h2>旅伴 <small>${participants.length}／${chosen.capacity} 人</small></h2><p class="load-status" role="status">${esc(status)}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}</div>
-    <ul class="seats">${state.players.filter(p => !p.left).map(p => {
-      const isHost = p.id === state.hostId, loading = !p.loaded || (p.id === state.you && !loaded), [tone, label] = !p.online ? ['off', '離線'] : loading ? ['wait', '載入中'] : p.spectator ? ['off', '觀戰'] : isHost ? ['host', '房主'] : p.ready ? ['ready', '已準備'] : ['wait', '未準備'];
-      return `<li class="seat is-${tone}"><span class="seat-face" data-color="${p.color}" aria-hidden="true">${esc([...p.name][0] || '')}</span><span class="seat-who"><strong class="player-name">${playerIdentity(p, '<span class="me">（你）</span>')}</strong><small class="seat-state">${label}</small></span>${host && p.id !== state.you ? `<button data-action="kick" data-player="${p.id}" aria-label="移除 ${esc(playerLabel(p, state.players))}" title="移除">✕</button>` : p.id === state.you ? `<button data-action="rename" aria-label="改名字" title="改名字">${PEN}</button>` : ''}</li>`;
-    }).join('')}${Array.from({ length: Math.max(0, chosen.capacity - participants.length) }, () => '<li class="seat is-empty">等待加入</li>').join('')}</ul>
+    <ul class="seats">${[...seats, ...empty].join('')}</ul>
     ${tripTicket(chosen)}
-    <div class="lobby-actions"><button data-action="leave">離開房間</button>${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>` : `<button class="primary" data-action="ready" ${me.spectator || !loaded ? 'disabled' : ''}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div>${notices()}</div>${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(chosen, state.mode)}</div></form>` : ''}</div>`;
+    <div class="lobby-actions"><button data-action="leave">離開房間</button>${host ? `<button class="primary" data-action="start" ${canStart ? '' : 'disabled'}>開始遊戲</button>`
+      : `<button class="primary" data-action="ready" ${loaded ? '' : 'disabled'}>${me.ready ? '取消準備' : '我準備好了'}</button>`}</div></div>
+    ${host ? `<form id="room-settings" class="card lobby-settings"><h2>本局設定</h2><div class="settings-fields">${settingsFields(chosen, state.mode)}</div></form>` : ''}</div>`;
   // Polling re-renders the lobby every few seconds; rebuilding unchanged markup would steal focus from the settings form.
   const lobby = $('#lobby');
   if (lobbyMarkup !== lobbyRender.markup || lobby.firstElementChild !== lobbyRender.node) {
@@ -714,9 +758,6 @@ function renderLobby() {
   }
   for (const el of $('#lobby').querySelectorAll?.('[data-color]') || []) el.style.backgroundColor = tone(el.dataset.color);
   for (const el of $('#lobby').querySelectorAll?.('[data-text-color]') || []) el.style.color = tone(el.dataset.textColor);
-  if (autoStart && state.mode === 'single' && loaded) {
-    if (!me.ready) send({ type: 'ready', ready: true }); else { autoStart = false; send({ type: 'start' }); }
-  }
 }
 // A state that belongs to another screen fades over to it; whatever arrives meanwhile is part of that picture.
 let turning = false;
@@ -755,7 +796,7 @@ function drawState() {
   $('#play').classList.toggle('is-single', single);
   $('#players-toggle').hidden = single || !answering || wide;
   $('#players-toggle').setAttribute('aria-expanded', String(playersExpanded));
-  $('#players-toggle').textContent = `玩家 (${state.players.filter(p => !p.spectator && !p.left).length})`;
+  $('#players-toggle').textContent = `玩家 (${state.players.filter(p => !p.left).length})`;
   syncTouchInput(); $('#input-switch').hidden = !answering || tap || !coarsePointer();
   map.cluesVisible = state.settings.difficulty === 'easy';
   map.countiesVisible = false;
@@ -764,14 +805,14 @@ function drawState() {
   map.tapDone = tap && q.done ? new Map(q.done) : null;
   map.strokeColor = single ? null : me?.color || null;
   if (newQuestion) {
-    clearTimeout(draftTimer); lastQuestion = q.id; revision = q.revision; finalFlush = false; focus = null;
-    resetAssets(q.id); draftSync.reset(q.id, q.revision, q.points || []);
+    clearTimeout(draftTimer); lastQuestion = q.id; focus = null;
+    resetAssets(q.id);
     $('#play').classList.remove('result-collapsed');
     map.points = q.points || []; map.beforeStroke = null; map.reveal = map.story = null; map.mode = 'draw'; map.keyboardDrawing = state.local && !q.closed; map.resetGestures();
     for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === 'draw');
   }
   if (!['answering', 'countdown'].includes(state.phase) && q.points) map.points = q.points;
-  const lives = state.lives ?? null, questionNumber = q.count == null ? `第 ${q.number} 題 · ${'♥'.repeat(lives ?? 0)}${'♡'.repeat(SURVIVAL_LIVES - (lives ?? 0))}` : `第 ${q.number}／${q.count} 題${me.spectator ? '・觀戰' : ''}`;
+  const lives = state.lives ?? null, questionNumber = q.count == null ? `第 ${q.number} 題 · ${'♥'.repeat(lives ?? 0)}${'♡'.repeat(SURVIVAL_LIVES - (lives ?? 0))}` : `第 ${q.number}／${q.count} 題`;
   if ($('#q-number').textContent !== questionNumber) $('#q-number').textContent = questionNumber;
   if ($('#q-name').textContent !== questionName(q)) { $('#q-name').textContent = questionName(q); $('#q-name').classList.toggle('is-long', questionName(q).length > 10); }
   if (newQuestion) { focusHeading('#q-name'); if (playing && !reducedMotion()) $('#q-name').animate?.([{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' }); }
@@ -782,7 +823,7 @@ function drawState() {
   $('.tools').hidden = !answering || tap;
   $('.play-tip').textContent = `${tap ? '' : '右鍵'}拖曳移動，滾輪縮放`;
   if (newQuestion && answering && (tap ? tapTutorialPending : tutorialPending) && single && q.number === 1) openTutorial(true);
-  $('#timer-pill').hidden = single ? !isTimed(state.settings) : state.phase === 'countdown' || !answering && state.free && !(scored && q.nextAt);
+  $('#timer-pill').hidden = single ? !isTimed(state.settings) : state.phase === 'countdown' || !answering && !(scored && q.nextAt);
   // The heading and the controls around the map are set, so it is measured once, at the size it keeps for this question.
   map.resize(newQuestion);
   if (!reveal) endPlainLook();
@@ -801,15 +842,15 @@ function drawState() {
   const review = single && scored ? reviewAsset(q.id) : null;
   // Until the others' marks arrive, this player's own stays where it is.
   const drawings = !reveal ? [] : (single ? review && [{ ...me, points: review.points }] : roundAsset('drawings')) || [{ ...me, points: map.points }];
-  const target = landmark ? null : single ? review?.target : scored || state.phase === 'reveal-answer' ? roundAsset('target') : null;
-  const targetPoint = !landmark ? null : single ? review?.targetPoint : scored || state.phase === 'reveal-answer' ? roundAsset('targetPoint') : null;
+  const target = landmark ? null : single ? review?.target : scored ? roundAsset('target') : null;
+  const targetPoint = !landmark ? null : single ? review?.targetPoint : scored ? roundAsset('targetPoint') : null;
   const preloadPlayer = !single && scored ? focus || state.you : null;
-  const hasComparison = preloadPlayer && (!state.free || q.results?.[preloadPlayer]?.status === 'ok');
-  if (state.free && scored) roundAsset('neutral');
+  const hasComparison = preloadPlayer && q.results?.[preloadPlayer]?.status === 'ok';
+  if (!single && scored) roundAsset('neutral');
   const preloadedDetail = hasComparison ? roundAsset('comparison', preloadPlayer) : null;
   const detail = focus ? preloadedDetail : null;
-  const comparisonReady = single ? Boolean(review) : (assets.values.has('drawings:') && (state.phase === 'reveal-drawings' || assets.values.has(landmark ? 'targetPoint:' : 'target:')) &&
-    (!scored || (assets.values.has('neutral:') && (!focus || !hasComparison || Boolean(detail)))));
+  const arrived = ['drawings:', landmark ? 'targetPoint:' : 'target:', 'neutral:'].every(key => assets.values.has(key));
+  const comparisonReady = single ? Boolean(review) : arrived && (!focus || !hasComparison || Boolean(detail));
   // Tap games: the gap line belongs to the player in focus, or to you when everyone is shown.
   const tapDetail = !tap ? null : single ? review?.results[state.you]?.tap : (detail || preloadedDetail)?.tap, tapPoint = tap ? drawings.find(p => p.id === (single ? state.you : preloadPlayer))?.points?.[0] : null;
   const failed = single ? reviewFailed.has(q.id) : assets.failed.size > 0, untold = scored && glided !== q.id && !failed;
@@ -822,9 +863,11 @@ function drawState() {
   if (map.reveal?.landmark?.hit === false) map.reveal.gap = kilometres(map.reveal.landmark.outsideDistanceM);
   const fitLabel = (landmark || tap) && scored ? tap ? '查看答案與圖針' : '查看目標與圈選' : '回到完整地圖';
   $('[data-action="home-map"]').setAttribute('aria-label', fitLabel); $('[data-action="home-map"]').title = fitLabel;
-  map.editable = state.phase === 'answering' && me.loaded && (!roams(state.settings) || (visit?.question === q.id && visit.ready)) && (!(single || state.free) || roomLoadReady) && !q.locked && !me.spectator && !me.left && !state.readonly && (state.local || socket?.readyState === 1) && (q.deadline === null || now() < q.deadline);
+  const countyReady = !roams(state.settings) || (visit?.question === q.id && visit.ready);
+  const connected = state.local || socket?.readyState === 1;
+  const inTime = q.deadline === null || now() < q.deadline;
+  map.editable = state.phase === 'answering' && roomLoadReady && me.loaded && !me.left && !q.locked && countyReady && connected && inTime;
   if (!map.cluesVisible) $('#clue-status').textContent = '';
-  else if (single && !roomLoadReady) $('#clue-status').innerHTML = roomLoadError ? `${esc(roomLoadError)} <button data-action="retry-load">重試</button>` : '';
   // Circle games name the enclosed city that does not count; in a tap game that would give the answer away.
   $('#map-context').textContent = !tap && q.neutralNames?.length ? `${q.neutralNames.join('、')}不計分` : '';
   const collapsed = $('#play').classList.contains('result-collapsed');
@@ -835,16 +878,19 @@ function drawState() {
   }
   const totals = new Map((state.cumulativeStandings || []).map(p => [p.id, p.points]));
   $('#players').innerHTML = state.players.map(p => {
-    const isDone = p.submitted || (!state.free && p.id === state.you && q.locked);
     const statusText = q.voided ? '本題作廢' : q.results?.[p.id]?.status === 'forced_missing' ? '未交卷 · 0 分' : q.results?.[p.id] ? score(q.results[p.id].score) : p.left ? '已離開' : p.submitted ? '✓ 已寄出' : p.id === state.you && q.checking ? '計分中…' : now() < q.deadline ? '作答中…' : '還沒送出';
-    return `<div class="player"><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}</span><span class="score ${!q.results?.[p.id] && isDone ? 'status-done' : ''}">${answering && !q.locked ? `${totals.get(p.id) ?? 0} 點` : statusText}</span></div>`;
+    return `<div class="player"><span class="player-name" data-text-color="${p.color}"><i class="dot" data-color="${p.color}"></i>${playerIdentity(p)}</span><span class="score ${!q.results?.[p.id] && p.submitted ? 'status-done' : ''}">${answering && !q.locked ? `${totals.get(p.id) ?? 0} 點` : statusText}</span></div>`;
   }).join('');
   $('#players').hidden = scored;
   const cumulative = rankingView === 'total';
   $('#ranking-tabs').hidden = single || !scored;
   $('#ranking-tabs').innerHTML = scored && !single ? [['round', '本題'], ['total', '累積']].map(([view, label]) => `<button type="button" id="rank-tab-${view}" role="tab" data-action="ranking-view" data-view="${view}" aria-controls="ranking-view" aria-selected="${rankingView === view}" tabindex="${rankingView === view ? 0 : -1}">${label}</button>`).join('') : '';
   $('#round-rankings').innerHTML = scored && !single ? `${q.voided ? '<p role="status">計分失敗，本題不計分</p>' : ''}<div id="ranking-view" role="tabpanel" aria-labelledby="rank-tab-${cumulative ? 'total' : 'round'}">${ranking(cumulative ? state.cumulativeStandings : state.roundStandings, cumulative ? '累積排名' : '本題名次', cumulative)}</div>` : '';
-  $('#room-feedback').innerHTML = !single ? `${notices()}<p id="seen-status" role="status"></p>${!me.loaded || (state.free && !roomLoadReady) ? `<p>${roomLoadError ? esc(roomLoadError) : '載入地圖中…'}</p>${roomLoadError ? '<button data-action="retry-load">重試載入</button>' : ''}` : ''}` : '';
+  let feedback = '';
+  if (!single && !(me.loaded && roomLoadReady)) {
+    feedback = roomLoadError ? `<p>${esc(roomLoadError)}</p><button data-action="retry-load">重試載入</button>` : '<p>載入地圖中…</p>';
+  }
+  $('#room-feedback').innerHTML = feedback;
   $('#compare').innerHTML = reveal ? `<button type="button" data-action="compare" data-player="" aria-pressed="${!focus}">比較全部</button>` : '';
   for (const el of document.querySelectorAll('[data-color]')) el.style.backgroundColor = tone(el.dataset.color);
   for (const el of document.querySelectorAll('[data-text-color]')) el.style.color = tone(el.dataset.textColor);
@@ -860,18 +906,15 @@ function drawState() {
   $('#undo').hidden = tap || state.phase !== 'answering';
   $('#reveal-status').innerHTML = reveal ? (single ? reviewFailed.has(q.id) : assets.failed.size) ? '<span>答案載入失敗，成績已保留</span> <button data-action="retry-reveal">重試</button>' : !comparisonReady ? '載入答案中…' : '' : '';
   $('#reveal-status').dataset.ready = String(reveal && comparisonReady);
-  $('#seen').hidden = state.free || state.mode === 'single' || state.phase !== 'reveal-scores' || me.spectator; $('#seen').disabled = me.seen || !comparisonReady;
-  $('#seen').textContent = me.seen ? '已看完，等待其他人' : '我看完了';
   $('#next').hidden = state.mode !== 'single' || state.phase !== 'reveal-scores'; $('#next').disabled = false;
   $('#next').textContent = (q.count == null ? state.lives === 0 || q.left === 0 : q.number === q.count) ? '看整局成績' : '下一題';
   $('#skip-question').hidden = state.mode !== 'single' || state.phase !== 'answering'; $('#skip-question').disabled = !map.editable;
-  $('#force').hidden = state.mode === 'single' || state.hostId !== state.you || !(state.free ? ['reveal-scores'] : ['scoring', 'error', 'reveal-scores']).includes(state.phase);
-  if (state.free) { $('#force').disabled = false; $('#force').textContent = q.number === q.count ? '看整局成績' : '下一題'; }
-  $('#retry').hidden = state.phase !== 'error' || (!state.free && state.hostId !== state.you);
+  $('#force').hidden = single || !scored || state.hostId !== state.you;
+  $('#force').textContent = q.number === q.count ? '看整局成績' : '下一題';
+  $('#retry').hidden = state.phase !== 'error';
   $('#retry').textContent = state.localFailure === 'upload' ? '重新送出' : '重新計分';
-  $('#report-failure').hidden = !state.free || !state.canReportFailure;
+  $('#report-failure').hidden = !state.canReportFailure;
   $('#failure-note').hidden = $('#report-failure').hidden;
-  $('#force').classList.toggle('primary', state.free);
   if (single && scored) {
     const result = q.results[state.you];
     if (tap) {
@@ -891,7 +934,7 @@ function drawState() {
   if (state.phase === 'scoring' && !single && lastPhase !== 'scoring' && map.points.length) { if (!map.bring(map.points)) map.glide(map.closeUp({ points: map.points }, q.extent, { near: 0 })); }
   if (scored && roams(state.settings)) preloadCounty();
   // One stamp per round for the player: verdict, score, and for multiplayer the points earned.
-  const mine = q.results?.[state.you], stampEl = $('#stamp'), showStamp = Boolean(scored && mine && !me.spectator && !map.reveal?.untold);
+  const mine = q.results?.[state.you], stampEl = $('#stamp'), showStamp = Boolean(scored && mine && !map.reveal?.untold);
   if (showStamp) {
     const verdict = stampVerdict({ ...mine, voided: q.voided, landmark: mine.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : undefined) }, kind);
     if (trail.code !== state.code) trail = { code: state.code, marks: new Map() }; trail.marks.set(q.number, { tier: verdict.tier, name: questionName(q), text: ['skip', 'none', 'void'].includes(verdict.tier) ? '—' : scoreNumber(mine.score, kind, !single) });
@@ -914,7 +957,7 @@ function drawState() {
   $('#map-overlay').hidden = !['countdown', 'scoring', 'error'].includes(state.phase);
   $('#map-overlay').classList.toggle('is-countdown', state.phase === 'countdown');
   $('#map-overlay').textContent = state.phase === 'countdown' ? String(Math.max(0, Math.ceil((q.start - now()) / 1000))) : state.phase === 'error' ? state.error : state.phase === 'scoring' ? '計分中…' : ''; delete $('#map-overlay').dataset.left;
-  if (state.free && state.phase === 'scoring') showWaiting();
+  if (!single && state.phase === 'scoring') showWaiting();
   if (activeComparison >= 0) document.querySelectorAll(comparisonButtons)[activeComparison]?.focus({ preventScroll: true });
   lastPhase = state.phase; map.render(); updateClock();
   if (tap && single && scored) autoNext(q);
@@ -985,8 +1028,7 @@ function layReveal(scale = (map.glideTo?.to || map.view).scale) {
     return onMap ? [x, y, width, height] : null;
   };
 
-  const me = state.players.find(p => p.id === state.you);
-  const stamped = state.phase === 'reveal-scores' && state.question.results?.[state.you] && !me?.spectator;
+  const stamped = state.phase === 'reveal-scores' && state.question.results?.[state.you];
   const stamp = stamped ? boxOn('#stamp') : null;
   const above = [boxOn('.map-guide'), boxOn('#players-toggle')].filter(Boolean);
   const scaleBar = boxOn('.map-north', true);
@@ -1040,36 +1082,43 @@ function setText(selector, text) { const el = $(selector); if (el.textContent !=
 function updateClock() {
   if (socket instanceof MultiplayerHTTP) socket.tick();
   if (!state?.question || ['lobby', 'results'].includes(state.phase)) return;
-  const q = state.question, time = now();
-  const remain = ['countdown', 'answering'].includes(state.phase) ? Math.max(0, Math.ceil(((state.phase === 'countdown' ? q.start : q.deadline) - time) / 1000)) : null;
-  if (state.phase === 'countdown' && $('#map-overlay').textContent !== String(remain)) $('#map-overlay').textContent = String(remain);
+  const q = state.question, { phase } = state, time = now(), single = state.mode === 'single';
+  const secondsTo = moment => Math.max(0, Math.ceil((moment - time) / 1000));
+  const remain = phase === 'countdown' ? secondsTo(q.start) : phase === 'answering' ? secondsTo(q.deadline) : null;
+  if (phase === 'countdown') setText('#map-overlay', String(remain));
   timerCue(q, remain, time);
-  const nextRemain = state.phase === 'reveal-scores' && q.nextAt ? Math.max(0, Math.ceil((q.nextAt - time) / 1000)) : null;
-  setText('#timer-prefix', state.mode === 'single' ? '' : ({ countdown: '準備', answering: q.locked ? '已寄出・倒數' : '倒數', scoring: '', 'reveal-scores': '' })[state.phase] || '');
-  // Alone, the clock adds up the time spent answering and stands still while an answer is on screen.
-  setText('#clock', state.mode === 'single' ? clockText((state.spent + (state.phase === 'answering' ? Math.max(0, time - q.start) : 0)) / 1000, false) : remain !== null ? String(remain) : state.phase === 'scoring' ? (state.free && !q.checking ? '等待結果' : '計分中…') : state.phase === 'reveal-scores' ? (nextRemain !== null ? `${nextRemain} 秒後${q.number === q.count ? '結算' : '換題'}` : '本題揭曉') : '—');
-  setText('#phase-label', state.mode === 'single' ? '' : ({ countdown: '秒後開始', answering: '秒', scoring: '', buffer: '揭曉緩衝', 'reveal-drawings': '大家圈在哪', 'reveal-answer': '正確範圍', 'reveal-scores': '', error: '計分失敗' })[state.phase] || '');
-  $('#timer-pill')?.classList.toggle('is-urgent', state.mode === 'multi' && state.phase === 'answering' && !q.locked && remain !== null && remain <= 5);
-  $('#timer-pill')?.classList.toggle('is-submitted', state.mode === 'multi' && state.phase === 'answering' && Boolean(q.locked));
-  if (state.phase === 'answering' && q.deadline !== null && time >= q.deadline) { map.editable = false; syncStrokeButtons(); }
-  if (!state.free && state.phase === 'answering' && q.deadline !== null && !finalFlush && time >= q.deadline - 250 && time < q.deadline) { finalFlush = true; flushDraft(false, true); }
-  if (state.free && state.phase === 'scoring') showWaiting();
-  if (!state.free && state.phase === 'reveal-scores') {
-    $('#force').disabled = time - q.scoredAt < 10000;
-    $('#force').textContent = time - q.scoredAt < 10000 ? `房主換題（${Math.ceil((10000 - time + q.scoredAt) / 1000)}）` : '房主換題';
-    if (state.mode === 'multi') {
-      const active = state.players.filter(p => !p.spectator && p.online && !p.left);
-      $('#seen-status').textContent = !active.length ? '目前沒有在線參賽者，已暫停自動換題' : q.nextAt ? `全員看完，${Math.max(0, Math.ceil((q.nextAt - time) / 1000))} 秒後${q.number === q.count ? '結算' : '換題'}` : `在線參賽者看完 ${active.filter(p => p.seen).length}／${active.length} 人；觀戰與離線者不阻擋換題`;
-    }
+
+  if (single) {
+    // Alone, the clock adds up the time spent answering and stands still while an answer is on screen.
+    const spent = state.spent + (phase === 'answering' ? Math.max(0, time - q.start) : 0);
+    setText('#timer-prefix', '');
+    setText('#clock', clockText(spent / 1000, false));
+    setText('#phase-label', '');
+  } else {
+    let clock = '—';
+    if (remain !== null) clock = String(remain);
+    else if (phase === 'scoring') clock = q.checking ? '計分中…' : '等待結果';
+    else if (phase === 'reveal-scores') clock = q.nextAt ? `${secondsTo(q.nextAt)} 秒後${q.number === q.count ? '結算' : '換題'}` : '本題揭曉';
+    setText('#timer-prefix', { countdown: '準備', answering: q.locked ? '已寄出・倒數' : '倒數' }[phase] || '');
+    setText('#clock', clock);
+    setText('#phase-label', { countdown: '秒後開始', answering: '秒', error: '計分失敗' }[phase] || '');
   }
+  const running = !single && phase === 'answering';
+  $('#timer-pill')?.classList.toggle('is-urgent', running && !q.locked && remain <= 5);
+  $('#timer-pill')?.classList.toggle('is-submitted', running && Boolean(q.locked));
+  if (running && time >= q.deadline) {
+    map.editable = false;
+    syncStrokeButtons();
+  }
+  if (!single && phase === 'scoring') showWaiting();
 }
 // Multiplayer: ticks for the last three seconds before a question, a higher note as it starts, and quiet ticks in the last
 // five seconds while this player still has to send. Each cue plays once, keyed by question and second.
 function timerCue(q, remain, time) {
   if (state.mode !== 'multi') return;
-  const me = state.players.find(p => p.id === state.you), answering = state.phase === 'answering';
+  const answering = state.phase === 'answering';
   const [cue, key] = state.phase === 'countdown' && remain >= 1 && remain <= 3 ? ['tick', remain] : (state.phase === 'countdown' && remain === 0) || (answering && time - q.start < 1000) ? ['go', 'go']
-    : answering && !q.locked && !me?.spectator && remain >= 1 && remain <= 5 ? ['hurry', `h${remain}`] : [];
+    : answering && !q.locked && remain >= 1 && remain <= 5 ? ['hurry', `h${remain}`] : [];
   if (cue && cueKey !== `${q.id}:${key}`) { cueKey = `${q.id}:${key}`; sound.play(cue); }
 }
 // A region round scored 0% gets a distance hint instead of a bare zero; computed once per round.
@@ -1096,7 +1145,7 @@ function revealPlace(q) {
 }
 // Finished strokes are measured by the game's own scoring worker (see estimate.js), so the estimate matches the score.
 const strokeAreas = new StrokeAreas(async points => {
-  const engine = state?.free ? await socket.loadEngine() : solo?.engine;
+  const engine = state?.mode === 'multi' ? await socket.loadEngine() : solo?.engine;
   if (!engine) throw new Error('計分引擎尚未就緒');
   return engine.area(points, data.playBounds);
 });
@@ -1198,27 +1247,22 @@ function updateScaleBar() {
   el.dataset.label = label; el.dataset.width = String(width); el.style.setProperty('--w', `${width.toFixed(1)}px`);
   el.querySelector('.map-scale-label').textContent = label;
 }
-function flushDraft(submit = false, full = false) {
-  if (state?.free) {
-    if (submit && (map.gesture?.drawing || map.keyboardDrawing)) { message('請先放開筆畫，或按 Enter 封閉後再送出'); return; }
-    socket.draft(map.points); if (submit) socket.freeze(map.points); return;
-  }
-  clearTimeout(draftTimer); draftTimer = null;
-  if (!state?.question || state.phase !== 'answering' || state.question.locked || state.players.find(p => p.id === state.you)?.spectator) return;
-  if (state.local) {
-    const closed = !Boolean(map.gesture?.drawing || map.keyboardDrawing);
-    solo.draft(map.points, closed);
-    if (submit) solo.submit(state.question.id).catch(error => message(error.message));
+function flushDraft(submit = false) {
+  if (state?.mode === 'multi') {
+    if (submit && (map.gesture?.drawing || map.keyboardDrawing)) {
+      message('請先放開筆畫，或按 Enter 封閉後再送出');
+      return;
+    }
+    socket.draft(map.points);
+    if (submit) socket.freeze(map.points);
     return;
   }
-  if (!submit && socket?.readyState !== 1) return;
-  if (submit && (map.gesture?.drawing || map.keyboardDrawing)) { message('請先放開筆畫，或按 Enter 封閉後再送出'); return; }
-  const next = Math.max(revision, state.question.revision) + 1;
-  const value = state.draftProtocol === 1 ? draftSync.message(map.points, next, submit || full) : { points: map.points };
-  if (!value) return;
-  revision = next;
-  send({ type: submit ? 'submit' : 'draft', questionId: state.question.id, revision, ...value });
-
+  clearTimeout(draftTimer);
+  draftTimer = null;
+  if (!state?.question || state.phase !== 'answering' || state.question.locked) return;
+  const closed = !map.gesture?.drawing && !map.keyboardDrawing;
+  solo.draft(map.points, closed);
+  if (submit) solo.submit(state.question.id).catch(error => message(error.message));
 }
 // Saves today's run (the first finished run of a date counts) and says whether this one counted.
 function dailyResult(mine) {
@@ -1612,7 +1656,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault(); clearMessage();
   if (e.target.id === 'sender-form') { saveSender(); $('#sender button')?.focus(); return; }
   if (e.target.id === 'setup') {
-    if (mode === 'multi' && homeEntry === 'join') { joinRoom(joinCode, false); return; }
+    if (mode === 'multi' && homeEntry === 'join') { joinRoom(joinCode); return; }
     const form = e.target, chosenMode = mode;
     nickname = form.elements.nickname.value.trim(); settings = formSettings(form, settings); rememberSettings(settings); try { localStorage.setItem('circle-nickname', nickname); } catch {}
     const chosen = { ...settings };
@@ -1621,18 +1665,25 @@ document.addEventListener('submit', async e => {
     try {
       if (chosenMode === 'single') {
         await runLocal();
-      } else { autoStart = false; connect({ type: 'create', mode: chosenMode, nickname, settings: chosen }); }
+      } else {
+        connect({ type: 'create', nickname, settings: chosen });
+      }
     } catch (error) { message(error.message); }
     finally { for (const control of form.querySelectorAll('input,select,button')) control.disabled = false; form.removeAttribute('aria-busy'); }
-  } else if (e.target.id === 'join') joinRoom(e.target.elements.code.value, false);
+  } else if (e.target.id === 'join') joinRoom(e.target.elements.code.value);
 });
-function joinRoom(code, spectator) {
+function joinRoom(code) {
   const name = $('#setup')?.elements.nickname;
   if (name && !name.reportValidity()) return;
   code = (code || '').trim().toUpperCase();
-  if (!code) { $('#join')?.elements.code?.focus(); message('請先輸入 6 碼房號'); return; }
-  nickname = $('#setup')?.elements.nickname.value.trim() || nickname; try { localStorage.setItem('circle-nickname', nickname); } catch {}
-  autoStart = false; connect({ type: 'join', code, nickname, spectator });
+  if (!code) {
+    $('#join')?.elements.code?.focus();
+    message('請先輸入 6 碼房號');
+    return;
+  }
+  nickname = name?.value.trim() || nickname;
+  try { localStorage.setItem('circle-nickname', nickname); } catch {}
+  connect({ type: 'join', code, nickname });
 }
 
 document.addEventListener('input', e => {
@@ -1736,7 +1787,7 @@ document.addEventListener('click', async e => {
       else roomChanges.push(s);
     } else if (action.endsWith('-mode')) { nickname = $('#setup')?.elements.nickname.value || nickname; mode = action === 'single-mode' ? 'single' : 'multi'; if (mode === 'multi') { data = defaultData; map.data = data; } renderHome(); if (!reducedMotion()) $('#home-form .trip-panel')?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
     else if (action === 'reload-page') location.reload();
-    else if (action === 'join-room') joinRoom($('#join').elements.code.value, false);
+    else if (action === 'join-room') joinRoom($('#join').elements.code.value);
     else if (action === 'zoom-review') openReviewModal(Number(button.dataset.index));
     else if (action === 'ready') send({ type: 'ready', ready: !state.players.find(p => p.id === state.you).ready });
     else if (action === 'calculation-failed') send({ type: 'calculation-failed' });
@@ -1744,12 +1795,12 @@ document.addEventListener('click', async e => {
     else if (action === 'retry-reveal') { assets.failed.clear(); reviewFailed.clear(); renderState(); }
     else if (action === 'start') {
       const me = state.players.find(p => p.id === state.you);
-      if (state.mode === 'multi' && me && !me.spectator && !me.ready) send({ type: 'ready', ready: true });
-      send({ type: 'start', questionId: state.question?.id });
+      if (me && !me.ready) send({ type: 'ready', ready: true });
+      send({ type: 'start' });
     }
-    else if (action === 'seen' || action === 'force-next' || action === 'retry') send({ type: action, questionId: state.question?.id });
-    else if (action === 'next' || action === 'skip-question') { if (send({ type: action, questionId: state.question.id }) && !state.local) button.disabled = true; }
-    else if (action === 'replay') { if (state.local) { settings = fixSelection({ ...state.settings }, 'single'); await runLocal(); } else { autoStart = state.mode === 'single'; send({ type: 'replay' }); } }
+    else if (action === 'force-next' || action === 'retry') send({ type: action, questionId: state.question?.id });
+    else if (action === 'next' || action === 'skip-question') send({ type: action, questionId: state.question.id });
+    else if (action === 'replay') { if (state.local) { settings = fixSelection({ ...state.settings }, 'single'); await runLocal(); } else send({ type: 'replay' }); }
     else if (action === 'submit') { haptic('submit'); flushDraft(true); }
     else if (action === 'clear') { if (state?.local && state.phase === 'error') solo.redraw(); map.clear(); }
     else if (action === 'undo') map.undo();
@@ -1764,7 +1815,15 @@ document.addEventListener('click', async e => {
       const target = state.players.find(p => p.id === button.dataset.player);
       if (target && confirm(removePrompt(target, state.players))) send({ type: 'kick', playerId: target.id });
     }
-    else if (action === 'leave' || action === 'home') { const ask = leavePrompt(state); if (ask && !confirm(ask)) return; if (state?.free) { socket.removePending(); socket.command({ type: 'leave' }).catch(() => {}); } else if (state) await send({ type: 'leave' }); leaveHome(); }
+    else if (action === 'leave' || action === 'home') {
+      const ask = leavePrompt(state);
+      if (ask && !confirm(ask)) return;
+      if (state?.mode === 'multi') {
+        socket.removePending();
+        socket.command({ type: 'leave' }).catch(() => {});
+      }
+      leaveHome();
+    }
     else if (action === 'copy-invite') {
       const url = new URL(inviteUrl(state.code));
       try {
@@ -1791,7 +1850,7 @@ async function runLocal(plan = null) {
   bootstrapEngine?.close(); solo?.stop(); solo = null;
   if (socket) { socket.intentional = true; socket.close(); socket = null; }
   persistSession(null); session = null;
-  clearTimeout(reconnectTimer); clearTimeout(draftTimer); clearTimeout(vectorTimer); vectorController?.abort(); vectorView = null; vectorViewport = null;
+  clearTimeout(draftTimer); clearTimeout(vectorTimer); vectorController?.abort(); vectorView = null; vectorViewport = null;
   resetReviews(); resetAssets(); state = null;
   $('#clue-status').textContent = '';
   bootstrapRetry = () => runLocal(plan);
@@ -1850,7 +1909,7 @@ function closeTutorial() {
 }
 $('#coach-dialog').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeTutorial(); } });
 $('#coach-dialog').addEventListener('cancel', e => { e.preventDefault(); closeTutorial(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && state?.local) flushDraft(false, true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state?.local) flushDraft(); });
 // Shortcuts press the visible button, so every rule about when an action is allowed stays in one place.
 document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.altKey || document.querySelector('dialog[open]') || e.target.closest?.('input, select, textarea, [contenteditable="true"]')) return;
@@ -1860,7 +1919,7 @@ document.addEventListener('keydown', e => {
   if (e.key === '?') { press('[data-action="help"]'); return; }
   if (document.body.dataset.screen !== 'play' || !map) return;
   if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') press('#undo'); return; }
-  if (e.key === 'Enter') { if (!e.target.closest?.('button, a, summary')) press('#submit') || press('#next') || press('#seen') || hostNext(); }
+  if (e.key === 'Enter') { if (!e.target.closest?.('button, a, summary')) press('#submit') || press('#next') || hostNext(); }
   else if (e.key === 's' || e.key === 'S') press('#skip-question');
   else if (e.key === 'r' || e.key === 'R') press('#clear');
   else if (e.key === 'n' || e.key === 'N') press('#next') || hostNext();
@@ -1910,8 +1969,8 @@ try {
     if (isTap(state?.settings)) { if (state.phase === 'answering') { $('.target-kicker').textContent = tapKicker(points); if (points.length && $('#error').classList.contains('is-info')) clearMessage(); } }
     else if (state?.settings?.challenge === 'landmark' && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
 
-    if (state?.free) { socket.draft(points); return; }
-    if (immediate) flushDraft(false, true); else if (!draftTimer) draftTimer = setTimeout(() => flushDraft(), 160);
+    if (immediate || state?.mode === 'multi') flushDraft();
+    else if (!draftTimer) draftTimer = setTimeout(() => flushDraft(), 160);
   } });
   if (settings.challenge === 'village') await needVillages().catch(() => { settings.challenge = 'county'; });
   for (const button of $('#mode-tabs').querySelectorAll('button')) button.disabled = false;
@@ -1927,7 +1986,7 @@ try {
     keepChallenge(hash); if (document.body.dataset.screen === 'home') renderHome();
     receiveChallenge();
   });
-  if (saved && environment.multiplayer === 'local') { session = saved; autoStart = session.mode === 'single'; connect({ type: 'resume', code: session.code, token: session.token }); }
+  if (saved && environment.multiplayer === 'local') { session = saved; connect({ type: 'resume', code: session.code, token: session.token }); }
   else if (invite) { if (stored) persistSession(null); session = null; mode = 'multi'; homeEntry = 'join'; joinCode = invite; renderHome(); focusHeading('#home-form h1'); }
   else await receiveChallenge();
 } catch (error) { console.error('Game loading failed', error); show('home'); const detail = error instanceof TypeError || error instanceof SyntaxError ? '請檢查網路並重試' : error.message; $('#home-form').innerHTML = `<div class="card"><h1>地圖載入失敗</h1><p role="alert">${esc(detail)}</p><button data-action="reload-page">重試</button></div>`; }

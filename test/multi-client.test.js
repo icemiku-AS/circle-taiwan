@@ -227,3 +227,91 @@ test('中斷連線顯示中文提示，離線交卷重送沿用相同識別，�
   assert.equal(f.client.localError, 'upload');
   assert.equal(f.events.filter(e => e.type === 'error').length, 1);
 });
+
+// Puts the fixture into a lobby where nothing happens, and returns how long the page waits before each of its looks.
+async function lobby(t, { seat = 1, ready = false } = {}) {
+  const f = await fixture(t);
+  const seats = [[0, 0, 1, 0, null], [1, ready ? 1 : 0, 1, 0, null]];
+  Object.assign(f.packet.summary, {
+    phase: 'lobby', game: null, round: null, start: null, deadline: null, nextAt: null, version: 2, metadata: 2, you: seat, players: seats
+  });
+  f.client.apply(f.snapshot());
+  const waits = async count => {
+    const seen = [];
+    for (let i = 0; i < count; i++) {
+      const [timer] = f.timers.values(), wait = timer.at - Date.now();
+      seen.push(wait);
+      await f.advance(wait);
+    }
+    return seen;
+  };
+  const next = () => [...f.timers.values()][0].at - Date.now();
+  return { ...f, waits, next };
+}
+const PACE = [4500, 4500, 4500, 4500, 8000, 8000, 8000, 8000, 8000, 8000, 12000, 12000];
+
+test('大廳沒動靜就越看越慢：還沒準備的人與房主由 4.5 秒放慢到 8、12 秒', async t => {
+  const guest = await lobby(t);
+  assert.deepEqual(await guest.waits(12), PACE);
+  assert.equal(guest.timers.size, 1, 'one timer throughout');
+});
+
+test('大廳放慢：房主也適用', async t => {
+  const host = await lobby(t, { seat: 0 });
+  assert.deepEqual(await host.waits(12), PACE);
+});
+
+test('已準備的人不放慢：房主隨時會開始，倒數只有六秒', async t => {
+  const guest = await lobby(t, { ready: true });
+  assert.deepEqual(await guest.waits(14), Array(14).fill(4500));
+});
+
+test('大廳有變動、自己操作或回到前景，立刻恢復 4.5 秒', async t => {
+  const f = await lobby(t);
+  await f.waits(6);
+  assert.equal(f.next(), 8000);
+  f.packet.summary.version++;
+  await f.advance(8000);
+  assert.equal(f.next(), 4500, 'somebody did something');
+
+  await f.waits(11);
+  assert.equal(f.next(), 12000);
+  await f.client.send(JSON.stringify({ type: 'rename', nickname: '小圈' }));
+  assert.equal(f.next(), 4500, 'this player did something, even if the room stayed the same');
+
+  await f.waits(11);
+  f.client.setHidden(true);
+  assert.equal(f.timers.size, 0, 'a hidden page does not look at all');
+  f.client.setHidden(false);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(f.next(), 4500);
+});
+
+test('多人筆跡在計分之前就取到 0.1 公尺：計分、暫存與送出是同一份，也不會因此超出可作答範圍', async t => {
+  const scored = [], stored = [];
+  const f = await fixture(t);
+  f.client.storage = { getItem() { return null; }, removeItem() {}, setItem(key, value) { stored.push(JSON.parse(value).points); } };
+  f.client.data.playBounds = [100.04, 200.009, 900.06, 800.08];
+  f.client.loadEngine = async () => ({
+    async score(region, points) {
+      scored.push(structuredClone(points));
+      return { result: { status: 'valid', score: 88 } };
+    }
+  });
+  f.advanceRound();
+  f.client.apply(f.snapshot());
+  await f.advance(7000);
+  const drawn = [[123.456789, 654.321987], [100.04, 200.009], [900.06, 800.08], [300.06, 400.049]];
+  const untouched = structuredClone(drawn);
+  f.client.freeze(drawn);
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+
+  const expected = [[123.5, 654.3], [100.04, 200.009], [900.06, 800.08], [300.1, 400]];
+  const [sent] = f.requests.filter(request => request.input?.type === 'submit');
+  assert.deepEqual(scored, [expected]);
+  assert.deepEqual(sent.input.answer.points, expected);
+  for (const points of stored) assert.deepEqual(points, expected);
+  assert.deepEqual(drawn, untouched, 'the circle on the map is not redrawn');
+  const [left, bottom, right, top] = f.client.data.playBounds;
+  assert.ok(expected.every(([x, y]) => x >= left && x <= right && y >= bottom && y <= top));
+});
