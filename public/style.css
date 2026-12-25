@@ -279,6 +279,16 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .preset small { grid-column: 1; font-size: 12px; font-weight: 400; }
 .preset-go { grid-column: 2; grid-row: 1 / span 2; font-weight: 700; color: var(--red); }
 /* Today's five: a ticket at the top of the single-player panel, red until played, then green with the stamps. */
+/* The way to the footprints page: one quiet line, always the same height, with a bar for how much of the island is done. On a wide
+   screen it stands on the map, on a phone under the departure button, which keeps its place. */
+.footprint-row { flex: none; order: 3; margin-block: -6px -8px; display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 4px 6px; border-color: transparent; background: transparent; text-align: left; }
+.footprint-row svg { flex: none; width: 19px; height: 19px; fill: none; stroke: var(--red); stroke-width: 2; }
+.footprint-row strong { flex: none; font: 700 15px/1.3 var(--serif); color: var(--accent-deep); }
+.footprint-row i { flex: 1; height: 5px; border-radius: 5px; background: linear-gradient(var(--gold-deep) 0 0) left / calc(var(--fill, 0) * 100%) 100% no-repeat var(--track-soft); }
+.footprint-row span { flex: none; font: 700 15px/1.3 var(--mono); color: var(--accent-deep); }
+.atlas-cartouche .footprint-row { width: min(236px, 100%); margin: 12px 0 0 -10px; padding-inline: 10px 12px; background: color-mix(in srgb, var(--card) 80%, transparent); }
+@media (min-width: 761px) { .trip-panel .footprint-row { display: none; } }
+.footprint-row small, .footprints small { font-size: .8em; font-weight: 600; color: var(--muted); }
 .daily-card { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 12px; padding: 11px 12px 11px 14px; border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; background: var(--card); }
 .daily-card.is-done { border-left-color: var(--accent); }
 /* Title, date and today's kind each have a line of their own beside the button; the result and the streak go below, full width. */
@@ -674,10 +684,44 @@ dialog.rename-dialog { width: min(360px, calc(100% - 32px)); }
 .rename-dialog input { min-height: 50px; font: 700 19px/1.4 var(--serif); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; } .dialog-actions .primary { min-width: 108px; }
 /* The finished picture. */
+/* Footprints: the island on one side, the counties as a list on the other; on phones one under the other. */
+dialog.footprints[open] { display: grid; }
+dialog.footprints { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 300px; gap: 14px 18px; width: min(900px, calc(100% - 32px)); height: min(760px, 95dvh); max-height: none; padding: 14px 18px 18px; overflow: hidden; }
+.footprints-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+.footprints-head h2 { font: 900 24px/1.2 var(--serif); color: var(--accent-deep); }
+.footprints-head p { margin: 0; font: 600 16px/1 var(--mono); color: var(--muted); }
+.footprints-count strong { font: 900 34px/1 var(--serif); color: var(--red); }
+.footprints-head button { width: 44px; padding: 0; }
+.footprints-map { position: relative; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.footprints-map canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+.footprints-caption { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: baseline; gap: 10px; max-width: calc(100% - 20px); padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.footprints-caption[hidden] { display: none; }
+.footprints-caption strong { font: 900 17px/1.3 var(--serif); color: var(--accent-deep); } .footprints-caption b { margin-left: .4em; }
+.footprints-caption span { font-size: 14px; color: var(--muted); }
+.footprints-caption button { min-height: 0; padding: 0; font-size: 14px; color: var(--accent); }
+.footprints-list { display: grid; grid-auto-rows: minmax(28px, 1fr); gap: 3px; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
+.footprints-list li > button[data-county] { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 100%; min-height: 28px; padding: 0 12px; border-color: transparent; border-radius: 8px; background: linear-gradient(color-mix(in srgb, var(--gold-deep) 30%, transparent) 0 0) left / calc(var(--fill, 0) * 100%) 100% no-repeat color-mix(in srgb, var(--track-soft) 40%, transparent); }
+.footprints-list li > button[aria-pressed="true"] { border-color: var(--accent); }
+.footprints-list strong { font: 700 15px/1.3 var(--serif); }
+.footprints-list span { font: 700 14px/1.3 var(--mono); }
+.footprints-list em { padding: 0 7px; border: 2px solid var(--red); border-radius: 5px; font: 900 12px/1.5 var(--serif); color: var(--red); transform: rotate(-4deg); }
+.footprints.is-empty .footprints-list { grid-auto-rows: auto; align-content: center; justify-items: center; }
+.footprints-none { display: grid; justify-items: center; gap: 16px; }
+.footprints-none p { margin: 0; font: 700 18px/1.4 var(--serif); color: var(--muted); }
+.footprints.is-empty canvas { cursor: default; }
+@media (max-width: 760px) and (orientation: portrait) {
+  dialog.footprints { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 10px; width: calc(100% - 16px); height: 96dvh; padding: 10px 12px 12px; }
+  .footprints-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; grid-auto-rows: 34px; max-height: 45dvh; }
+  .footprints-list li > button[data-county] { padding-inline: 10px; }
+  .footprints.is-empty .footprints-list { grid-template-columns: 1fr; padding-block: 10px 18px; }
+}
+@media (max-height: 500px) {
+  dialog.footprints { grid-template-columns: minmax(0, 1fr) 250px; gap: 6px 12px; height: 96dvh; padding: 8px 12px 10px; }
+}
 dialog.picture-dialog[open] { display: flex; }
 dialog.picture-dialog { flex-direction: column; gap: 12px; width: min(520px, calc(100% - 24px)); max-height: 94dvh; padding: 12px; }
-.picture-head { flex: none; display: flex; align-items: center; justify-content: space-between; }
-.picture-head .segmented button { min-height: 36px; font-size: 14px; } .picture-head .segmented [aria-pressed="true"] { background: var(--accent-soft); box-shadow: none; } .picture-head > button { width: 44px; padding: 0; }
+.picture-head { flex: none; display: flex; align-items: center; gap: 8px; } .picture-head > .quiet { margin-left: auto; }
+.picture-head .segmented button { min-height: 36px; padding-inline: 14px; font-size: 14px; white-space: nowrap; } .picture-head .segmented [aria-pressed="true"] { background: var(--accent-soft); box-shadow: none; } .picture-head > button { width: 44px; padding: 0; }
 .picture-dialog img { min-height: 0; max-width: 100%; height: auto; margin-inline: auto; object-fit: contain; border-radius: 6px; -webkit-touch-callout: default; }
 .picture-dialog p { flex: none; margin: 0; font-size: 14px; line-height: 1.4; text-align: center; color: var(--muted); }
 .picture-actions { flex: none; display: flex; gap: 8px; }
@@ -755,7 +799,7 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .play-card { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 9px 6px 8px; text-align: center; }
   .play-card strong { font-size: 19px; margin-top: 4px; }
   .play-art { grid-row: auto; width: 80px; height: 57px; border-radius: 9px; }
-  .trip-panel.is-waiting { min-height: 565px; }
+  .trip-panel.is-waiting { min-height: 605px; }
   .atlas-lights .light-halo { stroke-width: 6px; }
   .atlas-lights .light-2 { stroke-width: 2.6px; }
   .trip-panel { max-height: none; }
@@ -1102,7 +1146,8 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .is-single.is-reveal .reveal-place { margin-top: 10px; padding: 10px 14px; }
 }
 @media (max-width: 380px) { .lobby-room .room-code { font-size: 28px; } }
-@media (max-width: 359px) { .seat-face { display: none; } .preset strong { font-size: 14px; letter-spacing: -.02em; white-space: nowrap; } }
+@media (max-width: 420px) { .picture-head .segmented button { padding-inline: 9px; } }
+@media (max-width: 359px) { .picture-head { gap: 4px; } .picture-head .segmented button { padding-inline: 6px; } .picture-head > button { width: 36px; } .seat-face { display: none; } .preset strong { font-size: 14px; letter-spacing: -.02em; white-space: nowrap; } }
 /* Where the questions no longer fit beside a player, they go below: the names once on top, then five stamps to a row. */
 @media (max-width: 1000px) {
   .standings, .standings tbody { display: block; } .standings { margin-top: 0; }

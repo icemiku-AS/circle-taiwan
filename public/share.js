@@ -718,6 +718,37 @@ export function scoreImage(data, state, scope = {}, date = new Date(), look = 'd
   return canvas;
 }
 
+// Today's five without giving them away: the postcard, and a postmark for each question with its score. It is handed scores and
+// nothing else, so no name, map or place can end up in the picture.
+export function dailyImage(data, { settings, daily, sender, streak = 0, results }, date = new Date(), look = 'day') {
+  INK = LOOKS[look];
+  const kind = scoreKind(settings);
+  const done = headline(outcome(settings, results));
+  const below = 260;
+  const { canvas, c } = postcard(data, { mode: 'single', settings, daily, sender, history: results }, {
+    mark: `今日五題 No.${daily.number}`,
+    label: done.label.replace('本局', ''),
+    value: done.value,
+    unit: done.unit,
+    detail: [streak > 1 ? `連續 ${streak} 天` : '', done.detail].filter(Boolean).join(' · '),
+    below
+  }, date);
+  const wide = (RIGHT - LEFT) / results.length;
+  results.forEach((r, i) => {
+    const x = LEFT + wide * (i + .5), verdict = stampVerdict(r, kind);
+    drawStamp(c, x, TOP + 88, 82, verdict.label, '', stampTilt(`${daily.date}:${i}`), stampColor(verdict.tier));
+    line(c, scoreText(r.score, kind), x, TOP + 222, {
+      size: 30,
+      weight: 900,
+      family: SERIF,
+      color: INK.strong,
+      align: 'center'
+    });
+  });
+  postcardFoot(c, TOP + below, '', false);
+  return canvas;
+}
+
 const MEDALS = { 1: ['#d9a83f', '#3b2c08'], 2: ['#c3c8ca', '#2f3436'], 3: ['#cc9468', '#3a2413'] };
 
 // The result of a room: the same postcard with the final standings under it, a strip of paper for every player.

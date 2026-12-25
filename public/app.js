@@ -3,7 +3,8 @@ import {
   boxOf, countiesIn, fetchOnce, islandCorner, islandWidth, showsIsland, townPacks, townsShow
 } from './closeup.js';
 import {
-  kilometres, scoreNumber, tapFeedback, tapSummary, areaText, scoreImage, multiplayerScoreImage, challengeScope,
+  kilometres, scoreNumber, tapFeedback, tapSummary, areaText, scoreImage, dailyImage, multiplayerScoreImage,
+  challengeScope,
   roundCell, comparison, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM,
   headline, outcomeBeside, outcomeLine, outcomeText, recipient, roundNote, tripLines
 } from './share.js';
@@ -44,6 +45,8 @@ import {
 import { countLabel, defaultSettings, PRESETS, TAP_PRESETS } from './trips.js';
 import { miniStamp, WAVES, tiersOf, stampDots, LENS, placeHTML, PEN } from './postmarks.js';
 import { inviteUrl, inviteQr } from './invite.js';
+import { keepFootprint, startFootprints } from './footprints.js';
+import { FootprintPage, fillBars, footprintRow } from './footprint-page.js';
 
 // Every module arrived and fits together: tell theme-boot.js, which reloads the page when that fails.
 globalThis.circleStarted = true;
@@ -103,6 +106,8 @@ const score = value => scoreText(value, scoreKind(state?.settings || settings), 
 const NO_NAME = '玩家';
 let data;
 let map;
+// The footprints page, made when it is first opened.
+let footprints = null;
 let socket;
 let state;
 let session;
@@ -139,6 +144,7 @@ function setTheme(name, save = true) {
     el.style.color = tone(el.dataset.textColor);
   }
   map?.render();
+  footprints?.redraw();
   if (data && state?.history && !$('#results').hidden) drawResultThumbs();
 }
 
@@ -515,6 +521,12 @@ function renderHome() {
     button.setAttribute('aria-pressed', button.dataset.action === `${mode}-mode`);
   }
   const joining = mode === 'multi' && homeEntry === 'join';
+  // On a wide screen the way to the footprints stands on the map; a phone has it under the departure button (style.css).
+  const feet = footprintRow(defaultData.regions);
+  const cartouche = $('#home-map .atlas-cartouche');
+  cartouche.querySelector('.footprint-row')?.remove();
+  cartouche.insertAdjacentHTML('beforeend', feet);
+  fillBars(cartouche);
   // One-tap trips sit above the form; the form itself already restores the last trip.
   const tap = isTap(settings);
   const title = mode === 'single' ? tap ? '今天點哪裡？' : '今天圈哪裡？' : '今天跟誰玩？';
@@ -546,8 +558,11 @@ function renderHome() {
         ? ''
         : `<div class="trip-foot"><p class="trip-summary"><span>這趟行程</span><strong>${esc(tripNote(settings))}</strong></p><div class="trip-actions"><button type="button" class="trip-edit" data-action="toggle-setup" aria-controls="trip-settings" aria-expanded="${setupOpen}">${setupOpen
           ? '收起設定'
-          : '改行程'}</button><button class="go-button" type="submit">${go} →</button></div></div>`}</form>
+          : '改行程'}</button><button class="go-button" type="submit">${go} →</button></div></div>`}${single
+            ? feet
+            : ''}</form>
     ${mode === 'multi' ? '<form id="join" hidden><button type="submit" hidden tabindex="-1"></button></form>' : ''}`;
+  fillBars($('#home-form'));
   $('[data-action="multi-mode"]').textContent = ['coming', 'unavailable'].includes(environment.multiplayer)
     ? '多人（準備中）'
     : '多人';
@@ -1684,6 +1699,7 @@ function drawState() {
   if (scored && roams(state.settings)) preloadCounty();
   // One stamp per round for the player: verdict, score, and for multiplayer the points earned.
   const mine = q.results?.[state.you];
+  if (scored && mine) leaveFootprint(q, mine);
   const stampEl = $('#stamp');
   const showStamp = Boolean(scored && mine && !map.reveal?.untold);
   if (showStamp) {
@@ -2047,6 +2063,16 @@ function landmarkEstimate(points = map?.points || []) {
     const rules = landmarkRulesForSettings(s, data.regions.find(r => r.id === s.county)?.areaM2);
     return { size: areaText(shown.areaM2), score: Math.round(landmarkScoreForArea(shown.areaM2, rules)) };
   } catch { return null; }
+}
+
+// Once per question: a right answer leaves a footprint at its place, alone or in a room.
+let printed = null;
+
+function leaveFootprint(q, result) {
+  if (printed === q.id || q.voided) return;
+  printed = q.id;
+  const id = state.local ? solo.current.regionId : socket.details?.questions[q.number - 1];
+  keepFootprint(data.regions.find(r => r.id === id), state.settings, result.score);
 }
 
 // The parts of the map canvas under the controls and the result (over the map on phones and tablets; the desktop rail sits
@@ -2761,6 +2787,8 @@ async function drawReviewMap(id, review) {
 // The picture is shown first, in the page's own look; the other look is one press away. A phone sends it to an app or the photos,
 // and a long press saves it in browsers inside other apps, which ignore downloads. A computer copies or saves it.
 let picture = null, pictureRun = 0;
+// How the picture on show was asked for. Today's five go out without names and maps unless the player wants them.
+let shownPicture = { look: 'day', kind: 'quiet' };
 
 // Messages would end up behind the picture, so the hint and the buttons say what works here.
 function offerSharing(works) {
@@ -2773,17 +2801,18 @@ function offerSharing(works) {
   $('#picture-note').hidden = !phone || works;
 }
 
-async function openPicture(look = INK.theme) {
+async function openPicture({ look = INK.theme, kind = 'quiet' } = {}) {
   const run = ++pictureRun;
+  const quiet = Boolean(state.daily) && kind === 'quiet';
   let canvas = null;
   try {
     const single = state.mode === 'single';
-    if (single && !state.history.every(q => reviews.has(q.id))) {
+    if (single && !quiet && !state.history.every(q => reviews.has(q.id))) {
       message('圖片載入中，請稍候', 'info');
       return;
     }
     const current = () => run === pictureRun && state?.phase === 'results';
-    canvas = single ? await singlePicture(look, current) : roomPicture(look);
+    canvas = quiet ? quietPicture(look) : single ? await singlePicture(look, current) : roomPicture(look);
     if (!canvas || !current()) return;
     const { width, height } = canvas;
     const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
@@ -2791,7 +2820,7 @@ async function openPicture(look = INK.theme) {
     if (!current()) return;
 
     if (picture) URL.revokeObjectURL(picture.url);
-    const name = `圈出台灣-${stampDate().replaceAll('.', '')}${look === 'night' ? '-夜間' : ''}.png`;
+    const name = `圈出台灣-${stampDate().replaceAll('.', '')}${look === 'night' ? '-夜間' : ''}${quiet ? '-無雷' : ''}.png`;
     picture = { url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/png' }) };
     const link = $('#picture-save'), shown = $('#picture');
     link.href = picture.url;
@@ -2799,8 +2828,10 @@ async function openPicture(look = INK.theme) {
     shown.width = width;
     shown.height = height;
     shown.src = picture.url;
-    for (const button of document.querySelectorAll('[data-action="picture-look"]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.look === look));
+    shownPicture = { look, kind };
+    $('#picture-kinds').hidden = !state.daily;
+    for (const button of document.querySelectorAll('.picture-head [aria-pressed]')) {
+      button.setAttribute('aria-pressed', String([look, kind].includes(button.dataset.look || button.dataset.kind)));
     }
     offerSharing(Boolean(navigator.canShare?.({ files: [picture.file] })));
     if (!$('#picture-dialog').open) $('#picture-dialog').showModal();
@@ -2810,6 +2841,27 @@ async function openPicture(look = INK.theme) {
   } finally {
     if (canvas) canvas.width = canvas.height = 0;
   }
+}
+
+// Only what a score is made of goes in: a full result also says where the answer lies.
+const bareResult = ({ status, voided, score, elapsed, landmark, tap }) => ({
+  status,
+  voided,
+  score,
+  elapsed,
+  ...(landmark ? { landmark: { hit: landmark.hit } } : {}),
+  ...(tap ? { tap: { hit: tap.hit } } : {})
+});
+
+function quietPicture(look) {
+  const results = state.history.map(q => bareResult(q.results[state.you]));
+  const { streak } = dailyStreak(undefined, state.daily.date);
+  return dailyImage(
+    data,
+    { settings: state.settings, daily: state.daily, sender: senderName(), streak, results },
+    undefined,
+    look
+  );
 }
 
 function roomPicture(look) {
@@ -3047,6 +3099,15 @@ document.addEventListener('click', async e => {
       settings = fixSelection({ ...state.settings, play: otherPlay() }, 'single');
       rememberSettings(settings);
       await runLocal();
+    } else if (action === 'footprints') {
+      footprints ||= new FootprintPage(defaultData, key => localAssets.outline(key));
+      footprints.open();
+    } else if (action === 'footprints-county') {
+      footprints.toggle(button.dataset.county);
+    } else if (action === 'footprints-all') {
+      footprints.pick(null);
+    } else if (action === 'footprints-close' || action === 'footprints-go') {
+      footprints.close();
     } else if (action === 'edit-name') {
       renderSender(true);
     } else if (action === 'challenge') {
@@ -3245,7 +3306,9 @@ document.addEventListener('click', async e => {
     } else if (action === 'share') {
       await openPicture();
     } else if (action === 'picture-look') {
-      await openPicture(button.dataset.look);
+      await openPicture({ ...shownPicture, look: button.dataset.look });
+    } else if (action === 'picture-kind') {
+      await openPicture({ ...shownPicture, kind: button.dataset.kind });
     } else if (action === 'picture-copy') {
       await copyPicture(button);
     } else if (action === 'picture-share') {
@@ -3515,6 +3578,7 @@ try {
   staticManifest = await response.json();
   localAssets = new SoloAssets(staticManifest, { night: () => INK.theme === 'night', onTileEvicted: releaseNightTile });
   data = defaultData = await localAssets.catalog();
+  startFootprints(defaultData.regions);
   try {
     const response = await fetch('/environment.json');
     if (!response.ok) throw new Error();
