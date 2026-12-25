@@ -7,12 +7,15 @@ import { paintSeaMarks, paintShallows, shoreRings, waveSpots } from './sea.js';
 // and a point stroke closes when the finger comes back to its first point.
 const TAP_SLOP = 10, TAP_MS = 350, DOUBLE_TAP_MS = 320, DOUBLE_TAP_SLOP = 24, CLOSE_SLOP = 22;
 const now = () => globalThis.performance?.now() ?? Date.now();
+const calm = () => !globalThis.matchMedia || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// How the map travels: off at once, never fast, a long soft landing, like a weight on a damped spring.
+const SPRING = 6, settle = t => 1 - (1 + SPRING * t) * Math.exp(-SPRING * t), spring = t => settle(t) / settle(1);
 // The base map gets simpler with distance, so the question stays the thing you see. The whole-island view (over 200 m per
 // pixel) keeps the relief, long rivers and large water only. Closer in, roads and streams join, faint at first and clearer
 // with every step of zoom.
 export const LONG_RIVER = 15000, LARGE_WATER = 4000;
 // The cached base reaches past the land by this many pixels, for the shallow water; the sea's names need a wide map.
-const SHORE = 48, WIDE_SEA = 700;
+const SHORE = 48, WIDE_SEA = 700, AHEAD = 1.28;
 export const lineFade = mpp => mpp > 200 ? .75 : Math.min(.85, .42 + .4 * Math.log(200 / mpp) / Math.log(200 / 35));
 
 export function drawPath(context, geometry) {
@@ -34,15 +37,15 @@ function trace(c, geometry, action, ...rule) {
   const path = shape(geometry); if (path) c[action](path, ...rule); else { drawPath(c, geometry); c[action](...rule); }
 }
 
-// progress 0→1 drops the pin in, then draws the miss distance out to the nearest point of the stroke.
+// progress 0→1 drops the pin in, then draws the miss distance from the nearest point of the stroke to it.
 // In tap games your own pin is red, so the answer comes in gold with a star.
 export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = INK, tap = false) {
   if (!point) return;
   const px = 1 / scale, drop = Math.min(1, progress / .55), reach = Math.max(0, Math.min(1, (progress - .45) / .55));
   c.save();
   if (detail?.hit === false && detail.nearestPoint && reach > 0) {
-    const end = [point[0] + (detail.nearestPoint[0] - point[0]) * reach, point[1] + (detail.nearestPoint[1] - point[1]) * reach];
-    c.beginPath(); c.moveTo(...point); c.lineTo(...end);
+    const from = detail.nearestPoint, end = [from[0] + (point[0] - from[0]) * reach, from[1] + (point[1] - from[1]) * reach];
+    c.beginPath(); c.moveTo(...from); c.lineTo(...end);
     c.strokeStyle = ink.halo; c.lineWidth = 5 * px; c.stroke();
     c.strokeStyle = ink.gap; c.lineWidth = 2 * px; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
   }
@@ -62,15 +65,16 @@ export function drawLandmarkTarget(c, point, detail, scale, progress = 1, ink = 
 }
 
 // A player's pin: the same teardrop as the answer, smaller, in the player's colour. Its tip marks the exact spot.
-export function drawPlayerPin(c, point, scale, color, rim, size = .86) {
-  c.save(); c.translate(...point); c.scale(size / scale, size / scale);
+// landed 0→1 lets it fall the last bit, like the answer's.
+export function drawPlayerPin(c, point, scale, color, rim, size = .86, landed = 1) {
+  c.save(); c.translate(...point); c.scale(size / scale, size / scale); c.translate(0, (1 - landed) ** 2 * 20 - Math.sin(landed * Math.PI) * 2.5 * (landed > .6));
   c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-4, 6, -11, 12, -11, 20); c.arc(0, 20, 11, Math.PI, 0, true); c.bezierCurveTo(11, 12, 4, 6, 0, 0); c.closePath();
   c.fillStyle = color; c.strokeStyle = rim; c.lineWidth = 3; c.stroke(); c.fill();
   c.beginPath(); c.arc(0, 20, 3.5, 0, Math.PI * 2); c.fillStyle = rim; c.fill(); c.restore();
 }
 
 export class GameMap {
-  constructor(canvas, data, { onChange, onMessage, onViewChange, onFeedback, insets }) {
+  constructor(canvas, data, { onChange, onMessage, onViewChange, onTravel, onFeedback, insets }) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.data = data;
     this.onChange = onChange; this.onMessage = onMessage; this.points = []; this.reveal = null;
     // input: 'free' draws with a dragged finger, 'tap' places one point per tap, 'pin' answers with a single pin (tap games).
@@ -78,7 +82,8 @@ export class GameMap {
     // insets() names the edges that controls cover.
     this.onFeedback = onFeedback; this.insets = insets; this.input = 'free'; this.press = this.lastTap = null; this.tapRegions = null; this.tapDone = null; this.tapOutlined = false;
     onTerrainReady(() => { this.baseKey = this.baseContentKey = null; this.render(); });
-    this.onViewChange = onViewChange; this.background = document.createElement('canvas'); this.cluesVisible = false; this.clues = null;
+    // onTravel hears where the map is going as it sets off, so what belongs there can be on its way too.
+    this.onViewChange = onViewChange; this.onTravel = onTravel; this.background = document.createElement('canvas'); this.cluesVisible = false; this.clues = null;
     this.scopeOutline = this.internalBoundaries = null;
     // spotlight is the county in play: everything around it is veiled, from veilAt on.
     this.spotlight = null; this.veilAt = 0;
@@ -96,10 +101,10 @@ export class GameMap {
   }
   local(e) { const b = this.canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
   world([x, y]) { return [this.view.x + (x - this.width / 2) / this.view.scale, this.view.y - (y - this.height / 2) / this.view.scale]; }
-  screen([x, y]) { return [(x - this.view.x) * this.view.scale + this.width / 2, (this.view.y - y) * this.view.scale + this.height / 2]; }
-  visibleBounds(padding = 0) {
-    const a = this.world([-this.width * padding, this.height * (1 + padding)]), b = this.world([this.width * (1 + padding), -this.height * padding]);
-    return [a[0], a[1], b[0], b[1]].map((n, i) => Math.max(this.data.playBounds[i % 2], Math.min(this.data.playBounds[i % 2 + 2], n)));
+  screen([x, y], view = this.view) { return [(x - view.x) * view.scale + this.width / 2, (view.y - y) * view.scale + this.height / 2]; }
+  visibleBounds(view = this.view) {
+    const x = this.width / 2 / view.scale, y = this.height / 2 / view.scale;
+    return [view.x - x, view.y - y, view.x + x, view.y + y].map((n, i) => Math.max(this.data.playBounds[i % 2], Math.min(this.data.playBounds[i % 2 + 2], n)));
   }
   scaleFor(bounds) { return Math.min(this.width / (bounds[2] - bounds[0]), this.height / (bounds[3] - bounds[1])) * .88; }
   // still: the map stays where it is and shows more or less of itself; otherwise it keeps the same part in view.
@@ -108,6 +113,7 @@ export class GameMap {
     if (!this.suspended && this.width === b.width && this.height === b.height && this.dpr === Math.min(devicePixelRatio || 1, 2)) return;
     this.suspended = false;
     const oldWidth = this.width, oldHeight = this.height; this.width = b.width; this.height = b.height; this.dpr = Math.min(devicePixelRatio || 1, 2);
+    if (this.glideTo?.spring && this.glideTo.into) this.glideTo.to = this.viewFor(this.glideTo.into);
     if (!this.view) this.fit(this.extent);
     else {
       const dx = this.extent[2] - this.extent[0], dy = this.extent[3] - this.extent[1];
@@ -120,15 +126,17 @@ export class GameMap {
     if (this.suspended) return;
     this.suspended = true; clearTimeout(this.settleTimer); this.interacting = false;
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
-    this.frame = undefined; this.glideTo = null; this.resetGestures(); this.reveal = null;
+    this.frame = undefined; this.glideTo = this.story = null; this.resetGestures(); this.reveal = null;
     this.canvas.width = this.canvas.height = this.background.width = this.background.height = 0;
     this.baseKey = this.baseContentKey = this.vectorPaths = null;
     this.revealPaths?.clear();
   }
   // The extent fills the part of the canvas no control covers, so on phones the bottom buttons do not hide the south of the island.
-  fit(extent = this.extent) {
+  // smooth: the map draws back to it from where it is. A tap on the way counts, at the place under the finger; a drag stops it.
+  fit(extent = this.extent, smooth = false) {
     this.extent = extent; this.glideTo = null;
     if (!this.width) return;
+    if (smooth && this.view && !calm()) { this.travel({ to: this.viewFor(extent), into: extent, done() {} }); this.cursor = [(extent[0] + extent[2]) / 2, (extent[1] + extent[3]) / 2]; return; }
     this.view = this.viewFor(extent);
     this.cursor = [(extent[0] + extent[2]) / 2, (extent[1] + extent[3]) / 2]; this.render();
   }
@@ -139,20 +147,46 @@ export class GameMap {
     const x = (extent[0] + extent[2]) / 2, y = (extent[1] + extent[3]) / 2;
     return { x: x - (left + width / 2 - this.width / 2) / scale, y: y + (top + height / 2 - this.height / 2) / scale, scale };
   }
-  // Moves smoothly to an extent: the reveal brings the answer and the player's own mark into view together. Any touch,
-  // wheel or key takes the map back at once, and reduced motion jumps straight there.
-  glide(extent, ms = 520) {
-    if (!this.width || !this.view) return;
-    const reduced = !globalThis.matchMedia || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) { this.view = this.viewFor(extent); this.clamp(); this.render(); return; }
-    this.glideTo = { from: { ...this.view }, extent, start: now(), ms }; this.render();
+  // Moves smoothly to an extent, or to a view. anchor is a place that matters on the way: it slides straight across the screen
+  // and never leaves it. Any touch, wheel or key takes the map back at once, and reduced motion jumps straight there.
+  glide(to, anchor = null) {
+    if (!this.width || !this.view) return 0;
+    const extent = Array.isArray(to) ? to : null, view = extent ? this.viewFor(extent) : to;
+    if (calm()) { this.view = view; this.clamp(); this.render(); return 0; }
+    return this.travel({ extent, to: view, anchor });
+  }
+  // The further it goes, the longer it takes, so near and far feel equally unhurried.
+  travel(trip) {
+    const from = { ...this.view }, to = trip.to || this.viewFor(trip.extent);
+    const way = Math.abs(Math.log(to.scale / from.scale)) + Math.hypot(to.x - from.x, to.y - from.y) * Math.min(from.scale, to.scale) / Math.max(1, Math.min(this.width, this.height));
+    const ms = way < .01 ? 0 : trip.ms || Math.min(860, 540 + 170 * way);
+    if (!ms) { this.glideTo = null; this.interacting = false; this.view = to; this.render(); trip.done?.(); return 0; }
+    this.glideTo = { spring: true, ...trip, from, to, start: now(), ms }; this.onTravel?.(to); this.render(); return ms;
+  }
+  // The answer waits until the map has nearly arrived; then its place appears, and a miss is measured out from the player's
+  // own mark. Returns when the last of it is drawn, in milliseconds from now, for the stamp and the score to land on.
+  tell(ms, gap) {
+    if (calm()) { this.story = null; return 0; }
+    const answer = ms * .58, line = answer + 230, end = gap ? line + 330 : answer + 240;
+    this.story = { start: now(), answer, line, end }; this.render(); return end;
+  }
+  told(from, ms) { const s = this.story; return this.reveal?.untold ? 0 : s ? Math.max(0, Math.min(1, (now() - s.start - (s[from] || 0)) / ms)) : 1; }
+  // Shifts the map just enough to bring these points clear of the controls, without zooming; false when they would not fit.
+  bring(points, anchor = null) {
+    if (!points.length || !this.width || !this.view) return false;
+    // Still on the way to a question: what counts is where that ends.
+    const v = this.glideTo?.into ? this.glideTo.to : this.view, [top, right, bottom, left] = this.coveredEdges(), at = points.map(p => this.screen(p, v)), pad = 26;
+    const box = [Math.min(...at.map(p => p[0])) - pad, Math.min(...at.map(p => p[1])) - pad, Math.max(...at.map(p => p[0])) + pad, Math.max(...at.map(p => p[1])) + pad];
+    const free = [left, top, this.width - right, this.height - bottom]; if (box[2] - box[0] > free[2] - free[0] || box[3] - box[1] > free[3] - free[1]) return false;
+    const shift = i => box[i] < free[i] ? free[i] - box[i] : box[i + 2] > free[i + 2] ? free[i + 2] - box[i + 2] : 0, dx = shift(0), dy = shift(1);
+    this.glide({ x: v.x - dx / v.scale, y: v.y + dy / v.scale, scale: v.scale }, anchor); return true;
   }
   // A question travelling to its county: back out to the whole island if need be, a beat to see which county lights up, then
   // down into it. done runs once it lands; any press, wheel, key or zoom button lands it at once.
   fly(out, into, done) {
     this.extent = into; this.cursor = [(into[0] + into[2]) / 2, (into[1] + into[3]) / 2]; this.veilAt = 0;
     if (!this.width) { queueMicrotask(done); return; }
-    if (!globalThis.matchMedia || globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches) { this.view = this.viewFor(into); this.render(); queueMicrotask(done); return; }
+    if (calm()) { this.view = this.viewFor(into); this.render(); queueMicrotask(done); return; }
     const home = this.viewFor(out), legs = [{ extent: out, ms: 260, veil: true }, { extent: into, ms: 900 }];
     if (this.view?.scale > home.scale * 1.2) legs.unshift({ extent: out, ms: 460 }); else this.view = home;
     this.veilAt = Infinity; this.glideTo = { into, done, legs }; this.nextLeg(); this.render();
@@ -163,43 +197,61 @@ export class GameMap {
   }
   land() {
     const g = this.glideTo; if (!g?.into) return false;
-    this.glideTo = null; this.interacting = false; this.view = this.viewFor(g.into); this.veilAt = Math.min(this.veilAt, now()); this.clamp(); this.render();
+    this.glideTo = null; this.interacting = false; this.view = g.spring ? { ...g.to } : this.viewFor(g.into); this.veilAt = Math.min(this.veilAt, now()); this.clamp(); this.render();
     queueMicrotask(g.done); return true;
   }
+  // A flight into a county is never left half way: the question waits for it.
+  arrive() { if (this.glideTo?.into && !this.glideTo.spring) return this.land(); return false; }
+  // Stops where it is, under the finger that took hold of it.
+  halt() { if (this.glideTo) { this.glideTo = null; this.interacting = false; } }
   stepGlide() {
     const g = this.glideTo; if (!g) return;
     if (g.extent) g.to = this.viewFor(g.extent);
-    const t = Math.min(1, (now() - g.start) / g.ms), k = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
-    this.view = { x: g.from.x + (g.to.x - g.from.x) * k, y: g.from.y + (g.to.y - g.from.y) * k, scale: g.from.scale * (g.to.scale / g.from.scale) ** k };
+    const t = Math.min(1, (now() - g.start) / g.ms), k = g.spring ? spring(t) : t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+    const scale = g.from.scale * (g.to.scale / g.from.scale) ** k;
+    if (t === 1) this.view = { ...g.to };
+    else if (g.anchor) {
+      const [x, y] = g.anchor, slide = (a, b) => a + (b - a) * k;
+      this.view = { x: x - slide((x - g.from.x) * g.from.scale, (x - g.to.x) * g.to.scale) / scale, y: y - slide((y - g.from.y) * g.from.scale, (y - g.to.y) * g.to.scale) / scale, scale };
+    } else this.view = { x: g.from.x + (g.to.x - g.from.x) * k, y: g.from.y + (g.to.y - g.from.y) * k, scale };
     if (t < 1) this.interacting = true; else if (g.legs?.length) this.nextLeg(); else if (g.into) { this.land(); return; } else { this.glideTo = null; this.interacting = false; }
     this.clamp(); this.render();
   }
-  // Each covered edge is capped at a third of the canvas, so a large panel never squeezes the map to nothing.
+  // Whatever covers the map, a good quarter of it each way stays free, so a large panel never squeezes the view to nothing.
   coveredEdges() {
-    const edges = this.insets?.() || [];
-    return [0, 1, 2, 3].map(i => Math.max(0, Math.min((i % 2 ? this.width : this.height) / 3, Number(edges[i]) || 0)));
+    const edges = this.insets?.() || [], [top, right, bottom, left] = [0, 1, 2, 3].map(i => Math.max(0, Number(edges[i]) || 0));
+    const fair = (a, b, size) => { const most = Math.max(0, size * .74); return a + b > most ? [a * most / (a + b), b * most / (a + b)] : [a, b]; };
+    const [t, b] = fair(top, bottom, this.height), [l, r] = fair(left, right, this.width); return [t, r, b, l];
   }
+  // Buttons, keys and double taps: a short move, and quick presses add up.
+  zoomBy(factor, point = [this.width / 2, this.height / 2]) {
+    if (!this.view) return;
+    this.arrive();
+    const v = this.glideTo?.spring ? this.glideTo.to : this.view, scale = this.zoomed(v.scale * factor), dx = point[0] - this.width / 2, dy = point[1] - this.height / 2;
+    if (calm()) { this.zoom(factor, point); return; }
+    const to = this.clamped({ x: v.x + dx / v.scale - dx / scale, y: v.y - dy / v.scale + dy / scale, scale }); this.halt(); this.travel({ to, ms: 260 });
+  }
+  zoomed(scale) { return Math.max(this.scaleFor(this.data.bounds) * .6, Math.min(this.scaleFor(this.extent) * 80, scale)); }
   zoom(factor, point = [this.width / 2, this.height / 2]) {
     if (!this.view) return;
     this.interact();
     const anchor = this.world(point);
-    this.view.scale = Math.max(this.scaleFor(this.data.bounds) * .6, Math.min(this.scaleFor(this.extent) * 80, this.view.scale * factor));
+    this.view.scale = this.zoomed(this.view.scale * factor);
     this.view.x = anchor[0] - (point[0] - this.width / 2) / this.view.scale;
     this.view.y = anchor[1] + (point[1] - this.height / 2) / this.view.scale;
     this.clamp(); this.render();
   }
-  clamp() {
-    const b = this.data.playBounds;
-    this.view.x = Math.max(b[0], Math.min(b[2], this.view.x)); this.view.y = Math.max(b[1], Math.min(b[3], this.view.y));
-  }
+  clamped(view) { const b = this.data.playBounds; return { ...view, x: Math.max(b[0], Math.min(b[2], view.x)), y: Math.max(b[1], Math.min(b[3], view.y)) }; }
+  clamp() { this.view = this.clamped(this.view); }
   interact() {
     this.land(); this.glideTo = null; this.interacting = true; clearTimeout(this.settleTimer);
     this.settleTimer = setTimeout(() => { this.interacting = false; this.render(); }, 150);
   }
   safePoint(point) { const b = this.data.playBounds; return [Math.max(b[0], Math.min(b[2], point[0])), Math.max(b[1], Math.min(b[3], point[1]))]; }
   down(e) {
-    if (this.land()) { e.preventDefault(); return; }
-    this.glideTo = null; this.cursorUsed = false; e.preventDefault(); this.canvas.focus({ preventScroll: true }); this.canvas.setPointerCapture(e.pointerId);
+    const point = this.local(e), goesOn = this.glideTo?.spring && this.glideTo.into && this.editable && this.mode === 'draw' && ['tap', 'pin'].includes(this.input) && !this.pointers.size && !e.button;
+    if (this.arrive()) { e.preventDefault(); return; }
+    if (!goesOn) this.halt(); this.cursorUsed = false; e.preventDefault(); this.canvas.focus({ preventScroll: true }); this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, this.local(e));
     if (this.pointers.size === 2) {
       // A second finger always means pan and zoom; the stroke the first finger began is withdrawn, and nothing counts as a tap.
@@ -208,8 +260,7 @@ export class GameMap {
       this.gesture = { pinch: Math.hypot(a[0] - b[0], a[1] - b[1]), center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return;
     }
     if (this.pointers.size !== 1) return;
-    const point = this.local(e);
-    this.press = { id: e.pointerId, start: point, at: now(), moved: 0, type: e.pointerType };
+    this.press = { id: e.pointerId, start: point, place: goesOn ? this.world(point) : null, at: now(), moved: 0, type: e.pointerType };
     if (this.mode === 'move' || e.button === 2 || e.button === 1) this.gesture = { pan: point };
     // Points and pins wait: a press that stays put lands when it lifts, one that travels pans the map instead.
     else if (this.editable && (this.input === 'tap' || this.input === 'pin')) this.gesture = { tap: point };
@@ -225,7 +276,7 @@ export class GameMap {
     if (!this.pointers.has(e.pointerId) || !this.view) return;
     const point = this.local(e); this.pointers.set(e.pointerId, point);
     if (this.press?.id === e.pointerId) this.press.moved = Math.max(this.press.moved, Math.hypot(point[0] - this.press.start[0], point[1] - this.press.start[1]));
-    if (this.gesture?.tap && this.press?.moved >= TAP_SLOP) this.gesture = { pan: this.gesture.tap };
+    if (this.gesture?.tap && this.press?.moved >= TAP_SLOP) { this.halt(); this.gesture = { pan: this.gesture.tap }; }
     const g = this.gesture;
     if (!g) return;
     if (g.pan || g.pinch) this.interact();
@@ -251,23 +302,23 @@ export class GameMap {
     const tap = Boolean(press) && e.type !== 'pointercancel' && press.moved < TAP_SLOP && (Boolean(this.gesture?.tap) || now() - press.at < TAP_MS);
     this.pointers.delete(e.pointerId); const drawing = this.gesture?.drawing;
     if (drawing && (tap || this.points.length < 3 || e.type === 'pointercancel')) this.restoreStroke();
-    else { this.gesture = null; if (drawing) { this.onChange(this.points, true); this.onFeedback?.('close'); } }
-    if (tap) this.tapped(press.start, press.type);
+    else { this.gesture = null; if (drawing) { this.fresh = now(); this.onChange(this.points, true); this.onFeedback?.('close'); } }
+    if (tap) this.tapped(press.start, press.type, press.place);
     this.render();
   }
   // Two taps in one spot zoom in (not for mice, which have the wheel); a point the first tap placed is taken back.
-  tapped(point, type) {
+  tapped(point, type, spot = null) {
     const at = now(), last = this.lastTap;
     if (type !== 'mouse' && last && at - last.at < DOUBLE_TAP_MS && Math.hypot(point[0] - last.point[0], point[1] - last.point[1]) < DOUBLE_TAP_SLOP) {
       this.lastTap = null;
       if (last.undo) { Object.assign(this, last.undo); this.onChange(this.points, true); }
-      this.zoom(2, point); return;
+      this.zoomBy(2, point); return;
     }
-    const place = this.editable && this.mode === 'draw' ? { tap: this.placePoint, pin: this.placePin }[this.input] : null, undo = place ? place.call(this, point) : null;
+    const place = this.editable && this.mode === 'draw' ? { tap: this.placePoint, pin: this.placePin }[this.input] : null, undo = place ? place.call(this, point, spot || this.world(point)) : null;
     this.lastTap = { at, point, undo };
   }
   // One tap, one corner. Tapping the first corner again closes the stroke once it has three.
-  placePoint(point) {
+  placePoint(point, spot) {
     const undo = { points: this.points.slice(), keyboardDrawing: this.keyboardDrawing, beforeStroke: this.beforeStroke };
     if (this.keyboardDrawing && this.points.length >= 3) {
       const first = this.screen(this.points[0]);
@@ -275,15 +326,19 @@ export class GameMap {
     }
     if (!this.keyboardDrawing) { this.beforeStroke = { points: this.points.slice(), keyboardDrawing: false }; this.points = []; this.keyboardDrawing = true; }
     if (this.points.length >= this.data.maxPoints) { this.onMessage('筆畫已達點數上限，請封閉或重畫'); return null; }
-    this.points.push(this.safePoint(this.world(point))); this.onChange(this.points); this.onFeedback?.('vertex');
+    this.points.push(this.safePoint(spot)); this.onChange(this.points); this.onFeedback?.('vertex');
     return undo;
   }
   // Tap games: one pin is the whole answer, and a new tap simply moves it.
-  placePin(point) {
+  placePin(point, spot) {
     const undo = { points: this.points.slice(), keyboardDrawing: false, beforeStroke: undefined };
-    this.dropPin(this.world(point)); return undo;
+    this.dropPin(spot); return undo;
   }
-  dropPin(place) { this.points = [this.safePoint(place)]; this.keyboardDrawing = false; this.beforeStroke = undefined; this.onChange(this.points, true); this.onFeedback?.('vertex'); }
+  dropPin(place) { this.fresh = now(); this.points = [this.safePoint(place)]; this.keyboardDrawing = false; this.beforeStroke = undefined; this.onChange(this.points, true); this.onFeedback?.('vertex'); }
+  // 0→1 while a new pin lands or a closed circle fills in; drawing goes on until it has.
+  arrived(ms = 170) {
+    const t = this.fresh === undefined || calm() ? 1 : Math.min(1, (now() - this.fresh) / ms); if (t < 1) this.render(); return t;
+  }
   // Looked up once per pin: panning and zooming repaint many times without moving it.
   regionUnderPin() {
     const [pin] = this.points;
@@ -292,7 +347,7 @@ export class GameMap {
   }
   closeStroke() {
     if (!this.keyboardDrawing || this.points.length < 3) return false;
-    this.keyboardDrawing = false; this.onChange(this.points, true); this.onFeedback?.('close'); this.render(); return true;
+    this.fresh = now(); this.keyboardDrawing = false; this.onChange(this.points, true); this.onFeedback?.('close'); this.render(); return true;
   }
   // Switching back to dragging ends an open point stroke: closed if it can be, otherwise taken back.
   endPointStroke() { if (this.keyboardDrawing && !this.closeStroke()) this.restoreStroke(); }
@@ -337,12 +392,12 @@ export class GameMap {
   path(geometry) {
     drawPath(this.ctx, geometry);
   }
-  line(points, color, dash = false, fill = false, closed = true) {
+  line(points, color, dash = false, fill = 0, closed = true) {
     if (!points.length) return;
     const c = this.ctx, px = 1 / this.view.scale;
     if (closed) this.path([[points]]);
     else { c.beginPath(); c.moveTo(...points[0]); for (const p of points.slice(1)) c.lineTo(...p); }
-    if (fill && closed && points.length >= 3) { c.fillStyle = `${color}35`; c.fill('nonzero'); }
+    if (fill && closed && points.length >= 3) { c.fillStyle = color + Math.round(0x35 * fill).toString(16).padStart(2, '0'); c.fill('nonzero'); }
     c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.stroke(); c.strokeStyle = color; c.lineWidth = 2.4 * px;
     if (INK.glow) { c.shadowColor = color; c.shadowBlur = 10 * this.dpr; }
     c.setLineDash(dash ? [7 * px, 5 * px] : []); c.stroke(); c.setLineDash([]); c.shadowBlur = 0;
@@ -369,8 +424,20 @@ export class GameMap {
     }
     return this.vectorPaths = { generation: this.clues.generation, detail, water, lines: [...lines.values()].sort((a, b) => a.order - b.order) };
   }
+  // While the map travels, its base is drawn a little ahead of it and shown slightly reduced: always sharp, and the last one
+  // is the view it lands on, so nothing changes when it stops.
+  baseAhead() {
+    const g = this.glideTo, v = this.view; if (!g?.to || !this.interacting) return v;
+    const goal = g.to.scale;
+    if (goal >= v.scale) return goal <= v.scale * AHEAD ? { ...g.to } : { ...v, scale: v.scale * AHEAD };
+    return v.scale <= goal * 1.12 ? { ...g.to } : v;
+  }
+  covers(base) {
+    const reach = 1.4 / base.scale, w = this.width, h = this.height, v = this.view;
+    return Math.abs(base.x - v.x) * 2 + w / v.scale <= w * reach && Math.abs(base.y - v.y) * 2 + h / v.scale <= h * reach;
+  }
   paintBase() {
-    const v = this.view, d = this.dpr, px = 1 / v.scale;
+    let v = this.view; const d = this.dpr;
     if (this.baseData !== this.data || this.baseScopeOutline !== this.scopeOutline || this.baseInternalBoundaries !== this.internalBoundaries || this.baseCountyBoundaries !== this.countyBoundaries) {
       this.baseData = this.data; this.baseScopeOutline = this.scopeOutline; this.baseInternalBoundaries = this.internalBoundaries; this.baseCountyBoundaries = this.countyBoundaries;
       this.boundaryRevision = (this.boundaryRevision || 0) + 1;
@@ -378,15 +445,16 @@ export class GameMap {
     const contentKey = [INK.theme, this.width, this.height, d, this.cluesVisible, this.countiesVisible, this.clues?.generation, this.boundaryRevision].join(':');
     const key = [INK.theme, this.width, this.height, d, v.x, v.y, v.scale, this.cluesVisible, this.countiesVisible, this.clues?.generation, this.boundaryRevision].join(':');
     if (this.baseKey === key) return;
-    // Panning does not change pixel density; keep exact-scale pixels until coverage or content changes. A long flight inwards
-    // redraws on the way, before the stretched lines look coarse.
-    const stretched = Boolean(this.glideTo?.into) && v.scale > this.baseView?.scale * 2.1;
-    if (!stretched && (this.interacting || this.baseView?.scale === v.scale) && this.baseContentKey === contentKey) {
+    // Panning does not change pixel density; keep exact-scale pixels until coverage or content changes.
+    const ahead = this.baseAhead(), base = this.baseView;
+    const due = ahead !== v && base && (v.scale > base.scale * 1.001 ? base.scale !== ahead.scale : ahead.scale === this.glideTo.to.scale && base.scale !== ahead.scale && ahead.scale < v.scale);
+    if (!due && (this.interacting || this.baseView?.scale === v.scale) && this.baseContentKey === contentKey) {
       if (this.baseFull) return;
       const { x, y, scale } = this.baseTransform();
       if (x <= 0 && y <= 0 && x + this.background.width * scale >= this.canvas.width && y + this.background.height * scale >= this.canvas.height) return;
     }
-    const b = this.data.bounds, fullWidth = (b[2] - b[0]) * d * v.scale + 2 * SHORE * d, fullHeight = (b[3] - b[1]) * d * v.scale + 2 * SHORE * d;
+    if (ahead !== v) v = this.covers(ahead) ? ahead : { ...this.view, scale: ahead.scale };
+    const px = 1 / v.scale, b = this.data.bounds, fullWidth = (b[2] - b[0]) * d * v.scale + 2 * SHORE * d, fullHeight = (b[3] - b[1]) * d * v.scale + 2 * SHORE * d;
     this.baseFull = fullWidth <= this.canvas.width * 1.4 && fullHeight <= this.canvas.height * 1.4;
     this.baseContentKey = contentKey;
     this.baseView = this.baseFull ? { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, scale: v.scale, dpr: d } : { ...v, dpr: d };
@@ -408,7 +476,7 @@ export class GameMap {
       const [x0, y0, x1, y1] = this.clues.terrain.bounds;
       const overview = themedTerrain(this.clues.canvas);
       if (overview) { c.save(); c.translate(x0, y1); c.scale(1, -1); c.drawImage(overview, 0, 0, x1 - x0, y1 - y0); c.restore(); }
-      const bounds = (this.baseFull ? b : this.visibleBounds(.2)).map((n, i) => n + (i < 2 ? -2 : 2) * px);
+      const half = [this.width * .7 * px, this.height * .7 * px], bounds = (this.baseFull ? b : [v.x - half[0], v.y - half[1], v.x + half[0], v.y + half[1]].map((n, i) => Math.max(this.data.playBounds[i % 2], Math.min(this.data.playBounds[i % 2 + 2], n)))).map((n, i) => n + (i < 2 ? -2 : 2) * px);
       const detail = px > 200 ? 0 : px > 35 ? 1 : 2, alpha = INK.clueAlpha * lineFade(px);
       // A thin wash of the land colour over the relief, under the lines: mountains stay readable without competing.
       const wash = () => { if (!INK.reliefWash) return; c.save(); c.globalAlpha = INK.reliefWash; c.fillStyle = INK.land; c.fillRect(bounds[0], bounds[1], bounds[2] - bounds[0], bounds[3] - bounds[1]); c.restore(); };
@@ -503,7 +571,8 @@ export class GameMap {
     const r = this.reveal;
     // Keep only the displayed comparison; original coordinates remain available for sharing.
     const answered = !r && this.input === 'pin' && this.tapRegions ? this.tapRegions.filter(region => this.tapDone?.has(region.id)) : [];
-    const under = !r && this.input === 'pin' && this.tapOutlined ? this.regionUnderPin() : null;
+    // The region under the pin stays lit until the answer takes over.
+    const lit = r ? 1 - this.told('answer', 280) : 1, under = lit && this.input === 'pin' && this.tapOutlined ? this.regionUnderPin() : null;
     const geometries = [...answered.map(region => region.geometry), under?.geometry].filter(Boolean).concat(r ? [r.neutral, r.target, ...Object.values(r.results || {}).flatMap(v => [v.hit, v.extra, v.miss, v.answer])].filter(Boolean) : []);
     this.revealPaths ||= new Map();
     for (const geometry of this.revealPaths.keys()) if (!geometries.includes(geometry)) this.revealPaths.delete(geometry);
@@ -521,28 +590,31 @@ export class GameMap {
     // Sweeps and tours keep the regions already answered coloured in, so progress shows on the map itself;
     // a reveal shows its own answer alone.
     for (const region of answered) { c.fillStyle = this.tapDone.get(region.id) ? INK.hit : INK.miss; c.fill(retainedPath(region.geometry), 'nonzero'); }
+    if (r && this.story && now() < this.story.start + this.story.end + 60) this.render();
+    const mine = tone(this.strokeColor) || INK.mine;
+    if (under) { c.globalAlpha = lit; c.fillStyle = `${mine}66`; c.fill(retainedPath(under.geometry), 'nonzero'); c.strokeStyle = mine; c.lineWidth = 2.4 * px; c.stroke(retainedPath(under.geometry)); c.globalAlpha = 1; }
     if (r?.tap) this.paintTapReveal(r, retainedPath);
     else if (r) {
+      // Until the answer shows, a circle looks the way it was sent; then its colouring gives way to the result's.
+      const shown = this.told('answer', 280), open = !r.target && !r.targetPoint;
+      c.globalAlpha = shown;
       if (r.neutral?.length) { c.fillStyle = INK.neutral; c.fill(retainedPath(r.neutral), 'nonzero'); }
       const focused = r.results?.[r.focus];
       if (focused?.landmark) { c.fillStyle = `${tone(r.players.find(p => p.id === r.focus)?.color) || INK.stroke}35`; c.fill(retainedPath(focused.answer), 'nonzero'); }
       else if (focused) for (const [key, color] of [['hit', INK.hit], ['extra', INK.extra], ['miss', INK.miss]]) { c.fillStyle = color; c.fill(retainedPath(focused[key]), 'nonzero'); }
       else if (r.target && r.players.length > 1) { c.fillStyle = INK.targetWash; c.fill(retainedPath(r.target), 'nonzero'); }
-      for (const p of r.players) if (!r.focus || r.focus === p.id) this.line(p.points, tone(p.color) || INK.stroke, false, !r.target && !r.targetPoint);
+      for (const p of r.players) if (!r.focus || r.focus === p.id) { c.globalAlpha = this.present(r, p); this.line(p.points, tone(p.color) || INK.stroke, false, open ? 1 : 1 - shown); }
+      c.globalAlpha = shown;
       if (r.target) {
         if (!focused && r.players.length > 1) { c.strokeStyle = INK.targetUnder; c.lineWidth = 4.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); }
         c.strokeStyle = INK.target; c.lineWidth = 2.6 * px; c.setLineDash([8 * px, 5 * px]); c.stroke(retainedPath(r.target)); c.setLineDash([]);
       }
-      this.paintNames(r); this.paintTarget(r);
+      this.paintNames(r); c.globalAlpha = 1; this.paintTarget(r);
     } else if (this.input === 'pin') {
-      this.pinPoint = null;
-      const color = tone(this.strokeColor) || INK.mine;
-      if (under) { c.fillStyle = `${color}66`; c.fill(retainedPath(under.geometry), 'nonzero'); c.strokeStyle = color; c.lineWidth = 2.4 * px; c.stroke(retainedPath(under.geometry)); }
-      if (this.points.length === 1) drawPlayerPin(c, this.points[0], v.scale, color, INK.halo);
+      if (this.points.length === 1) drawPlayerPin(c, this.points[0], v.scale, mine, INK.halo, .86, this.arrived());
     } else {
-      this.pinPoint = null;
       const color = tone(this.strokeColor) || INK.stroke;
-      this.line(this.points, color, false, true, !this.gesture?.drawing && !this.keyboardDrawing);
+      this.line(this.points, color, false, this.gesture?.drawing || this.keyboardDrawing ? 0 : this.arrived(200), !this.gesture?.drawing && !this.keyboardDrawing);
       // A stroke placed point by point shows its corners; once it has three, a ring on the first one marks where to tap to close it.
       if (this.keyboardDrawing && this.points.length) {
         c.fillStyle = color;
@@ -555,6 +627,8 @@ export class GameMap {
       const [x, y] = this.cursor; c.beginPath(); c.moveTo(x - 8 * px, y); c.lineTo(x + 8 * px, y); c.moveTo(x, y - 8 * px); c.lineTo(x, y + 8 * px); c.strokeStyle = INK.accent; c.lineWidth = 1.5 * px; c.stroke();
     }
   }
+  // Your own mark stays where it was; the others' fade in as the map sets off.
+  present(r, p) { return r.players.length < 2 || p.id === r.you ? 1 : this.told('go', 220); }
   // Player names beside their marks when everyone is shown; chips that would collide with each other or cover someone's pin
   // step up or down. rise clears the mark.
   paintNames(r, rise = 14) {
@@ -596,26 +670,24 @@ export class GameMap {
     c.restore();
   }
   paintTarget(r) {
-    const c = this.ctx, v = this.view;
-    if (r.targetPoint && r.targetPoint !== this.pinPoint) { this.pinPoint = r.targetPoint; this.pinStart = globalThis.performance?.now() ?? 0; }
-    const motion = Boolean(globalThis.matchMedia) && !globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const progress = motion && r.targetPoint ? Math.min(1, (performance.now() - this.pinStart) / 700) : 1;
-    drawLandmarkTarget(c, r.targetPoint, r.landmark, v.scale, progress, INK, Boolean(r.tap));
-    if (progress < 1) this.render();
+    const progress = this.told('answer', r.tap ? 460 : 560);
+    if (progress) drawLandmarkTarget(this.ctx, r.targetPoint, r.landmark, this.view.scale, progress, INK, Boolean(r.tap));
   }
-  // Tap games reveal the right region (or landmark), every pin, and a dashed gap from a wrong pin to the answer.
+  // Tap games reveal the right region (or landmark), then a dashed gap from a wrong pin to it, under every pin.
   paintTapReveal(r, path) {
-    const c = this.ctx, v = this.view, px = 1 / v.scale;
-    if (r.target?.length) {
+    const c = this.ctx, v = this.view, px = 1 / v.scale, shown = this.told('answer', 280), reach = 1 - (1 - this.told('line', 330)) ** 3;
+    if (r.target?.length && shown) {
+      c.globalAlpha = shown;
       c.fillStyle = INK.hit; c.fill(path(r.target), 'nonzero');
-      c.strokeStyle = INK.targetUnder; c.lineWidth = 4.6 * px; c.stroke(path(r.target)); c.strokeStyle = INK.answerLine; c.lineWidth = 2.6 * px; c.stroke(path(r.target));
+      c.strokeStyle = INK.targetUnder; c.lineWidth = 4.6 * px; c.stroke(path(r.target)); c.strokeStyle = INK.answerLine; c.lineWidth = 2.6 * px; c.stroke(path(r.target)); c.globalAlpha = 1;
     }
-    for (const [from, to] of r.lines || []) {
+    for (const [from, end] of reach ? r.lines || [] : []) {
+      const to = [from[0] + (end[0] - from[0]) * reach, from[1] + (end[1] - from[1]) * reach];
       c.beginPath(); c.moveTo(...from); c.lineTo(...to); c.strokeStyle = INK.halo; c.lineWidth = 5 * px; c.stroke();
       c.strokeStyle = INK.gap; c.lineWidth = 2 * px; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
     }
     this.paintTarget(r);
-    for (const p of r.players) if ((!r.focus || r.focus === p.id) && p.points?.length === 1) drawPlayerPin(c, p.points[0], v.scale, tone(p.color) || INK.mine, INK.halo);
-    this.paintNames(r, 44);
+    for (const p of r.players) if ((!r.focus || r.focus === p.id) && p.points?.length === 1) { c.globalAlpha = this.present(r, p); drawPlayerPin(c, p.points[0], v.scale, tone(p.color) || INK.mine, INK.halo); }
+    c.globalAlpha = shown; this.paintNames(r, 44); c.globalAlpha = 1;
   }
 }

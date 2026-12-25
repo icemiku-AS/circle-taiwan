@@ -30,6 +30,10 @@ button, a, select, summary { touch-action: manipulation; }
 button { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; font-weight: 650; }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .48; cursor: default; }
+/* Off to a game: the page is only held still, nothing on it turned unavailable. */
+main[inert] button:disabled { opacity: 1; }
+/* A stamp coming down starts larger than it ends; at the edge of a phone that must not widen the page. */
+main { overflow-x: clip; }
 button.primary { color: var(--surface); background: var(--accent); border-color: var(--accent); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 16%, transparent); }
 button.primary:hover:not(:disabled) { background: var(--accent-deep); }
 button.stamp-button { color: var(--surface); background: var(--red); border-color: var(--red); box-shadow: 0 6px 18px color-mix(in srgb, var(--red) 18%, transparent); }
@@ -389,7 +393,6 @@ canvas#map:focus-visible { outline-color: var(--accent); outline-offset: -4px; }
 .map-overlay[data-left]:not(.is-countdown)::after { content: "，剩 " attr(data-left) " 秒"; }
 .map-overlay.is-countdown { min-width: 0; padding: 18px 34px; font: 900 64px/1 var(--serif); color: var(--red); border: 4px double var(--red); border-radius: 50%; aspect-ratio: 1; display: grid; place-items: center; }
 .result-panel { position: absolute; top: 20px; right: 20px; bottom: 110px; width: var(--result-width); padding: 20px; overflow: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 50px color-mix(in srgb, var(--shadow) 9%, transparent); }
-.has-panel .map-wrap { right: calc(var(--result-width) + 40px); }
 .has-panel .zoom { right: calc(var(--result-width) + 60px); }
 .result-panel h2 { font-size: 23px; margin-bottom: 4px; }
 .result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -437,7 +440,6 @@ meter::-moz-meter-bar { background: var(--accent); }
 .result-collapsed .result-panel { bottom: auto; padding-block: 12px; }
 .result-collapsed #players, .result-collapsed #compare, .result-collapsed #round-rankings { display: none; }
 .result-collapsed #landmark-detail { display: none; }
-.result-collapsed .map-wrap { right: 0; bottom: 0; }
 .result-collapsed .zoom { right: 24px; }
 .result-collapsed .stamp { right: 24px; }
 
@@ -677,7 +679,8 @@ dialog.rename-dialog { width: min(360px, calc(100% - 32px)); }
 .rename-dialog input { min-height: 50px; font: 700 19px/1.4 var(--serif); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; } .dialog-actions .primary { min-width: 108px; }
 /* The finished picture. */
-dialog.picture-dialog[open] { display: flex; flex-direction: column; gap: 12px; width: min(520px, calc(100% - 24px)); max-height: 94dvh; padding: 12px; }
+dialog.picture-dialog[open] { display: flex; }
+dialog.picture-dialog { flex-direction: column; gap: 12px; width: min(520px, calc(100% - 24px)); max-height: 94dvh; padding: 12px; }
 .picture-head { flex: none; display: flex; align-items: center; justify-content: space-between; }
 .picture-head .segmented button { min-height: 36px; font-size: 14px; } .picture-head .segmented [aria-pressed="true"] { background: var(--accent-soft); box-shadow: none; } .picture-head > button { width: 44px; padding: 0; }
 .picture-dialog img { min-height: 0; max-width: 100%; height: auto; margin-inline: auto; object-fit: contain; border-radius: 6px; -webkit-touch-callout: default; }
@@ -818,7 +821,6 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .dock-actions { justify-content: center; gap: 4px; flex-wrap: wrap; }
   .dock-actions button { padding: 9px 12px; font-size: 14px; }
   .dock-actions .primary, .dock-actions .stamp-button { flex: 1; min-height: 52px; font-size: 16px; }
-  .has-panel .map-wrap { right: 0; bottom: 52dvh; }
   .has-panel .map-guide { max-width: 190px; padding: 7px 9px; }
   .has-panel .zoom { right: 10px; bottom: calc(52dvh + 12px); }
   .has-panel .map-north { bottom: calc(52dvh + 12px); }
@@ -845,7 +847,6 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .breakdown { gap: 6px; margin-bottom: 12px; }
   .result-collapsed .result-panel { height: auto; bottom: 150px; }
   .is-reveal.result-collapsed .result-panel { bottom: 85px; }
-  .result-collapsed .map-wrap { bottom: 0; }
   .result-collapsed .zoom { bottom: 200px; right: 10px; }
   .result-collapsed .map-north { bottom: 200px; }
   /* On a phone the postcard is one column: trip, score, postmarks, sender. The first screen is the picture people take. */
@@ -891,7 +892,6 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .map-stage { height: calc(100dvh - 72px); }
   .game-dock { left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); display: flex; gap: 8px; bottom: max(8px, env(safe-area-inset-bottom)); }
   .game-screen.has-panel { --result-width: min(46vw, 370px); }
-  .has-panel .map-wrap { right: calc(var(--result-width) + 24px); bottom: 0; }
   .has-panel .zoom { right: calc(var(--result-width) + 20px); bottom: calc(84px + env(safe-area-inset-bottom)); }
   /* On a short landscape screen the zoom stack reaches the top right corner, so the players button moves to the left. */
   .players-toggle { top: 8px; left: 10px; right: auto; }
@@ -901,14 +901,15 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .stamp .stamp-verdict { font-size: 22px; } .stamp.is-long .stamp-verdict { font-size: 15px; } .stamp .stamp-score { font-size: 14px; } .stamp .stamp-place { display: none; } .stamp .stamp-date { font-size: 10px; }
   .result-panel, .is-reveal .result-panel, .is-answering .result-panel { top: 8px; right: 8px; bottom: calc(84px + env(safe-area-inset-bottom)); left: auto; width: var(--result-width); height: auto; padding: 12px 14px; }
   .is-answering .result-panel { top: 64px; }
-  .result-collapsed .map-wrap { right: 0; }
   .result-collapsed .result-panel, .is-reveal.result-collapsed .result-panel { top: 8px; bottom: auto; height: auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .theme-knob { transition: transform .22s ease, background-color .22s, box-shadow .22s; }
   .postcard { transition: opacity .45s, transform .45s; }
   .spotlight-track { transition: opacity .25s; }
-  .preset, .chip { transition: background-color .15s, border-color .15s, color .15s; }
+  .preset, .chip, .segmented button, .mode-switch button { transition: background-color .15s, border-color .15s, color .15s, scale .12s; }
+  .primary, .stamp-button { transition: background-color .12s, box-shadow .12s, scale .12s; }
+  :is(.primary, .stamp-button, .preset, .chip, .zoom button):active:not(:disabled) { scale: .97; }
   .expert-switch, .expert-track { transition: background-color .15s, border-color .15s; }
   .expert-track::after { transition: left .18s ease-out; }
   .go-button { transition: transform .12s, box-shadow .12s, background-color .12s; }
@@ -916,9 +917,23 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .atlas-pin.is-dropping .atlas-pin-drop { animation: pin-drop .55s cubic-bezier(.3, 1.4, .5, 1) both; }
   .atlas-pin.is-dropping .atlas-ripple { animation: pin-ripple 1.6s ease-out .3s both; }
   .spotlight-progress i.is-running { animation: spot-progress 6s linear both; }
-  .stamp.is-pressed, .mini-stamp { animation: stamp-press .42s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .stamp.is-pressed, .mini-stamp { animation: stamp-press .42s cubic-bezier(.2, 1.5, .4, 1) var(--stamp-at, 0s) both; }
   .map-overlay.is-countdown { animation: count-beat 1s ease-out infinite; }
 }
+/* Small arrivals. Everything is there and usable at once; only its look takes a moment. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog { opacity: 0; transform: translateY(10px) scale(.98); transition: opacity .16s ease-in, transform .16s ease-in, overlay .16s allow-discrete, display .16s allow-discrete; }
+  dialog[open] { opacity: 1; transform: none; animation: dialog-in .24s cubic-bezier(.2, .72, .24, 1); transition-duration: 0s; }
+  dialog::backdrop { opacity: 0; transition: opacity .16s, overlay .16s allow-discrete, display .16s allow-discrete; }
+  dialog[open]::backdrop { opacity: 1; animation: fade-in .24s ease-out; }
+  dialog:not([open]), dialog:not([open])::backdrop { pointer-events: none; }
+  #error:not([hidden]) { animation: toast-in .24s cubic-bezier(.2, .72, .24, 1); }
+  .stamp-row li:nth-child(2) { --stamp-at: .07s; } .stamp-row li:nth-child(3) { --stamp-at: .14s; } .stamp-row li:nth-child(4) { --stamp-at: .21s; } .stamp-row li:nth-child(n + 5) { --stamp-at: .28s; }
+  ::view-transition { pointer-events: none; } ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .15s; }
+}
+@keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes toast-in { from { opacity: 0; translate: 0 10px; } }
+#reveal-status:not(:has(button)) { animation: fade-in .2s .25s both; }
 @keyframes stamp-press { from { opacity: 0; transform: rotate(var(--tilt, -8deg)) scale(1.6); } 60% { opacity: 1; } }
 @keyframes count-beat { from { transform: translate(-50%, -50%) scale(1.12); } 40% { transform: translate(-50%, -50%) scale(1); } }
 @keyframes pin-drop { from { opacity: 0; transform: translateY(-16px); } }
@@ -939,6 +954,23 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
 @media (max-height: 500px) and (orientation: landscape) {
   .is-reveal .game-dock { right: 8px; }
 }
+
+@media (min-width: 761px) and (max-width: 1023px), (max-height: 500px) and (orientation: landscape) {
+  .has-panel .map-overlay:not(.is-countdown) { left: calc((100% - var(--result-width) - 40px) / 2); max-width: calc(100% - var(--result-width) - 60px); }
+}
+/* A word about waiting only when there is some: scoring is usually over before this shows. */
+.map-overlay:not(.is-countdown) { animation: fade-in .2s .25s both; }
+@keyframes fade-in { from { opacity: 0; } }
+/* The result comes in over the map with the same curve the map travels by, and the controls make room along with it. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 1023px), (prefers-reduced-motion: no-preference) and (max-height: 599px) {
+  .has-sheet .result-panel { --from: 0, 110%; animation: sheet-in .6s cubic-bezier(.2, .72, .24, 1) both; }
+  .result-panel.is-leaving { --from: 0, 110%; right: auto; bottom: auto; min-height: 0; max-height: none; animation: sheet-in .24s cubic-bezier(.2, 0, .6, 1) reverse both; pointer-events: none; }
+  .zoom, .map-north { transition: bottom .6s cubic-bezier(.2, .72, .24, 1), right .6s cubic-bezier(.2, .72, .24, 1); }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 761px), (prefers-reduced-motion: no-preference) and (max-height: 500px) and (orientation: landscape) {
+  .has-sheet .result-panel, .result-panel.is-leaving { --from: 60px, 0; }
+}
+@keyframes sheet-in { from { opacity: 0; transform: translate(var(--from)); } 30% { opacity: 1; } }
 
 /* Desktop play: the map on the left, one operation rail on the right (question, result, actions).
    JS keeps --head-h and --dock-h current so the result fills exactly the space between them. */
@@ -995,7 +1027,7 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .target-name { margin: 0; font-size: clamp(28px, 2.5vw, 36px); line-height: 1.25; letter-spacing: .04em; }
   .target-kicker { padding: 4px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-deep); font-size: 13px; font-weight: 650; letter-spacing: .04em; }
   .map-stage { height: 100dvh; z-index: 1; background: transparent; }
-  .map-wrap, .has-panel .map-wrap, .result-collapsed .map-wrap { inset: var(--edge) calc(var(--rail) + var(--edge) * 2) var(--edge) var(--edge); border-radius: 20px; box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 12%, transparent); }
+  .map-wrap { inset: var(--edge) calc(var(--rail) + var(--edge) * 2) var(--edge) var(--edge); border-radius: 20px; box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow) 12%, transparent); }
   .map-wrap::before, .map-wrap::after { content: ""; position: absolute; pointer-events: none; }
   .map-wrap::before { inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-deep) 15%, transparent); }
   .map-wrap::after { inset: 7px; border: 1px solid color-mix(in srgb, var(--hairline) 55%, transparent); border-radius: 14px; }
@@ -1064,7 +1096,6 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .has-sheet { --below: 85px; --sheet: var(--sheet-h, calc(52dvh - 93px)); }
   .has-sheet:not(:has(.dock-actions > button:not([hidden]))) { --below: max(8px, env(safe-area-inset-bottom)); }
   .has-sheet:not(.result-collapsed) .result-panel { bottom: var(--below); height: auto; min-height: 112px; max-height: calc(52dvh - 8px - var(--below)); }
-  .has-sheet:not(.result-collapsed) .map-wrap { bottom: calc(var(--sheet) + var(--below) + 8px); }
   .has-sheet:not(.result-collapsed) .zoom, .has-sheet:not(.result-collapsed) .map-north { bottom: calc(var(--sheet) + var(--below) + 20px); }
   /* Everyone is shown to begin with; the way back appears once a row has been picked. */
   #compare:not(:has([aria-pressed="false"])) { display: none; }

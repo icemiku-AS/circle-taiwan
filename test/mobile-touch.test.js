@@ -132,7 +132,7 @@ test('徒手模式：輕點不會把答案換成一個小點；點兩下放大�
   } finally { restore(); }
 });
 
-test('起始畫面：扣掉底部按鈕列，題目範圍置中在看得到的地方；遮擋最多算畫布的三分之一', () => {
+test('起始畫面：扣掉底部按鈕列，題目範圍置中在看得到的地方；再大的遮擋也留四分之一給地圖', () => {
   let edges = [0, 0, 100, 0];
   const { map, restore } = touchMap({ insets: () => edges });
   try {
@@ -142,7 +142,7 @@ test('起始畫面：扣掉底部按鈕列，題目範圍置中在看得到的�
     const [x, y] = map.screen([50, 50]);
     assert.equal(Math.round(x), 100); assert.equal(Math.round(y), 150, 'the extent sits in the middle of the uncovered part');
     edges = [0, 0, 1000, 0]; map.fit([0, 0, 100, 100]);
-    assert.equal(Math.round(map.screen([50, 50])[1]), 133, 'a cover taller than a third of the canvas counts as a third');
+    assert.equal(Math.round(map.screen([50, 50])[1]), 52, 'however large the cover, a quarter of the canvas stays for the map');
     edges = null; map.fit([0, 0, 100, 100]);
     assert.equal(Math.round(map.screen([50, 50])[1]), 200, 'nothing covering: centred as before');
   } finally { restore(); }

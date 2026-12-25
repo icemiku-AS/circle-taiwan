@@ -76,7 +76,16 @@ setTheme(INK.theme, false);
 // The phone turned dark or light, or its browser turned out to recolour the page. The player's own choice stays.
 boot.onchange = () => { const wanted = boot.chosen || (boot.dark ? 'night' : 'day'); if (wanted !== INK.theme) switchTheme(wanted, false); };
 // Night copies share the tile budget, so make room for them and let the clue view re-plan.
-function switchTheme(name, save) { setTheme(name, save); localAssets?.trimTiles(); queueViewportClues(); }
+// The page fades from one look to the other where the browser can.
+function switchTheme(name, save) {
+  fade(() => { setTheme(name, save); localAssets?.trimTiles(); queueViewportClues(); });
+}
+// One picture fades into the next while the page changes underneath. The change itself runs a frame later, or at once where the
+// browser cannot fade, motion is reduced or a dialog is in front.
+function fade(change) {
+  if (!document.startViewTransition || document.hidden || reducedMotion() || document.querySelector('dialog[open]')) { change(); return; }
+  document.startViewTransition(change).ready.catch(() => {});
+}
 let homeEntry = 'create', joinCode = '', playersExpanded = false, rankingView = 'round';
 try { nickname = (localStorage.getItem('circle-nickname') || nickname).slice(0, 16); } catch {}
 // The last itinerary is restored into the form and offered as a one-tap ticket.
@@ -101,16 +110,16 @@ function randomCounty(avoid) {
   return counties[Math.floor(Math.random() * counties.length)].id;
 }
 const reducedMotion = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-let countUp = { key: null, start: 0 }, qrCache = { code: null, html: '' };
+let countUp = { key: null, start: 0, ms: 650 }, qrCache = { code: null, html: '' };
 // The reveal score counts up once per question; renders in between read the same clock.
 function countedScore(key, value) {
-  if (countUp.key !== key) { countUp = { key, start: performance.now() }; if (!reducedMotion()) requestAnimationFrame(tickCount); }
-  const t = reducedMotion() ? 1 : Math.min(1, (performance.now() - countUp.start) / 650);
+  if (countUp.key !== key) { countUp = { key, start: performance.now(), ms: 650 }; if (!reducedMotion()) requestAnimationFrame(tickCount); }
+  const t = reducedMotion() ? 1 : Math.min(1, (performance.now() - countUp.start) / countUp.ms);
   return value * (1 - (1 - t) ** 3);
 }
 function tickCount() {
   const el = $('#single-result .count'); if (!el) return;
-  const t = Math.min(1, (performance.now() - countUp.start) / 650);
+  const t = Math.min(1, (performance.now() - countUp.start) / countUp.ms);
   el.textContent = scoreNumber(Number(el.dataset.value) * (1 - (1 - t) ** 3), el.dataset.kind);
   if (t < 1) requestAnimationFrame(tickCount);
 }
@@ -427,12 +436,13 @@ function preloadCounty() {
   if (county && visit && visit.preloaded !== county) { visit.preloaded = county; townLines(county).catch(() => {}); }
 }
 // A new question asks at once: its roads and rivers are usually at hand and join the first picture. Panning and zooming wait
-// for the view to settle.
-function queueViewportClues(atOnce = false) {
-  if (!state?.question || state.phase === 'results' || !map.cluesVisible || !map.clues || !map.view || (state.mode === 'multi' && !state.players.find(p => p.id === state.you)?.loaded)) return;
-  const bounds = map.visibleBounds().map((n, i) => Math.max(data.bounds[i % 2], Math.min(data.bounds[i % 2 + 2], n)));
+// for the view to settle, and a map on its way has asked for where it is going.
+function queueViewportClues(view = null) {
+  const atOnce = Boolean(view); if (!atOnce && map.glideTo && !map.glideTo.legs) return; view ||= map.view;
+  if (!state?.question || state.phase === 'results' || !map.cluesVisible || !map.clues || !view || (state.mode === 'multi' && !state.players.find(p => p.id === state.you)?.loaded)) return;
+  const bounds = map.visibleBounds(view).map((n, i) => Math.max(data.bounds[i % 2], Math.min(data.bounds[i % 2 + 2], n)));
   if (bounds[0] >= bounds[2] || bounds[1] >= bounds[3]) { vectorController?.abort(); vectorView = null; vectorViewport = null; clearTimeout(vectorTimer); $('#clue-status').textContent = ''; return; }
-  const mpp = 1 / map.view.scale, detail = mpp > 200 ? 0 : mpp > 35 ? 1 : 2, loaded = map.clues.bounds;
+  const mpp = 1 / view.scale, detail = mpp > 200 ? 0 : mpp > 35 ? 1 : 2, loaded = map.clues.bounds;
   const expanded = paddedBounds(bounds, .2), viewKey = localAssets.tileKey(expanded, mpp, map.dpr);
   const key = `${bounds}:${detail}:${viewKey}`;
   if (vectorViewport?.clues === map.clues && vectorViewport.key === key) return;
@@ -613,14 +623,20 @@ function connect(hello) {
 }
 function leaveHome() {
   solo?.stop(); solo = null;
-  bootstrapGeneration++; bootstrapEngine?.close(); bootstrapEngine = null; bootstrappingLocal = false;
+  bootstrapGeneration++; bootstrapEngine?.close(); bootstrapEngine = null; bootstrappingLocal = false; $('main').inert = false;
   autoStart = false; roomLoadKey = null; roomLoadReady = false; roomLoadError = ''; resetAssets(); resetReviews(); vectorController?.abort(); vectorView = null; vectorViewport = null; clearTimeout(vectorTimer);
   if (socket) { socket.intentional = true; socket.close(); }
   clearTimeout(reconnectTimer); clearTimeout(draftTimer); persistSession(null); session = null;
   roomChanges.reset();
-  if (state) { if (!state.daily) settings = { ...state.settings }; mode = state.mode; } state = null; lastQuestion = null; lastPhase = null; $('#connection').textContent = ''; renderHome();
+  if (state) { if (!state.daily) settings = { ...state.settings }; mode = state.mode; } state = null; lastQuestion = null; lastPhase = null; $('#connection').textContent = ''; fade(renderHome);
 }
 const roomChanges = latestOnly(settings => send({ type: 'settings', settings }), () => { if (state?.mode === 'multi' && state.phase === 'lobby') renderLobby(); });
+// Somebody new takes their seat; the ones already there stay put.
+let seated = { code: null, ids: [] };
+function seatsFill(ids) {
+  const before = seated; seated = { code: state.code, ids }; if (before.code !== state.code || reducedMotion()) return;
+  $('#lobby').querySelectorAll('.seat:not(.is-empty)').forEach((el, i) => { if (!before.ids.includes(ids[i])) el.animate?.([{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'scale(1.03)', offset: .7 }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' }); });
+}
 function renderLobby() {
   show('lobby'); const me = state.players.find(p => p.id === state.you), host = state.hostId === state.you;
   $('#lobby').setAttribute('aria-label', state.mode === 'single' ? '單人地圖準備' : '多人房間');
@@ -645,6 +661,7 @@ function renderLobby() {
     const active = lobby.contains(document.activeElement) ? document.activeElement : null, settingsScroll = lobby.querySelector('.lobby-settings')?.scrollTop || 0;
     lobby.innerHTML = lobbyMarkup; lobbyRender = { markup: lobbyMarkup, node: lobby.firstElementChild };
     const settingsPanel = lobby.querySelector('.lobby-settings'); if (settingsPanel) settingsPanel.scrollTop = settingsScroll;
+    seatsFill(state.players.filter(p => !p.left).map(p => p.id));
     restoreFocus(lobby, active, '#lobby h1');
   }
   for (const el of $('#lobby').querySelectorAll?.('[data-color]') || []) el.style.backgroundColor = tone(el.dataset.color);
@@ -653,19 +670,28 @@ function renderLobby() {
     if (!me.ready) send({ type: 'ready', ready: true }); else { autoStart = false; send({ type: 'start' }); }
   }
 }
+// A state that belongs to another screen fades over to it; whatever arrives meanwhile is part of that picture.
+let turning = false;
 function renderState() {
+  if (turning) return;
+  if (document.body.dataset.screen === ({ results: 'results', lobby: 'lobby' }[state.phase] || 'play')) { drawState(); return; }
+  turning = true; fade(() => { turning = false; if (state) drawState(); });
+}
+function drawState() {
   if (state.phase === 'results') {
     clearTimeout(vectorTimer); vectorController?.abort(); roomLoadKey = null; roomLoadReady = false;
     renderResults(); return;
   }
   ensureRoomLoaded();
   if (state.phase === 'lobby') { if (reviews.size || reviewPending.size || reviewFailed.size) resetReviews(); renderLobby(); return; }
+  const playing = document.body.dataset.screen === 'play', sheetFrom = sheetHeld ?? sheetTop(); sheetHeld = null;
   show('play'); const q = state.question, me = state.players.find(p => p.id === state.you);
   const comparisonButtons = '#compare button, #ranking-tabs button, #round-rankings button';
   const activeComparison = [...document.querySelectorAll(comparisonButtons)].indexOf(document.activeElement);
   const single = state.mode === 'single', tap = isTap(state.settings), kind = scoreKind(state.settings), landmark = state.settings.challenge === 'landmark', scored = state.phase === 'reveal-scores', newQuestion = lastQuestion !== q.id;
   if (newQuestion) { playersExpanded = false; rankingView = 'round'; }
   const answering = ['countdown', 'answering'].includes(state.phase);
+  if (newQuestion && playing && sheetFrom !== null) sheetLeaves();
   // The desktop rail has room for the players all the time; elsewhere they open from a button.
   const wide = wideRail.matches, panelVisible = single ? scored : !answering || playersExpanded || wide;
   $('#result-panel').hidden = !panelVisible;
@@ -693,14 +719,14 @@ function renderState() {
     clearTimeout(draftTimer); lastQuestion = q.id; revision = q.revision; finalFlush = false; focus = null;
     resetAssets(q.id); draftSync.reset(q.id, q.revision, q.points || []);
     $('#play').classList.remove('result-collapsed');
-    map.points = q.points || []; map.beforeStroke = null; map.reveal = null; map.mode = 'draw'; map.keyboardDrawing = state.local && !q.closed; map.resetGestures();
+    map.points = q.points || []; map.beforeStroke = null; map.reveal = map.story = null; map.mode = 'draw'; map.keyboardDrawing = state.local && !q.closed; map.resetGestures();
     for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === 'draw');
   }
   if (!['answering', 'countdown'].includes(state.phase) && q.points) map.points = q.points;
   const lives = state.lives ?? null, questionNumber = q.count == null ? `第 ${q.number} 題 · ${'♥'.repeat(lives ?? 0)}${'♡'.repeat(SURVIVAL_LIVES - (lives ?? 0))}` : `第 ${q.number}／${q.count} 題${me.spectator ? '・觀戰' : ''}`;
   if ($('#q-number').textContent !== questionNumber) $('#q-number').textContent = questionNumber;
   if ($('#q-name').textContent !== questionName(q)) { $('#q-name').textContent = questionName(q); $('#q-name').classList.toggle('is-long', questionName(q).length > 10); }
-  if (newQuestion) focusHeading('#q-name');
+  if (newQuestion) { focusHeading('#q-name'); if (playing && !reducedMotion()) $('#q-name').animate?.([{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' }); }
   const reveal = state.phase.startsWith('reveal');
   if (reveal) map.mode = 'move';
   $('.target-kicker').hidden = !answering;
@@ -711,11 +737,12 @@ function renderState() {
   $('#timer-pill').hidden = single ? !isTimed(state.settings) : state.phase === 'countdown' || !answering && state.free && !(scored && q.nextAt);
   // The heading and the controls around the map are set, so it is measured once, at the size it keeps for this question.
   map.resize(newQuestion);
-  if (newQuestion) { if (roams(state.settings)) enterCounty(q); else { map.fit(q.extent); queueViewportClues(true); } }
+  if (newQuestion) { if (roams(state.settings)) enterCounty(q); else { map.fit(q.extent, playing && Boolean(lastPhase?.startsWith('reveal'))); queueViewportClues(map.viewFor(q.extent)); } }
   for (const el of document.querySelectorAll('.tools button')) el.setAttribute('aria-pressed', el.dataset.action === map.mode);
   if (scored && (newQuestion || lastPhase !== state.phase)) focus = single ? state.you : null;
   const review = single && scored ? reviewAsset(q.id) : null;
-  const drawings = single ? review ? [{ ...me, points: review.points }] : [] : reveal ? roundAsset('drawings') || [] : [];
+  // Until the others' marks arrive, this player's own stays where it is.
+  const drawings = !reveal ? [] : (single ? review && [{ ...me, points: review.points }] : roundAsset('drawings')) || [{ ...me, points: map.points }];
   const target = landmark ? null : single ? review?.target : scored || state.phase === 'reveal-answer' ? roundAsset('target') : null;
   const targetPoint = !landmark ? null : single ? review?.targetPoint : scored || state.phase === 'reveal-answer' ? roundAsset('targetPoint') : null;
   const preloadPlayer = !single && scored ? focus || state.you : null;
@@ -727,9 +754,10 @@ function renderState() {
     (!scored || (assets.values.has('neutral:') && (!focus || !hasComparison || Boolean(detail)))));
   // Tap games: the gap line belongs to the player in focus, or to you when everyone is shown.
   const tapDetail = !tap ? null : single ? review?.results[state.you]?.tap : (detail || preloadedDetail)?.tap, tapPoint = tap ? drawings.find(p => p.id === (single ? state.you : preloadPlayer))?.points?.[0] : null;
-  map.reveal = reveal && tap ? { tap: true, players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint, landmark: null, focus,
+  const failed = single ? reviewFailed.has(q.id) : assets.failed.size > 0, untold = scored && glided !== q.id && !failed;
+  map.reveal = reveal && tap ? { tap: true, untold, you: state.you, players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint, landmark: null, focus,
     lines: tapPoint && tapDetail?.nearestPoint && tapDetail.distanceM > 0 ? [[tapPoint, tapDetail.nearestPoint]] : [] }
-    : reveal ? { players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint,
+    : reveal ? { untold, you: state.you, players: single ? drawings.map(p => ({ ...p, color: null })) : drawings, target, targetPoint,
     landmark: single ? review?.results[state.you]?.landmark : detail?.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : null),
     results: single ? landmark && review ? { [state.you]: { ...review.results[state.you], answer: review.answer } } : review?.results : detail ? { [focus]: detail } : null,
     neutral: single ? review?.neutral || [] : detail?.neutral || assets.values.get('neutral:') || [], focus } : null;
@@ -795,12 +823,15 @@ function renderState() {
   }
   if (single && scored) { $('#single-result').insertAdjacentHTML('beforeend', '<ol class="trail in-result" aria-label="這局的行程"></ol>'); }
   if (panelVisible && !answering) { measureSheet(); map.resize(); }
+  sheetMoves(newQuestion ? null : sheetFrom);
   // Once per question, when everything to compare has arrived and the map has its final size: bring the answer and the marks
   // into view together.
-  if (scored && comparisonReady && glided !== q.id) { glided = q.id; revealView(true); }
+  if (scored && comparisonReady && glided !== q.id) { glided = q.id; map.reveal.untold = false; storyEnd = performance.now() + revealView(true); countUp.ms = Math.max(650, storyEnd - countUp.start); }
+  // Waiting for the others, the sheet with their names comes up over the map; it must not cover this player's own answer.
+  if (state.phase === 'scoring' && !single && lastPhase !== 'scoring' && map.points.length) { if (!map.bring(map.points)) map.glide(revealBounds([], map.points, null, q.extent)); }
   if (scored && roams(state.settings)) preloadCounty();
   // One stamp per round for the player: verdict, score, and for multiplayer the points earned.
-  const mine = q.results?.[state.you], stampEl = $('#stamp'), showStamp = Boolean(scored && mine && !me.spectator);
+  const mine = q.results?.[state.you], stampEl = $('#stamp'), showStamp = Boolean(scored && mine && !me.spectator && !map.reveal?.untold);
   if (showStamp) {
     const verdict = stampVerdict({ ...mine, voided: q.voided, landmark: mine.landmark || (preloadPlayer === state.you ? preloadedDetail?.landmark : undefined) }, kind);
     if (trail.code !== state.code) trail = { code: state.code, marks: new Map() }; trail.marks.set(q.number, { tier: verdict.tier, name: questionName(q), text: ['skip', 'none', 'void'].includes(verdict.tier) ? '—' : scoreNumber(mine.score, kind, !single) });
@@ -814,7 +845,8 @@ function renderState() {
       stampEl.querySelector('.stamp-score').textContent = score(mine.score);
       stampEl.querySelector('.stamp-place').textContent = line;
       stampEl.querySelector('.stamp-date').textContent = stampDate();
-      if (pressed) { void stampEl.offsetWidth; stampEl.classList.add('is-pressed'); sound.play(stampSound(verdict.tier)); haptic('stamp'); }
+      if (pressed) { void stampEl.offsetWidth; const wait = Math.max(0, storyEnd - performance.now()), id = q.id; stampEl.style.setProperty('--stamp-at', `${Math.round(wait)}ms`); stampEl.classList.add('is-pressed');
+        setTimeout(() => { if (state?.question?.id === id && state.phase === 'reveal-scores') { sound.play(stampSound(verdict.tier)); haptic('stamp'); } }, wait); }
     }
   } else stampEl.dataset.key = '';
   stampEl.hidden = !showStamp;
@@ -828,17 +860,43 @@ function renderState() {
   if (tap && single && scored) autoNext(q);
 }
 // Sweeps and tours move on by themselves after a right answer, so a run keeps its rhythm; a wrong one waits to be studied.
+const movesOn = q => state.mode === 'single' && [SWEEP, COUNTY_TOUR].includes(state.settings.count) && Boolean(q.results?.[state.you]?.tap?.hit);
 function autoNext(q) {
-  if (![SWEEP, COUNTY_TOUR].includes(state.settings.count) || !q.results?.[state.you]?.tap?.hit || autoNextFor === q.id) return;
+  if (!movesOn(q) || autoNextFor === q.id) return;
   autoNextFor = q.id;
   setTimeout(() => { if (state?.local && state.phase === 'reveal-scores' && state.question?.id === q.id && !document.querySelector('dialog[open]')) send({ type: 'next', questionId: q.id }); }, 1100);
 }
-// The map view of a reveal: the answer with every mark shown (or the one in focus).
-function revealView(smooth = false) {
+// When the answer on screen has been told: the stamp comes down then, and the score has finished counting.
+let storyEnd = 0;
+// The map view of a reveal: the answer with every mark shown (or the one in focus). The first time it tells a story: the map
+// travels there from where the player left it, the answer appears, and a miss is measured out. Returns how long that takes.
+function revealView(tell = false) {
   const r = map.reveal, points = (r?.players || []).filter(p => !r.focus || r.focus === p.id).flatMap(p => p.points || []);
-  if (!r || (!points.length && !r.target?.length && !r.targetPoint)) return;
-  const bounds = revealBounds(r.target, points, r.targetPoint, state.question.extent);
-  if (smooth) map.glide(bounds); else map.fit(bounds);
+  if (!r || (!points.length && !r.target?.length && !r.targetPoint)) return 0;
+  const bounds = revealBounds(r.target, points, r.targetPoint, state.question.extent), own = middle(r.players.find(p => p.id === (r.focus || state.you))?.points);
+  // A run that moves on by itself keeps the map still for a right answer; zooming in and out every second is tiring.
+  const [x0, y0, x1, y1] = revealBounds(r.target, points, r.targetPoint, state.question.extent, 0), still = tell && movesOn(state.question) && map.bring([[x0, y0], [x1, y1]], own);
+  const ms = still ? map.glideTo?.ms || 0 : map.glide(bounds, own);
+  return tell ? map.tell(ms, Boolean(r.lines?.length || r.landmark?.hit === false)) : 0;
+}
+const middle = points => points?.length ? [0, 1].map(i => { let low = Infinity, high = -Infinity; for (const p of points) { low = Math.min(low, p[i]); high = Math.max(high, p[i]); } return (low + high) / 2; }) : null;
+const SHEET = { duration: 600, easing: 'cubic-bezier(.2, .72, .24, 1)' };
+// While the sheet is up its height changes: more players, a picked player, folded up. It moves there from where it is seen, together
+// with the buttons above it. sheetHeld is where it was before a press changed it.
+let sheetHeld = null, sheetRest = null;
+const sheetTop = () => { const el = $('#result-panel'); return el.hidden || wideRail.matches || !$('#play').classList.contains('has-sheet') ? null : el.getBoundingClientRect().top - $('.map-stage').getBoundingClientRect().top; };
+function sheetMoves(from) {
+  const el = $('#result-panel'), rest = sheetTop() === null ? null : el.offsetTop, was = sheetRest; sheetRest = rest;
+  if (from === null || rest === null || rest === was || Math.abs(from - rest) < 2 || reducedMotion()) return;
+  el.animate?.([{ transform: `translateY(${from - rest}px)` }, { transform: 'none' }], SHEET);
+}
+// The sheet goes down as the next question comes up; what slides away is only its picture.
+function sheetLeaves() {
+  if (reducedMotion() || wideRail.matches) return;
+  const panel = $('#result-panel'), ghost = panel.cloneNode(true); ghost.classList.add('is-leaving'); ghost.inert = true; ghost.setAttribute('aria-hidden', 'true');
+  for (const el of [ghost, ...ghost.querySelectorAll('[id]')]) el.removeAttribute('id');
+  Object.assign(ghost.style, { top: `${panel.offsetTop}px`, left: `${panel.offsetLeft}px`, width: `${panel.offsetWidth}px`, height: `${panel.offsetHeight}px` });
+  panel.after(ghost); setTimeout(() => ghost.remove(), 260);
 }
 // The clock ticks ten times a second; the page is only touched when the words change.
 function setText(selector, text) { const el = $(selector); if (el.textContent !== text) el.textContent = text; }
@@ -920,15 +978,19 @@ function landmarkEstimate(points = map?.points || []) {
     return { size: areaText(shown.areaM2), score: Math.round(landmarkScoreForArea(shown.areaM2, rules)) };
   } catch { return null; }
 }
-// The parts of the map canvas the bottom controls cover (phones put them over the map; the desktop rail sits beside it).
-// In a reveal every mark has to be seen: pins and names stand above their point, and on a small map the zoom buttons take the
-// right edge.
+// The parts of the map canvas under the controls and the result (over the map on phones and tablets; the desktop rail sits
+// beside it). In a reveal every mark has to be seen: pins and names stand above their point, and on a small map the zoom
+// buttons take the right edge.
 function mapInsets() {
   const canvas = $('#map').getBoundingClientRect(), dock = $('.game-dock').getBoundingClientRect(), zoom = $('.zoom').getBoundingClientRect();
   if (!canvas.height) return null;
   const over = r => r.height && r.right > canvas.left && r.left < canvas.right && r.bottom > canvas.top && r.top < canvas.bottom, reveal = Boolean(state?.phase?.startsWith('reveal'));
-  return [reveal && $('#play').classList.contains('is-landmark') ? state.mode === 'single' ? 30 : 50 : 0, reveal && canvas.width < 600 && over(zoom) ? canvas.right - zoom.left : 0,
-    over(dock) && dock.top > canvas.top + canvas.height / 2 ? canvas.bottom - dock.top : 0, 0];
+  // Where the panel comes to rest, also while it is still sliding in.
+  const el = $('#result-panel'), stage = $('.map-stage').getBoundingClientRect(), left = stage.left + el.offsetLeft, top = stage.top + el.offsetTop, panel = { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight, height: el.offsetHeight };
+  const shown = over(panel), across = shown && el.offsetWidth > canvas.width * .6, beside = shown && !across ? canvas.right - left : 0;
+  return [reveal && $('#play').classList.contains('is-landmark') ? state.mode === 'single' ? 30 : 50 : $('#play').classList.contains('is-waiting') ? 56 : 0,
+    Math.max(beside, reveal && canvas.width - beside < 600 && over(zoom) ? canvas.right - zoom.left : 0),
+    Math.max(across ? canvas.bottom - top : 0, over(dock) && dock.top > canvas.top + canvas.height / 2 && (!beside || dock.left < left) ? canvas.bottom - dock.top : 0), 0];
 }
 // Submit and Undo follow the map in every mode; multiplayer drafts return early, so this runs first.
 // Close appears while a stroke is placed point by point: keyboard strokes in single player, tapped ones in every mode.
@@ -1323,8 +1385,8 @@ document.addEventListener('click', async e => {
   const action = button.dataset.action; clearMessage();
   if (action === 'home') e.preventDefault();
   if (action === 'toggle-theme') {
-    switchTheme(INK.theme === 'night' ? 'day' : 'night');
-    if (INK.theme === 'day' && boot.recoloured) message('手機瀏覽器會把日間版調暗，顏色會有落差', 'info');
+    const wanted = INK.theme === 'night' ? 'day' : 'night'; switchTheme(wanted);
+    if (wanted === 'day' && boot.recoloured) message('手機瀏覽器會把日間版調暗，顏色會有落差', 'info');
     return;
   }
   if (action === 'toggle-sound') { sound.set(!sound.on).then(running => { if (running) sound.play('go'); }); syncSound(); if (sound.on) haptic('close'); message(`${coarsePointer() && navigator.vibrate ? '音效與震動' : '音效'}：${sound.on ? '開' : '關'}`, 'info', 1600); return; }
@@ -1381,7 +1443,7 @@ document.addEventListener('click', async e => {
     }
     else if (action === 'dismiss-line-hint') { $('#line-hint').hidden = true; try { sessionStorage.setItem(LINE_HINT_KEY, '1'); } catch {} }
     else if (action === 'toggle-result') {
-      $('#play').classList.toggle('result-collapsed'); renderState(); map.resize();
+      sheetHeld = sheetTop(); $('#play').classList.toggle('result-collapsed'); renderState(); map.resize();
     } else if (action === 'toggle-players') {
       playersExpanded = !playersExpanded; renderState(); map.resize();
     } else if (action === 'ranking-view') {
@@ -1400,7 +1462,7 @@ document.addEventListener('click', async e => {
       const s = fixSelection(next, whichMode);
       if (form.id === 'setup') { nickname = form.elements.nickname.value; settings = s; renderHome(); }
       else roomChanges.push(s);
-    } else if (action.endsWith('-mode')) { nickname = $('#setup')?.elements.nickname.value || nickname; mode = action === 'single-mode' ? 'single' : 'multi'; if (mode === 'multi') { data = defaultData; map.data = data; } renderHome(); }
+    } else if (action.endsWith('-mode')) { nickname = $('#setup')?.elements.nickname.value || nickname; mode = action === 'single-mode' ? 'single' : 'multi'; if (mode === 'multi') { data = defaultData; map.data = data; } renderHome(); if (!reducedMotion()) $('#home-form .trip-panel')?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); }
     else if (action === 'reload-page') location.reload();
     else if (action === 'join-room') joinRoom($('#join').elements.code.value, false);
     else if (action === 'zoom-review') openReviewModal(Number(button.dataset.index));
@@ -1420,10 +1482,10 @@ document.addEventListener('click', async e => {
     else if (action === 'clear') { if (state?.local && state.phase === 'error') solo.redraw(); map.clear(); }
     else if (action === 'undo') map.undo();
     else if (['draw', 'move'].includes(action)) { map.mode = action; renderState(); }
-    else if (action === 'zoom-in') map.zoom(1.4);
-    else if (action === 'zoom-out') map.zoom(1 / 1.4);
+    else if (action === 'zoom-in') map.zoomBy(1.4);
+    else if (action === 'zoom-out') map.zoomBy(1 / 1.4);
     else if (action === 'home-map') {
-      if (map.reveal?.targetPoint || map.reveal?.tap) revealView(); else map.fit(state.question.extent);
+      if (map.reveal?.targetPoint || map.reveal?.tap) revealView(); else map.fit(state.question.extent, true);
     }
     else if (action === 'compare') { const target = button.dataset.player || null; focus = target && focus === target ? null : target; renderState(); }
     else if (action === 'kick') {
@@ -1461,7 +1523,9 @@ async function runLocal(plan = null) {
   resetReviews(); resetAssets(); state = null;
   $('#clue-status').textContent = '';
   bootstrapRetry = () => runLocal(plan);
-  show('lobby'); $('#lobby').setAttribute('aria-label', '準備單人挑戰');
+  // The map is usually there already: the screen before stays up, held still, and the waiting one comes only when there is a wait.
+  $('main').inert = true; const settle = () => { clearTimeout(late); $('main').inert = false; }, late = setTimeout(() => { if (generation === bootstrapGeneration) { settle(); show('lobby'); } }, 350);
+  $('#lobby').setAttribute('aria-label', '準備單人挑戰');
   const outline = islandPath(defaultData.land, defaultData.bounds, 70, 126, 400);
   $('#lobby').innerHTML = `<div class="card island-loader"><svg viewBox="0 0 70 126" aria-hidden="true"><path class="trace-base" d="${outline}"/><path class="trace" pathLength="1" d="${outline}"/></svg><div><h1>準備出發</h1><p id="startup-status" role="status"></p><button data-action="back-home">返回設定</button></div></div>`;
   let clueFailure = false;
@@ -1494,11 +1558,12 @@ async function runLocal(plan = null) {
     if (plan?.date) record.daily = { date: plan.date, number: plan.number };
     // Taken up for good once the game starts; until then a failed download leaves the offer on the home screen.
     if (plan?.rival) { record.rival = plan.rival; if (arrivedChallenge() === plan.hash) dropChallenge(); }
-    bootstrapEngine = null; bootstrappingLocal = false; roomLoadReady = true; roomLoadError = ''; roomLoadKey = null; clockOffset = 0; lastQuestion = null; lastPhase = null;
+    settle(); bootstrapEngine = null; bootstrappingLocal = false; roomLoadReady = true; roomLoadError = ''; roomLoadKey = null; clockOffset = 0; lastQuestion = null; lastPhase = null;
     solo = new SoloGame(record, { data, engine, onChange(value) { if (!solo?.active) return; state = value; $('#connection').textContent = ''; renderState(); }, onMessage: message });
     solo.publish();
   } catch (error) {
     if (generation !== bootstrapGeneration) return;
+    settle(); show('lobby');
     bootstrappingLocal = false; bootstrapEngine?.close(); bootstrapEngine = null; vectorController?.abort(); vectorView = null;
     $('#lobby').innerHTML = `<div class="card"><h1>載入失敗</h1><p role="alert">${esc(error.message)}</p><div class="row"><button class="primary" data-action="retry-local-load">重試</button>${clueFailure && !plan?.date && !plan?.rival ? '<button data-action="use-hard">改用高手模式</button>' : ''}<button data-action="back-home">返回首頁</button></div></div>`;
     focusHeading('#lobby h1');
@@ -1527,8 +1592,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 's' || e.key === 'S') press('#skip-question');
   else if (e.key === 'r' || e.key === 'R') press('#clear');
   else if (e.key === 'n' || e.key === 'N') press('#next') || hostNext();
-  else if (e.key === '+' || e.key === '=') { e.preventDefault(); map.zoom(1.4); }
-  else if (e.key === '-' || e.key === '_') { e.preventDefault(); map.zoom(1 / 1.4); }
+  else if (e.key === '+' || e.key === '=') { e.preventDefault(); map.zoomBy(1.4); }
+  else if (e.key === '-' || e.key === '_') { e.preventDefault(); map.zoomBy(1 / 1.4); }
   else if (e.key === '0') press('[data-action="home-map"]');
 });
 // Copies the text, or offers it in a box to select when the clipboard is refused.
@@ -1568,7 +1633,7 @@ try {
     environment = await response.json();
     if (!['local', 'coming', 'available', 'unavailable'].includes(environment.multiplayer) || (environment.multiplayer === 'available' && !/^https?:$/.test(new URL(environment.url).protocol))) throw new Error();
   } catch { environment = { multiplayer: 'unavailable', url: null }; }
-  map = new GameMap($('#map'), data, { onMessage: message, onFeedback: haptic, insets: mapInsets, onViewChange() { queueViewportClues(); updateScaleBar(); }, onChange(points, immediate) {
+  map = new GameMap($('#map'), data, { onMessage: message, onFeedback: haptic, insets: mapInsets, onTravel: queueViewportClues, onViewChange() { queueViewportClues(); updateScaleBar(); }, onChange(points, immediate) {
     syncStrokeButtons();
     if (isTap(state?.settings)) { if (state.phase === 'answering') { $('.target-kicker').textContent = tapKicker(points); if (points.length && $('#error').classList.contains('is-info')) clearMessage(); } }
     else if (state?.settings?.challenge === 'landmark' && state.phase === 'answering') { $('.target-kicker').textContent = landmarkKicker(points); renderEstimate(points); }
