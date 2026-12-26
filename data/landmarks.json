@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "version": "landmarks-2026-12-24-01",
+  "version": "landmarks-2026-12-26-01",
   "crs": "EPSG:3826",
   "projection": "+proj=tmerc +lat_0=0 +lon_0=121 +k=0.9999 +x_0=250000 +y_0=0 +ellps=GRS80 +units=m +no_defs",
   "landmarks": [
@@ -842,7 +842,9 @@
       },
       "officialName": "南方澳南天宮(金媽祖、玉媽祖)",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -1182,7 +1184,9 @@
       },
       "officialName": "礁溪協天廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -1585,7 +1589,9 @@
       },
       "officialName": "宜蘭設治紀念館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -1845,7 +1851,9 @@
       },
       "officialName": "昭應宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -2741,7 +2749,9 @@
       },
       "officialName": "壽山巖觀音寺",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -2767,7 +2777,9 @@
       },
       "officialName": "大溪齋明寺",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -3663,7 +3675,9 @@
       },
       "officialName": "桃園市土地公文化館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -4083,7 +4097,9 @@
       },
       "officialName": "北埔慈天宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -4265,7 +4281,9 @@
       },
       "officialName": "新埔褒忠亭義民廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -5559,7 +5577,9 @@
       },
       "officialName": "劉興欽漫畫教育博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -5827,7 +5847,9 @@
       },
       "officialName": "中港慈裕宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -5879,7 +5901,9 @@
       },
       "officialName": "三義木雕博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -6014,7 +6038,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "白沙屯拱天宮",
       "packs": [
-        "popular"
+        "popular",
+        "temple"
       ],
       "countyPick": true
     },
@@ -6042,7 +6067,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "大湖草莓文化館",
       "packs": [
-        "trip"
+        "trip",
+        "museum"
       ],
       "countyPick": true
     },
@@ -6307,7 +6333,9 @@
       },
       "officialName": "臺灣客家文化館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -6732,7 +6760,9 @@
       },
       "officialName": "台明將台灣玻璃館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -6888,7 +6918,9 @@
       },
       "officialName": "鹿港龍山寺",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -6966,7 +6998,9 @@
       },
       "officialName": "南瑤宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -7122,7 +7156,9 @@
       },
       "officialName": "花壇虎山巖",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -7616,7 +7652,9 @@
       },
       "officialName": "鹿港民俗文物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -8870,7 +8908,9 @@
       },
       "officialName": "雲林故事館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -8922,7 +8962,9 @@
       },
       "officialName": "麥寮拱範宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -8974,7 +9016,9 @@
       },
       "officialName": "北港武德宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -10293,7 +10337,9 @@
       },
       "officialName": "配天宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -10527,7 +10573,9 @@
       },
       "officialName": "大士爺廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -10631,7 +10679,9 @@
       },
       "officialName": "縣定古蹟奉天宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -10787,7 +10837,9 @@
       },
       "officialName": "屏東美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -10999,7 +11051,9 @@
       },
       "officialName": "慈鳳宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -11475,7 +11529,9 @@
       },
       "officialName": "台東天后宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -11581,7 +11637,9 @@
       },
       "officialName": "國立臺灣史前文化博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -11659,7 +11717,9 @@
       },
       "officialName": "臺東美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -12631,7 +12691,9 @@
       },
       "officialName": "勝安宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -12761,7 +12823,9 @@
       },
       "officialName": "花蓮縣考古博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -13296,7 +13360,9 @@
       },
       "officialName": "吉安慶修院",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -13673,7 +13739,9 @@
       },
       "officialName": "七星柴魚博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -14093,7 +14161,9 @@
       },
       "officialName": "陽明海洋文化藝術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -14327,7 +14397,9 @@
       },
       "officialName": "老大公廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -14587,7 +14659,9 @@
       },
       "officialName": "黑蝙蝠中隊文物陳列館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -14719,7 +14793,9 @@
       },
       "officialName": "玻璃工藝博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -15297,7 +15373,9 @@
       },
       "officialName": "嘉義市立博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -15664,7 +15742,9 @@
       },
       "officialName": "國定古蹟嘉義城隍廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -15850,7 +15930,9 @@
       },
       "officialName": "嘉義市立美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -15876,7 +15958,9 @@
       },
       "officialName": "臺灣花磚博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -16009,7 +16093,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "國立臺灣科學教育館",
       "packs": [
-        "trip"
+        "trip",
+        "museum"
       ],
       "countyPick": true
     },
@@ -16036,7 +16121,9 @@
       },
       "officialName": "國立臺灣博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -16192,7 +16279,9 @@
       },
       "officialName": "臺北市立美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -16244,7 +16333,9 @@
       },
       "officialName": "台北當代藝術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -16270,7 +16361,9 @@
       },
       "officialName": "北投溫泉博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -16348,7 +16441,9 @@
       },
       "officialName": "順益台灣原住民博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -16556,7 +16651,9 @@
       },
       "officialName": "指南宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -16582,7 +16679,9 @@
       },
       "officialName": "行天宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -16660,7 +16759,9 @@
       },
       "officialName": "台北霞海城隍廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -16712,7 +16813,9 @@
       },
       "officialName": "松山慈祐宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -16816,7 +16919,9 @@
       },
       "officialName": "財團法人台北市關渡宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -16946,7 +17051,9 @@
       },
       "officialName": "臺北孔廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -20760,7 +20867,8 @@
       "officialName": "國立臺灣博物館_鐵道部園區",
       "reviewedAt": "2026-12-11",
       "packs": [
-        "rail"
+        "rail",
+        "museum"
       ],
       "countyPick": false
     },
@@ -21213,7 +21321,9 @@
       },
       "officialName": "新北市立十三行博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -21291,7 +21401,9 @@
       },
       "officialName": "新北市立鶯歌陶瓷博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -21343,7 +21455,9 @@
       },
       "officialName": "新北市坪林茶業博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -21369,7 +21483,9 @@
       },
       "officialName": "三峽清水祖師廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -21395,7 +21511,9 @@
       },
       "officialName": "烘爐地南山福德宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -21670,7 +21788,9 @@
       },
       "officialName": "朱銘美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -21722,7 +21842,9 @@
       },
       "officialName": "世界宗教博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -21748,7 +21870,9 @@
       },
       "officialName": "十八王公廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -24931,7 +25055,9 @@
       },
       "officialName": "靈鷲山無生道場",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -25825,7 +25951,9 @@
       },
       "officialName": "新北市美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -26275,7 +26403,9 @@
       },
       "officialName": "臺中市孔廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -26934,7 +27064,9 @@
       },
       "officialName": "國立台灣美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -27194,7 +27326,9 @@
       },
       "officialName": "樂成宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -27246,7 +27380,9 @@
       },
       "officialName": "寶覺寺",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -27982,7 +28118,9 @@
       },
       "officialName": "國家漫畫博物館(臺中刑務所演武場)",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -28434,7 +28572,9 @@
       },
       "officialName": "亞洲大學現代美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -28798,7 +28938,9 @@
       },
       "officialName": "臺中文學館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -30643,7 +30785,9 @@
       },
       "officialName": "麻豆代天府",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -31827,7 +31971,9 @@
       },
       "officialName": "祀典大天后宮(明寧靖王府邸)",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -31879,7 +32025,9 @@
       },
       "officialName": "臺灣祀典武廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -32399,7 +32547,9 @@
       },
       "officialName": "臺灣首廟天壇「天公廟」",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -32843,7 +32993,9 @@
       },
       "officialName": "臺南市美術館(原台南市警察局/原日治時台南警察署)",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -33259,7 +33411,9 @@
       },
       "officialName": "延平郡王祠",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -33367,7 +33521,9 @@
       },
       "officialName": "正統鹿耳門聖母廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -33471,7 +33627,9 @@
       },
       "officialName": "國立臺灣歷史博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -33761,7 +33919,9 @@
       },
       "officialName": "原台南州廳-台灣文學館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -34936,7 +35096,9 @@
       },
       "officialName": "國立臺灣史前文化博物館南科考古館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -35404,7 +35566,9 @@
       },
       "officialName": "高雄市皮影戲館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -35692,7 +35856,9 @@
       },
       "officialName": "高雄市立美術館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -35900,7 +36066,9 @@
       },
       "officialName": "旗津天后宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -36190,7 +36358,9 @@
       },
       "officialName": "內門紫竹寺",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -36636,7 +36806,9 @@
       },
       "officialName": "高雄市立歷史博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -36978,7 +37150,9 @@
       },
       "officialName": "三鳳宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -37058,7 +37232,9 @@
       },
       "officialName": "航空教育展示館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -37396,7 +37572,9 @@
       },
       "officialName": "舊打狗驛故事館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -38139,7 +38317,9 @@
       },
       "officialName": "東隆宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -38508,7 +38688,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "文武廟",
       "packs": [
-        "trip"
+        "trip",
+        "temple"
       ],
       "countyPick": true
     },
@@ -38587,7 +38768,9 @@
       },
       "officialName": "玄奘寺",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -38694,7 +38877,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "中台禪寺",
       "packs": [
-        "popular"
+        "popular",
+        "temple"
       ],
       "countyPick": true
     },
@@ -38851,7 +39035,9 @@
       },
       "officialName": "中台世界博物館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -39113,7 +39299,9 @@
       },
       "officialName": "受天宮",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -39453,7 +39641,9 @@
       },
       "officialName": "彰化孔子廟",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -39507,7 +39697,9 @@
       },
       "officialName": "半天岩紫雲寺",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": true
     },
     {
@@ -40450,7 +40642,9 @@
       },
       "officialName": "南鯤鯓代天府(大鯤園)",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -41310,7 +41504,9 @@
       },
       "officialName": "雲林布袋戲館",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": true
     },
     {
@@ -41414,7 +41610,9 @@
       },
       "officialName": "新平溪煤礦博物園區",
       "reviewedAt": "2026-12-11",
-      "packs": [],
+      "packs": [
+        "museum"
+      ],
       "countyPick": false
     },
     {
@@ -41603,7 +41801,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "北港朝天宮",
       "packs": [
-        "popular"
+        "popular",
+        "temple"
       ],
       "countyPick": true
     },
@@ -41632,7 +41831,8 @@
       "officialName": "佛光山佛陀紀念館",
       "packs": [
         "popular",
-        "trip"
+        "trip",
+        "temple"
       ],
       "countyPick": true
     },
@@ -41775,7 +41975,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "奇美博物館",
       "packs": [
-        "popular"
+        "popular",
+        "museum"
       ],
       "countyPick": true
     },
@@ -41803,7 +42004,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "大甲鎮瀾宮",
       "packs": [
-        "popular"
+        "popular",
+        "temple"
       ],
       "countyPick": true
     },
@@ -41860,7 +42062,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "新北市立黃金博物館",
       "packs": [
-        "popular"
+        "popular",
+        "museum"
       ],
       "countyPick": true
     },
@@ -41944,7 +42147,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "新竹都城隍廟",
       "packs": [
-        "popular"
+        "popular",
+        "temple"
       ],
       "countyPick": true
     },
@@ -42059,7 +42263,8 @@
       "officialName": "蘭陽博物館",
       "packs": [
         "popular",
-        "trip"
+        "trip",
+        "museum"
       ],
       "countyPick": true
     },
@@ -42116,7 +42321,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "艋舺龍山寺",
       "packs": [
-        "popular"
+        "popular",
+        "temple"
       ],
       "countyPick": true
     },
@@ -42173,7 +42379,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "鹿港天后宮",
       "packs": [
-        "trip"
+        "trip",
+        "temple"
       ],
       "countyPick": true
     },
@@ -42229,7 +42436,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "國立海洋科技博物館",
       "packs": [
-        "trip"
+        "trip",
+        "museum"
       ],
       "countyPick": true
     },
@@ -42258,7 +42466,8 @@
       "officialName": "國立故宮博物院",
       "packs": [
         "popular",
-        "trip"
+        "trip",
+        "museum"
       ],
       "countyPick": true
     },
@@ -42315,7 +42524,8 @@
       "officialName": "國立自然科學博物館",
       "packs": [
         "popular",
-        "trip"
+        "trip",
+        "museum"
       ],
       "countyPick": true
     },
@@ -42373,7 +42583,8 @@
       "reviewedAt": "2026-12-11",
       "officialName": "故宮博物院-南部院區",
       "packs": [
-        "popular"
+        "popular",
+        "museum"
       ],
       "countyPick": true
     },
@@ -42402,7 +42613,8 @@
       "officialName": "孔廟文化園區「臺南孔子廟」",
       "packs": [
         "popular",
-        "trip"
+        "trip",
+        "temple"
       ],
       "countyPick": true
     },
@@ -42456,7 +42668,8 @@
       "officialName": "車城福安宮",
       "reviewedAt": "2026-12-24",
       "packs": [
-        "popular"
+        "popular",
+        "temple"
       ],
       "countyPick": true
     },
@@ -42505,7 +42718,9 @@
       },
       "officialName": "大龍峒保安宮",
       "reviewedAt": "2026-12-24",
-      "packs": [],
+      "packs": [
+        "temple"
+      ],
       "countyPick": false
     },
     {
@@ -42938,7 +43153,8 @@
       "reviewedAt": "2026-12-24",
       "packs": [
         "popular",
-        "trip"
+        "trip",
+        "museum"
       ],
       "countyPick": true
     },
@@ -42963,7 +43179,8 @@
       "officialName": "科學工藝博物館",
       "reviewedAt": "2026-12-24",
       "packs": [
-        "trip"
+        "trip",
+        "museum"
       ],
       "countyPick": true
     },

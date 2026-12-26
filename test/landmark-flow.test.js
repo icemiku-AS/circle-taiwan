@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import clipping from 'polygon-clipping';
 import { area, createScoring, locatePointInGeometry, landmarkRulesForSettings, tapRulesForSettings } from '../shared/scoring.js';
-import { questionPool, LANDMARK_PACKS, POOLS, COUNTY_POOLS, SURVIVAL } from '../shared/rules.js';
+import { questionPool, LANDMARK_PACKS, POOLS, POOL_NAMES, COUNTY_POOLS, SURVIVAL } from '../shared/rules.js';
 import { loadCatalog } from '../server/catalog.js';
 import { CONTENT_SECURITY_POLICY } from '../server/static.js';
 import { buildFreeLocal, buildFreeRelease } from '../scripts/build-cloudflare.js';
@@ -25,7 +25,7 @@ const json = async path => JSON.parse(await read(path));
 const sha = value => createHash('sha256').update(value).digest('hex');
 const catalog = loadCatalog(), data = catalog.publicData();
 const { prepareLandmarkScorer } = createScoring(clipping);
-const PACK_SIZES = { popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 48, spring: 24 };
+const PACK_SIZES = { popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 48, spring: 24, temple: 62, museum: 58 };
 const square = ([x, y], radius = 100) => [[x - radius, y - radius], [x + radius, y - radius], [x + radius, y + radius], [x - radius, y + radius]];
 
 test('正式題庫：審過的 1662 題、熱門 100 與題包、縣市各 20 題，來源版本一致', async () => {
@@ -57,6 +57,34 @@ test('正式題庫：審過的 1662 題、熱門 100 與題包、縣市各 20 �
     assert.ok(data.land.some(polygon => locatePointInGeometry(item.point, [polygon]).relation !== 'outside'), item.id);
     assert.notEqual(locatePointInGeometry(item.point, catalog.byId.get(item.county).geometry).relation, 'outside', item.id);
     assert.ok(item.anchorLabel && item.reviewedAt);
+  }
+});
+
+test('廟宇與博物館：19 縣市都有、每縣市最多 8 題，不收停業的；選單上每個題包都有名字', () => {
+  const counties = data.regions.filter(r => r.level === 'county').map(r => r.id);
+  for (const pack of ['temple', 'museum']) {
+    const places = data.regions.filter(r => r.packs?.includes(pack));
+    assert.equal(places.length, PACK_SIZES[pack]);
+    for (const county of counties) {
+      const here = places.filter(r => r.county === county).length;
+      assert.ok(here >= 1 && here <= 8, `${pack} ${county}: ${here}`);
+    }
+    // The official name stands under the question; one that says the place is shut has no business there.
+    for (const r of places) assert.doesNotMatch(r.name + r.officialName, /暫停|閉館|休館|停業|歇業/);
+  }
+  assert.ok(POOLS.every(pool => POOL_NAMES[pool]));
+  assert.equal(POOLS.at(-1), 'all', 'the whole pool stands last in the menu');
+});
+
+test('今日五題不受新題包影響：拿掉新題包的標記，一整年抽到的題目都一樣', () => {
+  const before = { ...data, regions: data.regions.map(r => r.packs ? { ...r, packs: r.packs.filter(p => !['temple', 'museum'].includes(p)) } : r) };
+  for (let day = 0; day < 365; day++) {
+    const date = shiftDate('2026-12-26', day);
+    for (const play of ['circle', 'tap']) {
+      const plan = dailyPlan(data, date, play);
+      assert.ok(!['temple', 'museum'].includes(plan.settings.pool), date);
+      assert.deepEqual(plan.questions, dailyPlan(before, date, play).questions, date);
+    }
   }
 });
 

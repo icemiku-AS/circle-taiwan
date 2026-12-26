@@ -135,7 +135,7 @@ test('全量題庫：熱門 100、題包、縣市各 20 題、補充點、陸地
   // Only reviewed records enter the game; four border records count for the county they sit in on the map.
   assert.deepEqual(result.summary.excludedCounts, { nonMainlandCounty: 452, invalidRequiredFields: 0, outsideBounds: 0, offLand: 0, notReviewed: 3882 });
   assert.equal(result.summary.reassignedCounty, 4); assert.deepEqual(result.summary.poolUnavailable, []);
-  assert.deepEqual(result.summary.poolCounts, { all: 1662, popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 48, spring: 24, countyPick: 380 });
+  assert.deepEqual(result.summary.poolCounts, { all: 1662, popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 48, spring: 24, temple: 62, museum: 58, countyPick: 380 });
   const all = result.catalog.landmarks, byId = new Map(all.map(r => [r.id, r]));
   assert.equal(byId.size, 1662);
   for (const choice of selection.landmarks) {

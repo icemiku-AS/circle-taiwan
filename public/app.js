@@ -442,7 +442,7 @@ function settingsFields(s, whichMode, disabled = false) {
       : chips(
         'pool',
         '題庫',
-        ['popular', 'trip', 'night', 'oldstreet', 'rail', 'spring', 'all'].map(value => [value, POOL_NAMES[value]])
+        POOLS.map(value => [value, POOL_NAMES[value]])
       ),
     `共 ${pool} 個景點`,
     ' is-wide'

@@ -34,10 +34,10 @@ export const countAllowed = (count, mode, challenge, s = {}) => COUNTS[mode]?.in
 export const isMiss = (result, challenge) => !result || !['valid', 'ok'].includes(result.status) ||
   (result.tap ? !result.tap.hit : challenge === 'landmark' ? !result.landmark?.hit : !(result.score > 50));
 // Reviewed landmark packs: the headline 100, the school-trip set and whole-island themes. County games use each county's top 20.
-export const LANDMARK_PACKS = ['popular', 'trip', 'night', 'oldstreet', 'rail', 'spring'];
+export const LANDMARK_PACKS = ['popular', 'trip', 'night', 'oldstreet', 'rail', 'spring', 'temple', 'museum'];
 export const POOLS = [...LANDMARK_PACKS, 'all'];
 export const COUNTY_POOLS = ['popular', 'all'];
-export const POOL_NAMES = { popular: '熱門 100', trip: '畢旅回憶', night: '夜市', oldstreet: '老街', rail: '鐵道車站', spring: '溫泉', all: '全部題庫' };
+export const POOL_NAMES = { popular: '熱門 100', trip: '畢旅回憶', night: '夜市', oldstreet: '老街', rail: '鐵道車站', spring: '溫泉', temple: '廟宇', museum: '博物館', all: '全部題庫' };
 export const POPULAR_SIZE = 100;
 export const COUNTY_PICK = 20;
 export const poolName = s => s.scope === 'county' ? s.pool === 'all' ? POOL_NAMES.all : '縣市精選' : POOL_NAMES[s.pool] || POOL_NAMES.popular;
