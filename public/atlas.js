@@ -3,11 +3,19 @@
 import { thinRing } from './outlines.js';
 import { esc } from './page.js';
 import { SEAS, WAVE, letters, shoreRings, waveSpots } from './sea.js';
-const KM = 1000, GRID = 50 * KM, HEIGHT = 1000, PAD = 28, CARDS = 10, DWELL = 6000;
+const KM = 1000;
+const GRID = 50 * KM;
+const HEIGHT = 1000;
+const PAD = 28;
+const CARDS = 10;
+const DWELL = 6000;
 
 export function shuffled(values, random = Math.random) {
   const list = [...values];
-  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
   return list;
 }
 
@@ -31,9 +39,16 @@ export function postcard(spot, index, total) {
 
 export class Atlas {
   constructor(root, data, { reducedMotion = () => false } = {}) {
-    this.root = root; this.reducedMotion = reducedMotion; this.spots = []; this.index = 0; this.paused = false; this.hovered = false;
+    this.root = root;
+    this.reducedMotion = reducedMotion;
+    this.spots = [];
+    this.index = 0;
+    this.paused = false;
+    this.hovered = false;
     const [x0, y0, x1, y1] = data.bounds;
-    this.bounds = data.bounds; this.scale = (HEIGHT - PAD * 2) / (y1 - y0); this.width = (x1 - x0) * this.scale + PAD * 2;
+    this.bounds = data.bounds;
+    this.scale = (HEIGHT - PAD * 2) / (y1 - y0);
+    this.width = (x1 - x0) * this.scale + PAD * 2;
     this.project = ([x, y]) => [PAD + (x - x0) * this.scale, PAD + (y1 - y) * this.scale];
     const km = n => n * KM * this.scale, outline = landPath(data.land, this.project);
     // The south-west and north-west corners of the island's box are open sea: room for the scale bar and the compass.
@@ -42,7 +57,11 @@ export class Atlas {
       <svg class="atlas-svg" role="img" aria-label="臺灣地圖，圖釘標出目前字卡介紹的景點" preserveAspectRatio="xMidYMid meet">
         <defs><filter id="atlas-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter></defs>
         <g class="atlas-grid"></g>
-        <g class="atlas-sea" aria-hidden="true">${waveSpots(shoreRings(data.land)).map(spot => `<path class="atlas-wave" data-at="${this.project(spot.at).map(n => n.toFixed(1)).join(' ')}" d="${WAVE}"/>`).join('')}${SEAS.flatMap(letters).map(l => `<text class="atlas-sea-name" data-at="${this.project(l.at).map(n => n.toFixed(1)).join(' ')}" text-anchor="middle">${l.char}</text>`).join('')}</g>
+        <g class="atlas-sea" aria-hidden="true">${waveSpots(shoreRings(data.land)).map(spot =>
+      `<path class="atlas-wave" data-at="${this.project(spot.at).map(n => n.toFixed(1)).join(' ')}" d="${WAVE}"/>`).join('')}${SEAS.flatMap(letters).map(
+        l =>
+          `<text class="atlas-sea-name" data-at="${this.project(l.at).map(n => n.toFixed(1)).join(' ')}" text-anchor="middle">${l.char}</text>`
+      ).join('')}</g>
         ${[44, 27, 12].map((_, i) => `<path class="atlas-shallow shallow-${i}" d="${outline}"/>`).join('')}
         <path class="atlas-shadow" d="${outline}"/>
         <path class="atlas-halo" d="${outline}" filter="url(#atlas-glow)"/>
@@ -57,114 +76,248 @@ export class Atlas {
     <section class="spotlight is-waiting" aria-labelledby="spotlight-title">
       <div class="spotlight-head"><h2 id="spotlight-title">隨機帶你逛台灣</h2>
         <div class="spotlight-nav"><button type="button" data-spot="prev" aria-label="上一張字卡">‹</button><button type="button" data-spot="pause" aria-pressed="false" aria-label="暫停輪播">❚❚</button><button type="button" data-spot="next" aria-label="下一張字卡">›</button></div></div>
-      <div class="spotlight-track" tabindex="0" aria-label="景點字卡，可左右捲動">${postcard({ county: '', countyEn: '', town: '', name: '　', text: '　'.repeat(24) }, 0, 1)}</div>
+      <div class="spotlight-track" tabindex="0" aria-label="景點字卡，可左右捲動">${postcard(
+        { county: '', countyEn: '', town: '', name: '　', text: '　'.repeat(24) },
+        0,
+        1
+      )}</div>
       <div class="spotlight-progress" aria-hidden="true"><i></i></div>
     </section>`;
-    this.svg = root.querySelector('.atlas-svg'); this.track = root.querySelector('.spotlight-track');
+    this.svg = root.querySelector('.atlas-svg');
+    this.track = root.querySelector('.spotlight-track');
     this.fit();
-    this.resize = new ResizeObserver(() => this.fit()); this.resize.observe(root.querySelector('.atlas-sheet'));
+    this.resize = new ResizeObserver(() => this.fit());
+    this.resize.observe(root.querySelector('.atlas-sheet'));
     root.addEventListener('click', e => {
-      const button = e.target.closest('[data-spot]'); if (!button) return;
-      if (button.dataset.spot === 'pause') { this.paused = !this.paused; this.syncPause(); }
-      else this.go(this.index + (button.dataset.spot === 'next' ? 1 : -1), true);
+      const button = e.target.closest('[data-spot]');
+      if (!button) return;
+      if (button.dataset.spot === 'pause') {
+        this.paused = !this.paused;
+        this.syncPause();
+      } else {
+        this.go(this.index + (button.dataset.spot === 'next' ? 1 : -1), true);
+      }
     });
     const spotlight = root.querySelector('.spotlight');
-    spotlight.addEventListener('pointerenter', () => { this.hovered = true; this.syncPause(); });
-    spotlight.addEventListener('pointerleave', () => { this.hovered = false; this.syncPause(); });
-    spotlight.addEventListener('focusin', () => { this.hovered = true; this.syncPause(); });
-    spotlight.addEventListener('focusout', e => { if (!spotlight.contains(e.relatedTarget)) { this.hovered = false; this.syncPause(); } });
+    spotlight.addEventListener('pointerenter', () => {
+      this.hovered = true;
+      this.syncPause();
+    });
+    spotlight.addEventListener('pointerleave', () => {
+      this.hovered = false;
+      this.syncPause();
+    });
+    spotlight.addEventListener('focusin', () => {
+      this.hovered = true;
+      this.syncPause();
+    });
+    spotlight.addEventListener('focusout', e => {
+      if (!spotlight.contains(e.relatedTarget)) {
+        this.hovered = false;
+        this.syncPause();
+      }
+    });
     let settle;
-    this.track.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(() => this.settle(), 90); }, { passive: true });
+    this.track.addEventListener('scroll', () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => this.settle(), 90);
+    }, { passive: true });
   }
+
   // The sheet keeps the island's scale and widens the sea, so the grid always reaches the edges.
   fit() {
-    const box = this.svg.getBoundingClientRect(); if (!box.width || !box.height) return;
+    const box = this.svg.getBoundingClientRect();
+    if (!box.width || !box.height) return;
     // --atlas-bias puts more of the spare sea on the left (where the desktop title sits) or centres the island.
     const bias = parseFloat(getComputedStyle(this.svg).getPropertyValue('--atlas-bias')) || .5;
     // Short sheets add sea above and below: 30 px over the north coast leaves room for a pin's head, 18 px under the south
     // tip keeps it off the frame. Sheets tall enough already have that room inside PAD and keep the island's full size.
-    const k = Math.min(box.height / HEIGHT, (box.height - 48) / (HEIGHT - PAD * 2)), top = Math.min(0, PAD - 30 / k), span = Math.max(HEIGHT, box.height / k);
-    const width = Math.max(this.width, span * box.width / box.height), left = -(width - this.width) * bias;
-    if (this.viewWidth === width && this.box === box.height && this.bias === bias) return; this.viewWidth = width; this.box = box.height; this.bias = bias;
+    const k = Math.min(box.height / HEIGHT, (box.height - 48) / (HEIGHT - PAD * 2));
+    const top = Math.min(0, PAD - 30 / k);
+    const span = Math.max(HEIGHT, box.height / k);
+    const width = Math.max(this.width, span * box.width / box.height);
+    const left = -(width - this.width) * bias;
+    if (this.viewWidth === width && this.box === box.height && this.bias === bias) {
+      return;
+    }
+    this.viewWidth = width;
+    this.box = box.height;
+    this.bias = bias;
     // u = user units per screen pixel; marks, text and offsets are sized in pixels through it.
     const u = this.u = span / Math.min(box.height, box.width * span / width);
     this.svg.style.setProperty('--u', u.toFixed(3));
-    this.svg.querySelector('.atlas-shadow').setAttribute('transform', `translate(${(3 * u).toFixed(1)} ${(4 * u).toFixed(1)})`);
+    this.svg.querySelector('.atlas-shadow').setAttribute(
+      'transform',
+      `translate(${(3 * u).toFixed(1)} ${(4 * u).toFixed(1)})`
+    );
     // On small sheets the compass and the scale labels keep clear of the frame.
-    const compass = this.svg.querySelector('.atlas-compass'), bar = this.svg.querySelector('.atlas-scale');
-    compass.setAttribute('transform', `translate(${Math.max(+compass.dataset.x, left + 34 * u).toFixed(1)} ${Math.max(+compass.dataset.y, top + 46 * u).toFixed(1)}) scale(${u.toFixed(3)})`);
+    const compass = this.svg.querySelector('.atlas-compass');
+    const bar = this.svg.querySelector('.atlas-scale');
+    compass.setAttribute(
+      'transform',
+      `translate(${Math.max(+compass.dataset.x, left + 34 * u).toFixed(1)} ${Math.max(
+        +compass.dataset.y,
+        top + 46 * u
+      ).toFixed(1)}) scale(${u.toFixed(3)})`
+    );
     // The label keeps west of the south tip, which reaches down beside it.
-    bar.setAttribute('transform', `translate(${Math.max(Math.min(+bar.dataset.x, PAD + 6 * KM * this.scale - 22 * u), left + 24 * u).toFixed(1)} ${Math.min(+bar.dataset.y, top + span - 34 * u).toFixed(1)})`);
+    bar.setAttribute(
+      'transform',
+      `translate(${Math.max(
+        Math.min(+bar.dataset.x, PAD + 6 * KM * this.scale - 22 * u),
+        left + 24 * u
+      ).toFixed(1)} ${Math.min(+bar.dataset.y, top + span - 34 * u).toFixed(1)})`
+    );
     this.svg.querySelector('.atlas-pin-scale').setAttribute('transform', `scale(${u.toFixed(3)})`);
     // Waves keep off the title, the compass and the scale bar.
-    const at = el => el.getAttribute('transform').match(/translate\(([^)]*)\)/)[1].split(' ').map(Number), [cx, cy] = at(compass), [bx, by] = at(bar), length = 50 * KM * this.scale;
-    const taken = [[left, top, left + 300 * u, top + 190 * u], [cx - 36 * u, cy - 44 * u, cx + 36 * u, cy + 30 * u], [bx - 30 * u, by - 18 * u, bx + length + 44 * u, by + 36 * u]];
+    const at = el => el.getAttribute('transform').match(/translate\(([^)]*)\)/)[1].split(' ').map(Number);
+    const [cx, cy] = at(compass);
+    const [bx, by] = at(bar);
+    const length = 50 * KM * this.scale;
+    const taken = [
+      [left, top, left + 300 * u, top + 190 * u],
+      [cx - 36 * u, cy - 44 * u, cx + 36 * u, cy + 30 * u],
+      [bx - 30 * u, by - 18 * u, bx + length + 44 * u, by + 36 * u]
+    ];
     for (const mark of this.svg.querySelectorAll('.atlas-sea > *')) {
-      const [x, y] = mark.dataset.at.split(' ').map(Number); mark.setAttribute('transform', `translate(${mark.dataset.at}) scale(${u.toFixed(3)})`);
-      if (mark.classList.contains('atlas-wave')) mark.classList.toggle('is-covered', taken.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]));
+      const [x, y] = mark.dataset.at.split(' ').map(Number);
+      mark.setAttribute('transform', `translate(${mark.dataset.at}) scale(${u.toFixed(3)})`);
+      if (mark.classList.contains('atlas-wave')) {
+        mark.classList.toggle('is-covered', taken.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]));
+      }
     }
     this.svg.setAttribute('viewBox', `${left.toFixed(1)} ${top.toFixed(1)} ${width.toFixed(1)} ${span.toFixed(1)}`);
     const [x0, y0, , y1] = this.bounds, lines = [];
-    const fromX = x0 + (left - PAD) / this.scale, toX = x0 + (left + width - PAD) / this.scale;
-    for (let x = Math.ceil(fromX / GRID) * GRID; x <= toX; x += GRID) { const px = this.project([x, y0])[0]; lines.push(`M${px.toFixed(1)} ${top.toFixed(1)}V${(top + span).toFixed(1)}`); }
-    for (let y = Math.ceil((y0 - (top + span - HEIGHT + PAD) / this.scale) / GRID) * GRID; y <= y1 + (PAD - top) / this.scale; y += GRID) { const py = this.project([x0, y])[1]; lines.push(`M${left.toFixed(1)} ${py.toFixed(1)}h${width.toFixed(1)}`); }
+    const fromX = x0 + (left - PAD) / this.scale;
+    const toX = x0 + (left + width - PAD) / this.scale;
+    for (let x = Math.ceil(fromX / GRID) * GRID; x <= toX; x += GRID) {
+      const px = this.project([x, y0])[0];
+      lines.push(`M${px.toFixed(1)} ${top.toFixed(1)}V${(top + span).toFixed(1)}`);
+    }
+    for (let y = Math.ceil((y0 - (top + span - HEIGHT + PAD) / this.scale) / GRID) * GRID; y <= y1 + (PAD - top) / this.scale; y += GRID) {
+      const py = this.project([x0, y])[1];
+      lines.push(`M${left.toFixed(1)} ${py.toFixed(1)}h${width.toFixed(1)}`);
+    }
     this.svg.querySelector('.atlas-grid').innerHTML = `<path d="${lines.join('')}"/>`;
   }
+
   show(spots) {
     // Until now an invisible card held the strip's place, so nothing below it moves when the real ones arrive.
-    const strip = this.root.querySelector('.spotlight'); strip.classList.remove('is-waiting');
+    const strip = this.root.querySelector('.spotlight');
+    strip.classList.remove('is-waiting');
     this.lights(spots);
-    this.spots = shuffled(spots).slice(0, CARDS); if (!this.spots.length) { strip.hidden = true; return; }
+    this.spots = shuffled(spots).slice(0, CARDS);
+    if (!this.spots.length) {
+      strip.hidden = true;
+      return;
+    }
     this.track.innerHTML = this.spots.map((spot, i) => postcard(spot, i, this.spots.length)).join('');
     // Zero-length round-capped strokes draw dots that keep their pixel size at any zoom.
-    this.svg.querySelector('.atlas-dots').innerHTML = this.spots.map(spot => { const [x, y] = this.project(spot.point); return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}h0"/>`; }).join('');
-    this.go(Math.min(1, this.spots.length - 1), false, true); this.syncPause();
+    this.svg.querySelector('.atlas-dots').innerHTML = this.spots.map(spot => {
+      const [x, y] = this.project(spot.point);
+      return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}h0"/>`;
+    }).join('');
+    this.go(Math.min(1, this.spots.length - 1), false, true);
+    this.syncPause();
     this.timer = setInterval(() => { if (this.running()) this.go(this.index + 1); }, DWELL);
   }
+
   // Night theme only (CSS hides them by day): a few town lights around every postcard place. Seeded, so they never jump.
   lights(spots) {
-    let seed = 20261211; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, layers = ['', '', ''];
-    for (const spot of spots) for (let i = 0; i < 6; i++) {
-      const angle = random() * Math.PI * 2, reach = i ? Math.sqrt(random()) * 2.6 * KM : 0, bright = random();
-      const [x, y] = this.project([spot.point[0] + Math.cos(angle) * reach, spot.point[1] + Math.sin(angle) * reach]);
-      layers[bright < .5 ? 0 : bright < .85 ? 1 : 2] += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+    let seed = 20261211;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const layers = ['', '', ''];
+    for (const spot of spots) {
+      for (let i = 0; i < 6; i++) {
+        const angle = random() * Math.PI * 2;
+        const reach = i ? Math.sqrt(random()) * 2.6 * KM : 0;
+        const bright = random();
+        const [x, y] = this.project([spot.point[0] + Math.cos(angle) * reach, spot.point[1] + Math.sin(angle) * reach]);
+        layers[bright < .5 ? 0 : bright < .85 ? 1 : 2] += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+      }
     }
-    this.svg.querySelector('.atlas-lights').innerHTML = `<path class="light-halo" d="${layers.join('')}"/>` + layers.map((d, i) => `<path class="light-${i}" d="${d}"/>`).join('');
+    this.svg.querySelector('.atlas-lights').innerHTML = `<path class="light-halo" d="${layers.join('')}"/>`
+      + layers.map((d, i) => `<path class="light-${i}" d="${d}"/>`).join('');
   }
-  running() { return !this.paused && !this.hovered && !this.reducedMotion() && !document.hidden && this.root.isConnected && this.root.offsetParent !== null; }
+
+  running() {
+    return !this.paused &&
+      !this.hovered &&
+      !this.reducedMotion() &&
+      !document.hidden &&
+      this.root.isConnected &&
+      this.root.offsetParent !== null;
+  }
+
   syncPause() {
     const button = this.root.querySelector('[data-spot="pause"]');
     // With reduced motion there is no autoplay, so the pause button goes away.
     const still = this.reducedMotion();
     button.hidden = still;
-    button.setAttribute('aria-pressed', String(this.paused)); button.setAttribute('aria-label', this.paused ? '繼續輪播' : '暫停輪播'); button.textContent = this.paused ? '▶' : '❚❚';
+    button.setAttribute('aria-pressed', String(this.paused));
+    button.setAttribute('aria-label', this.paused ? '繼續輪播' : '暫停輪播');
+    button.textContent = this.paused ? '▶' : '❚❚';
     this.root.querySelector('.spotlight').classList.toggle('is-still', !this.running());
   }
+
   go(index, manual = false, instant = false) {
     if (!this.spots.length) return;
     index = (index + this.spots.length) % this.spots.length;
-    const card = this.track.children[index], wrap = !instant && Math.abs(index - this.index) > 1 && !this.reducedMotion();
-    const move = () => this.track.scrollTo({ left: card.offsetLeft - (this.track.clientWidth - card.offsetWidth) / 2, behavior: instant || wrap || this.reducedMotion() ? 'auto' : 'smooth' });
-    if (wrap) { this.track.classList.add('is-wrapping'); setTimeout(() => { move(); this.track.classList.remove('is-wrapping'); }, 260); } else move();
+    const card = this.track.children[index];
+    const wrap = !instant && Math.abs(index - this.index) > 1 && !this.reducedMotion();
+    const move = () => this.track.scrollTo({
+      left: card.offsetLeft - (this.track.clientWidth - card.offsetWidth) / 2,
+      behavior: instant || wrap || this.reducedMotion() ? 'auto' : 'smooth'
+    });
+    if (wrap) {
+      this.track.classList.add('is-wrapping');
+      setTimeout(() => {
+        move();
+        this.track.classList.remove('is-wrapping');
+      }, 260);
+    } else {
+      move();
+    }
     this.mark(index);
-    if (manual) { clearInterval(this.timer); this.timer = setInterval(() => { if (this.running()) this.go(this.index + 1); }, DWELL); }
+    if (manual) {
+      clearInterval(this.timer);
+      this.timer = setInterval(() => {
+        if (this.running()) this.go(this.index + 1);
+      }, DWELL);
+    }
   }
+
   // After a swipe, the card nearest the snap point becomes the one the pin follows.
   settle() {
     if (!this.spots.length) return;
     const anchor = this.track.scrollLeft + this.track.clientWidth / 2;
     let best = 0, distance = Infinity;
-    [...this.track.children].forEach((card, i) => { const d = Math.abs(card.offsetLeft + card.offsetWidth / 2 - anchor); if (d < distance) { distance = d; best = i; } });
+    [...this.track.children].forEach((card, i) => {
+      const d = Math.abs(card.offsetLeft + card.offsetWidth / 2 - anchor);
+      if (d < distance) {
+        distance = d;
+        best = i;
+      }
+    });
     if (best !== this.index) this.mark(best);
   }
+
   mark(index) {
     this.index = index;
     [...this.track.children].forEach((card, i) => card.classList.toggle('is-current', i === index));
-    [...this.svg.querySelectorAll('.atlas-dots path')].forEach((dot, i) => dot.classList.toggle('is-current', i === index));
-    const pin = this.svg.querySelector('.atlas-pin'), [x, y] = this.project(this.spots[index].point);
-    pin.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); pin.removeAttribute('hidden');
+    [...this.svg.querySelectorAll('.atlas-dots path')].forEach((dot, i) =>
+      dot.classList.toggle('is-current', i === index));
+    const pin = this.svg.querySelector('.atlas-pin');
+    const [x, y] = this.project(this.spots[index].point);
+    pin.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    pin.removeAttribute('hidden');
     // Restart the drop and ripple for each new place.
-    pin.classList.remove('is-dropping'); void pin.getBoundingClientRect(); pin.classList.add('is-dropping');
-    const progress = this.root.querySelector('.spotlight-progress i'); progress.classList.remove('is-running'); void progress.offsetWidth; progress.classList.add('is-running');
+    pin.classList.remove('is-dropping');
+    void pin.getBoundingClientRect();
+    pin.classList.add('is-dropping');
+    const progress = this.root.querySelector('.spotlight-progress i');
+    progress.classList.remove('is-running');
+    void progress.offsetWidth;
+    progress.classList.add('is-running');
   }
 }

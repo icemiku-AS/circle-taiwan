@@ -1,5 +1,6 @@
 // Passport stamps: one verdict per round, shared by the reveal, the results page and the copied text.
-const PERFECT = { tier: 'perfect', label: '神準' }, GREAT = { tier: 'great', label: '精準' };
+const PERFECT = { tier: 'perfect', label: '神準' };
+const GREAT = { tier: 'great', label: '精準' };
 
 export function stampVerdict(result, challenge = 'county') {
   if (!result) return { tier: 'none', label: '未作答' };
@@ -9,8 +10,18 @@ export function stampVerdict(result, challenge = 'county') {
   if (result.status === 'invalid') return { tier: 'none', label: '無效' };
   const score = Number.isFinite(result.score) ? result.score : 0;
   // Tapped regions are right (100) or wrong (0); tapped places go by distance. The score alone tells.
-  if (challenge === 'tap') return score >= 100 ? { tier: 'perfect', label: '答對' } : { tier: 'miss', label: '答錯' };
-  if (challenge === 'pin') return score >= 90 ? PERFECT : score >= 75 ? GREAT : score >= 50 ? { tier: 'hit', label: '接近' } : score >= 20 ? { tier: 'near', label: '偏了' } : { tier: 'miss', label: '太遠' };
+  if (challenge === 'tap') {
+    return score >= 100 ? { tier: 'perfect', label: '答對' } : { tier: 'miss', label: '答錯' };
+  }
+  if (challenge === 'pin') {
+    return score >= 90
+      ? PERFECT
+      : score >= 75
+        ? GREAT
+        : score >= 50
+          ? { tier: 'hit', label: '接近' }
+          : score >= 20 ? { tier: 'near', label: '偏了' } : { tier: 'miss', label: '太遠' };
+  }
   if (challenge === 'landmark') {
     // Multiplayer tables omit the landmark detail; a hit always scores at least the floor, a miss scores 0.
     const hit = result.landmark ? result.landmark.hit : score > 0;
@@ -19,15 +30,28 @@ export function stampVerdict(result, challenge = 'county') {
     return score >= 90 ? PERFECT : score >= 75 ? GREAT : { tier: 'hit', label: '命中' };
   }
   if (score <= 0) return { tier: 'miss', label: '未中' };
-  return score >= 90 ? PERFECT : score >= 75 ? GREAT : score >= 50 ? { tier: 'hit', label: '到此一遊' } : { tier: 'near', label: '擦身而過' };
+  return score >= 90
+    ? PERFECT
+    : score >= 75 ? GREAT : score >= 50 ? { tier: 'hit', label: '到此一遊' } : { tier: 'near', label: '擦身而過' };
 }
 
-export const TIER_EMOJI = Object.freeze({ perfect: '🟩', great: '🟨', hit: '🟧', near: '🟥', miss: '⬜', skip: '⬜', none: '⬜', void: '▫️' });
+export const TIER_EMOJI = Object.freeze({
+  perfect: '🟩',
+  great: '🟨',
+  hit: '🟧',
+  near: '🟥',
+  miss: '⬜',
+  skip: '⬜',
+  none: '⬜',
+  void: '▫️'
+});
 
 // Challenge links name a stamp by its place in this list.
 export const TIERS = Object.freeze(Object.keys(TIER_EMOJI));
 
-export function stampGrid(results, challenge) { return results.map(r => TIER_EMOJI[stampVerdict(r, challenge).tier]).join(''); }
+export function stampGrid(results, challenge) {
+  return results.map(r => TIER_EMOJI[stampVerdict(r, challenge).tier]).join('');
+}
 
 export function shareText({ heading, results, challenge, summary, url }) {
   return [heading, stampGrid(results, challenge), summary, url].filter(Boolean).join('\n');
@@ -50,9 +74,16 @@ export function islandPath(land, bounds, width, height, maxPoints = 600, padding
   const ring = land.flat().reduce((best, r) => r.length > best.length ? r : best, []);
   if (!ring.length) return '';
   const step = Math.max(1, Math.ceil(ring.length / maxPoints));
-  const scale = Math.min((width - padding * 2) / (bounds[2] - bounds[0]), (height - padding * 2) / (bounds[3] - bounds[1]));
-  const ox = (width - (bounds[2] - bounds[0]) * scale) / 2, oy = (height - (bounds[3] - bounds[1]) * scale) / 2;
+  const scale = Math.min(
+    (width - padding * 2) / (bounds[2] - bounds[0]),
+    (height - padding * 2) / (bounds[3] - bounds[1])
+  );
+  const ox = (width - (bounds[2] - bounds[0]) * scale) / 2;
+  const oy = (height - (bounds[3] - bounds[1]) * scale) / 2;
   const points = [];
   for (let i = 0; i < ring.length; i += step) points.push(ring[i]);
-  return 'M' + points.map(([x, y]) => `${(ox + (x - bounds[0]) * scale).toFixed(1)} ${(oy + (bounds[3] - y) * scale).toFixed(1)}`).join('L') + 'Z';
+  return 'M'
+    + points.map(([x, y]) =>
+      `${(ox + (x - bounds[0]) * scale).toFixed(1)} ${(oy + (bounds[3] - y) * scale).toFixed(1)}`).join('L')
+    + 'Z';
 }
