@@ -2,7 +2,7 @@
 // indentation become one space, and brackets have none inside.
 import { readFileSync } from 'node:fs';
 
-export const PAGE_FILES = ['app.js', 'page.js', 'trips.js', 'postmarks.js', 'invite.js'];
+export const PAGE_FILES = ['app.js', 'page.js', 'trips.js', 'postmarks.js', 'invite.js', 'report.js'];
 
 export function flat(code) {
   return code.replace(/\s+/g, ' ').replace(/([([]) /g, '$1').replace(/ ([)\]])/g, '$1');

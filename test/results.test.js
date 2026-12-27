@@ -136,10 +136,10 @@ test('成績圖與沿途卡片：每排都排滿、五題剛好兩排；郵戳�
 
 test('首頁與結算：玩法是兩張圖卡；手機先看到玩法，地圖在後；名字寫在明信片上', async () => {
   const cards = playCards('tap'); assert.equal((cards.match(/<button/g) || []).length, 2); assert.match(cards, /data-value="tap" aria-pressed="true"/); assert.match(cards, /畫出它的範圍[\s\S]*找到它的位置/); assert.doesNotMatch(cards, / id=/, 'the pictures can appear more than once');
-  const [app, css] = await Promise.all(['../public/app.js', '../public/style.css'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
+  const [app, css, report] = await Promise.all(['../public/app.js', '../public/style.css', '../public/report.js'].map(f => readFile(new URL(f, import.meta.url), 'utf8')));
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.home-side \{ position: static; order: -1; \}/); assert.doesNotMatch(app, /不限時/);
   assert.match(app, /const NO_NAME = '玩家';/); assert.match(app, /寫上你的名字/); assert.match(app, /sender: senderName\(\)/);
   // People post screenshots of the postcard, so the buttons stay off it.
-  const postcard = app.slice(app.indexOf('function postcardHTML('), app.indexOf('function stampRow(')); assert.ok(postcard.length > 500); assert.doesNotMatch(postcard, /summary-actions|data-action/); assert.match(postcard, /circle\.hiyaowl\.com/);
+  const postcard = app.slice(app.indexOf('function postcardHTML('), app.indexOf('function stampRow(')) + report.slice(report.indexOf('export function reportHTML('), report.indexOf('export const actionsHTML')); assert.ok(postcard.length > 500); assert.doesNotMatch(postcard, /summary-actions|data-action/); assert.match(postcard, /circle\.hiyaowl\.com/);
   assert.match(app, /'分享成績'/); assert.match(app, /'複製成績'/); assert.doesNotMatch(app, /下載(明信片|成績)/);
 });

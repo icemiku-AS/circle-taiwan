@@ -280,6 +280,19 @@ kbd { display: inline-block; min-width: 1.8em; padding: 0 6px; border: 1px solid
 .preset strong { font: 700 15px/1.35 var(--serif); color: var(--accent-deep); }
 .preset small { grid-column: 1; font-size: 12px; font-weight: 400; }
 .preset-go { grid-column: 2; grid-row: 1 / span 2; font-weight: 700; color: var(--red); }
+/* An odd one out: on a phone it takes the whole row, on one line. Beside the map the trips stand three to a row, so the form
+   under them keeps its height. */
+@media (max-width: 760px) {
+  .preset:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; min-height: 46px; }
+  .preset:last-child:nth-child(odd) small { grid-column: 2; } .preset:last-child:nth-child(odd) .preset-go { grid-column: 3; grid-row: 1; }
+}
+@media (min-width: 761px) {
+  .preset-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .preset { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; } .preset strong { font-size: 14.5px; white-space: nowrap; } .preset-go { display: none; }
+  .preset:last-child:nth-child(3n + 2) { grid-column: span 2; }
+}
+@media (min-width: 761px) and (max-width: 980px) { .preset { padding-inline: 8px; } .preset strong { font-size: 13.5px; } }
+@media (max-width: 359px) { .preset { gap: 0 4px; padding-inline: 9px; } .preset strong { font-size: 14px; } }
 /* Today's five: a ticket at the top of the single-player panel, red until played, then green with the stamps. */
 /* The way to the footprints page: one quiet line, always the same height, with a bar for how much of the island is done. On a wide
    screen it stands on the map, on a phone under the departure button, which keeps its place. */
@@ -452,6 +465,56 @@ meter::-moz-meter-bar { background: var(--accent); }
 .result-collapsed #landmark-detail { display: none; }
 .result-collapsed .zoom { right: 24px; }
 .result-collapsed .stamp { right: 24px; }
+
+/* 看形狀猜地名: one screen, the outline on a sheet and the four names within reach of a thumb. */
+body[data-screen="shapes"] > .site-header, body[data-screen="shapes"] > footer, body[data-screen="shapes"] #line-hint { display: none; }
+body[data-screen="shapes"] { overflow: hidden; }
+.shape-screen {
+  display: grid; grid-template: "head" auto "title" auto "sheet" minmax(0, 1fr) "answers" auto / minmax(0, 1fr);
+  gap: 8px; height: 100dvh; max-width: 640px; margin-inline: auto; padding: 8px 14px max(14px, env(safe-area-inset-bottom));
+}
+.shape-head { grid-area: head; display: flex; align-items: center; gap: 8px; }
+.shape-count { font: 13px var(--mono); }
+.shape-tools { display: flex; gap: 6px; margin-left: auto; }
+.shape-title { grid-area: title; margin: 0; font: 900 24px/1.3 var(--serif); text-align: center; }
+.shape-sheet { grid-area: sheet; position: relative; border: 1px solid var(--line); border-radius: 18px; background: var(--atlas-sea); overflow: hidden; }
+.shape-sheet::before { content: ""; position: absolute; inset: 7px; border: 1px solid color-mix(in srgb, var(--hairline) 45%, transparent); border-radius: 13px; pointer-events: none; }
+.shape-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shape-sheet .stamp { top: 14px; right: 14px; width: 92px; border-width: 4px; }
+.shape-sheet .stamp .stamp-verdict { font-size: 26px; }
+.shape-answers { grid-area: answers; display: grid; gap: 10px; }
+.shape-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.shape-choice { display: grid; align-content: center; justify-items: center; min-width: 0; min-height: 66px; padding: 6px 8px; border-radius: 14px; background: var(--card); }
+.shape-choice small { font-size: 12px; font-weight: 500; line-height: 1.4; }
+.shape-choice strong { font: 900 21px/1.3 var(--serif); color: var(--accent-deep); }
+/* Red is right here as on every stamp; the wrong pick fades. */
+.is-answered .shape-choice { cursor: default; opacity: .42; }
+.is-answered .shape-choice.is-right { opacity: 1; border-color: var(--red); background: var(--red-soft); box-shadow: inset 0 0 0 1px var(--red); }
+.is-answered .shape-choice.is-right strong { color: var(--red-deep); }
+.is-answered .shape-choice.is-wrong { opacity: .8; border-style: dashed; border-color: var(--muted); }
+.is-answered .shape-choice.is-wrong strong { color: var(--muted); }
+/* The way on keeps its place, so nothing moves when it comes. */
+.shape-next { min-height: 54px; border-radius: 14px; font-size: 17px; letter-spacing: .06em; }
+.shape-screen:not(.is-answered) .shape-next { visibility: hidden; }
+.is-answered .shape-sheet canvas { cursor: pointer; }
+@media (min-width: 761px), (max-height: 500px) and (orientation: landscape) {
+  .shape-screen { grid-template: "head head" auto "sheet title" auto "sheet answers" minmax(0, 1fr) / minmax(0, 1fr) minmax(250px, 340px); gap: 14px 26px; max-width: 1120px; padding: 18px 24px 28px; }
+  .shape-title { align-self: end; margin-top: clamp(0px, 9vh, 90px); font-size: 30px; }
+  .shape-answers { align-content: start; gap: 14px; }
+  .shape-choices { grid-template-columns: 1fr; }
+  .shape-sheet .stamp { top: 24px; right: 24px; width: 124px; } .shape-sheet .stamp .stamp-verdict { font-size: 34px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .shape-screen { gap: 6px 14px; padding: 6px 12px max(8px, env(safe-area-inset-bottom)); }
+  .shape-title { margin: 0; font-size: 19px; }
+  .shape-choices { grid-template-columns: 1fr 1fr; gap: 6px; } .shape-answers { gap: 6px; }
+  .shape-choice { min-height: 58px; } .shape-choice strong { font-size: 18px; }
+  .shape-next { min-height: 46px; }
+  .shape-sheet .stamp { top: 10px; right: 10px; width: 80px; } .shape-sheet .stamp .stamp-verdict { font-size: 22px; }
+}
+/* Whichever corner shows the answer. */
+.shape-sheet .stamp.is-left { right: auto; left: 14px; }
+.summary-map.is-still { cursor: default; }
 
 /* Results: the trip as an airmail postcard, then a card for every question. Many players post a screenshot instead of the
    downloaded picture, so the postcard holds no buttons and both parts carry the game's name. */
@@ -803,6 +866,7 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .home-side { position: static; order: -1; }
   .play-card { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 9px 6px 8px; text-align: center; }
   .play-card strong { font-size: 19px; margin-top: 4px; }
+  .preset { min-height: 52px; padding-block: 5px; }
   .play-art { grid-row: auto; width: 80px; height: 57px; border-radius: 9px; }
   .trip-panel.is-waiting { min-height: 605px; }
   .atlas-lights .light-halo { stroke-width: 6px; }
@@ -954,7 +1018,7 @@ dialog.coach-dialog p:not(.coach-count) { margin: 8px 0 0; font-size: 16px; line
   .spotlight-track { transition: opacity .25s; }
   .preset, .chip, .segmented button, .mode-switch button { transition: background-color .15s, border-color .15s, color .15s, scale .12s; }
   .primary, .stamp-button { transition: background-color .12s, box-shadow .12s, scale .12s; }
-  :is(.primary, .stamp-button, .preset, .chip, .zoom button):active:not(:disabled) { scale: .97; }
+  :is(.primary, .stamp-button, .preset, .chip, .shape-choice, .zoom button):active:not(:disabled) { scale: .97; }
   .expert-switch, .expert-track { transition: background-color .15s, border-color .15s; }
   .expert-track::after { transition: left .18s ease-out; }
   .go-button { transition: transform .12s, box-shadow .12s, background-color .12s; }

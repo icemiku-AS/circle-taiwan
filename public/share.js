@@ -1,4 +1,4 @@
-import { drawPath, drawLandmarkTarget, drawPlayerPin } from './map.js';
+import { drawPath, drawLandmarkTarget, drawPlayerPin, trace } from './map.js';
 import {
   closeUp, gapLabel, islandWidth, leanFrom, leanFromLine, mapText, paintIsland, paintNames, paintTowns,
   placeNames, showsIsland, townsShow
@@ -529,7 +529,7 @@ const LEFT = 64, RIGHT = 1136, TOP = 500;
 // The upper part of every score picture: the trip and its score on the left, stamp, postmark and address on the right. below is
 // the height of what the caller draws under it, from TOP on.
 function postcard(data, state, { mark, label, record, value, unit, detail, below }, date) {
-  const trip = tripLines(data, state.settings, state.history.length);
+  const trip = state.trip || tripLines(data, state.settings, state.history.length);
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
   canvas.height = TOP + below + 100;
@@ -746,6 +746,49 @@ export function dailyImage(data, { settings, daily, sender, streak = 0, results 
     });
   });
   postcardFoot(c, TOP + below, '', false);
+  return canvas;
+}
+
+// 看形狀猜地名: the postcard, and under it the five outlines with their names. places: { id, geometry, label, county, result }.
+export function shapesImage(data, { title, sender, record, done, places }, date = new Date(), look = 'day') {
+  INK = LOOKS[look];
+  const tall = 330;
+  const gap = 16;
+  const { canvas, c } = postcard(data, { mode: 'single', trip: { title, sub: `${done.total} 題` }, sender }, {
+    mark: '旅程結算',
+    label: '答對',
+    record,
+    value: String(done.right),
+    unit: `／${done.total} 題`,
+    detail: `作答 ${durationText(done.time)}`,
+    below: tall + 28
+  }, date);
+  const wide = (RIGHT - LEFT - gap * (places.length - 1)) / places.length;
+  places.forEach(({ id, geometry, label, county, result }, i) => {
+    const x = LEFT + (wide + gap) * i, verdict = stampVerdict(result, 'tap');
+    sheet(c, x, TOP, wide, tall);
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [px, py] of geometry.flat(2)) {
+      box[0] = Math.min(box[0], px);
+      box[1] = Math.min(box[1], py);
+      box[2] = Math.max(box[2], px);
+      box[3] = Math.max(box[3], py);
+    }
+    const scale = Math.min((wide - 40) / (box[2] - box[0]), 172 / (box[3] - box[1]));
+    c.save();
+    c.translate(x + wide / 2, TOP + 138);
+    c.scale(scale, -scale);
+    c.translate(-(box[0] + box[2]) / 2, -(box[1] + box[3]) / 2);
+    c.fillStyle = verdict.tier === 'perfect' ? INK.brand : INK.rule;
+    trace(c, geometry, 'fill', 'evenodd');
+    c.restore();
+    drawStamp(c, x + wide - 34, TOP + 34, 32, verdict.label, '', stampTilt(id), stampColor(verdict.tier));
+    if (county) line(c, county, x + wide / 2, TOP + 262, { size: 19, width: wide - 20, color: INK.muted, align: 'center' });
+    line(c, label, x + wide / 2, TOP + 298, {
+      size: 30, width: wide - 20, weight: 900, family: SERIF, color: INK.strong, align: 'center'
+    });
+  });
+  postcardFoot(c, TOP + tall + 28, '', false);
   return canvas;
 }
 

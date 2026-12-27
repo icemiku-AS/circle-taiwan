@@ -123,9 +123,9 @@ test('無雷成績圖：第一天不寫連續；只有今日五題可以切換�
   assert.ok(!words.join('').includes('連續'));
   assert.ok(!words.includes('寄件人'), 'no name, no line for it');
   const app = pageCode();
-  assert.match(app, /const quiet = Boolean\(state\.daily\) && kind === 'quiet';/);
+  assert.match(app, /const quiet = Boolean\(state\?\.daily\) && kind === 'quiet';/);
   assert.match(app, /\{look = INK\.theme, kind = 'quiet' \} = \{\}|\{ look = INK\.theme, kind = 'quiet' \} = \{\}/);
-  assert.match(app, /\$\('#picture-kinds'\)\.hidden = !state\.daily;/);
+  assert.match(app, /\$\('#picture-kinds'\)\.hidden = !state\?\.daily;/);
   assert.match(app, /state\.history\.map\(q => bareResult\(q\.results\[state\.you\]\)\)/);
   const bare = app.slice(app.indexOf('const bareResult ='), app.indexOf('function quietPicture('));
   assert.doesNotMatch(bare, /nearestPoint|distance|point/i);

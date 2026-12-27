@@ -18,6 +18,8 @@ flowchart LR
 | `public/closeup.js` | 揭曉、結算小地圖與成績圖共用的近看規則：取景遠近、避開畫面上的按鈕與郵戳、鄉鎮線與地名的位置、角落的小台灣、圖針太近時往外斜 |
 | `public/daily.js` | 今日五題：以台灣日期當種子抽題、依星期決定題型；圈與點各抽一組不重複的五題；每天第一次完成的成績存在瀏覽器（`circle-daily`、`circle-daily-tap`），連續天數兩邊合計，不經伺服器 |
 | `public/footprints.js`、`footprint-page.js`、`footprint-map.js` | 足跡：每個縣市與鄉鎮答對過的最好分數，圈與點分開，只存在瀏覽器（`circle-footprints`）；足跡頁與它的地圖，打開時才下載縣市線與去過縣市的鄉鎮線，關閉就釋放 |
+| `public/shapes.js`、`shape-page.js`、`shape-map.js` | 看形狀猜地名：哪些地方可以出題、四個選項怎麼配；自己的畫面、題目與時鐘；輪廓與答完後的地圖。只用縣市與鄉鎮的顯示線，不經計分引擎與伺服器，進行時 `app.js` 的 `state` 是 null |
+| `public/report.js` | 結算明信片的 HTML，所有玩法共用 |
 | `public/touch.js` | 手機作答：辨識 LINE 內建瀏覽器、外開瀏覽器的網址參數、「徒手／描點」預設與震動長度 |
 | `public/outcome.js` | 單人結算看什麼（生存看題數、環島與制霸看總時間、其他看平均）、輸贏比法，以及存在瀏覽器的最佳紀錄（`circle-best`，規則版本不同就不算） |
 | `public/challenge.js` | 挑戰朋友的連結：題目 ID、設定、名字與成績編在網址 `#c=` 之後，不經伺服器；`theme-boot.js` 一開頁就把它移出網址，開局前再核對題庫與規則版本 |

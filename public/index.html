@@ -67,6 +67,13 @@
         </div>
       </div>
     </section>
+    <section id="shapes" class="shape-screen" hidden aria-label="看形狀猜地名">
+      <header class="shape-head"><button type="button" data-action="leave" class="quiet" aria-label="離開遊戲">← 離開</button><span class="shape-count muted"></span><div class="shape-tools"></div></header>
+      <h1 class="shape-title">這是哪裡？</h1>
+      <div class="shape-sheet"><canvas role="img" aria-label="輪廓"></canvas><div class="stamp" aria-hidden="true" hidden><span class="stamp-verdict"></span></div></div>
+      <div class="shape-answers"><div class="shape-choices" role="group" aria-label="選項"></div><button type="button" class="stamp-button shape-next" data-action="shape-next" disabled>下一題 →</button></div>
+      <p class="sr-only" role="status"></p>
+    </section>
     <section id="results" class="page-shell summary-main" hidden aria-label="整局成績"></section>
   </main>
   <footer class="page-shell">

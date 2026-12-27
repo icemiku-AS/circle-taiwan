@@ -43,10 +43,12 @@ import {
   focusHeading, options, restoreFocus, setText, copyText
 } from './page.js';
 import { countLabel, defaultSettings, PRESETS, TAP_PRESETS } from './trips.js';
-import { miniStamp, WAVES, tiersOf, stampDots, LENS, placeHTML, PEN } from './postmarks.js';
+import { miniStamp, tiersOf, stampDots, LENS, placeHTML, PEN } from './postmarks.js';
 import { inviteUrl, inviteQr } from './invite.js';
 import { keepFootprint, startFootprints } from './footprints.js';
 import { FootprintPage, fillBars, footprintRow } from './footprint-page.js';
+import { ShapePage } from './shape-page.js';
+import { actionsHTML, reportHTML } from './report.js';
 
 // Every module arrived and fits together: tell theme-boot.js, which reloads the page when that fails.
 globalThis.circleStarted = true;
@@ -108,6 +110,8 @@ let data;
 let map;
 // The footprints page, made when it is first opened.
 let footprints = null;
+// 看形狀猜地名, made when it is first played. It has no `state`: while it is on screen, that is null.
+let shapes = null;
 let socket;
 let state;
 let session;
@@ -145,6 +149,7 @@ function setTheme(name, save = true) {
   }
   map?.render();
   footprints?.redraw();
+  shapes?.redraw();
   if (data && state?.history && !$('#results').hidden) drawResultThumbs();
 }
 
@@ -1177,6 +1182,7 @@ function connect(hello) {
 }
 
 function leaveHome() {
+  shapes?.close();
   solo?.stop();
   solo = null;
   bootstrapGeneration++;
@@ -2513,23 +2519,22 @@ function drawResultThumbs() {
   requestAnimationFrame(() => setTimeout(step, 0));
 }
 
-// The result as a postcard. People post screenshots of it, so it holds what belongs in the picture and nothing else: the buttons
-// wait outside.
+// The game as a postcard (report.js).
 function postcardHTML({ title, note, results, kind, card, extra = '' }) {
   const single = state.mode === 'single';
   const trip = tripLines(data, state.settings, state.history.length);
   const me = state.players.find(p => p.id === state.you);
-  return `<div class="report-hero"><div class="report-main"><div class="report-copy"><p class="report-kicker">${single
-    ? '旅程結算'
-    : '多人結算'}</p><h1>${esc(title || trip.title)}</h1><p class="settings-summary">${esc(
-      title ? `${trip.title} · ${trip.sub}` : trip.sub
-    )}</p>${note ? `<p class="daily-note">${esc(note)}</p>` : ''}</div>${results
-      ? stampRow(results, kind)
-      : ''}${extra}<p class="report-mark"><strong>圈出台灣</strong> circle.hiyaowl.com</p></div>`
-    + `<div class="report-side"><div class="report-stamps"><div class="score-card">${card}</div><div class="result-postmark" aria-hidden="true"><svg viewBox="0 0 230 112"><path class="waves" d="${WAVES}"/><circle cx="172" cy="56" r="50"/><circle cx="172" cy="56" r="43"/><text x="172" y="52" text-anchor="middle">圈出台灣</text><text class="postmark-date" x="172" y="74" text-anchor="middle">${esc(stampDate())}</text></svg></div></div>`
-    + `<dl class="postcard-address"><div class="postcard-from"><dt>寄件人</dt><dd id="sender">${single
-      ? ''
-      : esc(me?.name || nickname)}</dd></div><div><dt>收件人</dt><dd>${recipient(state)}</dd></div></dl></div></div>`;
+  return reportHTML({
+    kicker: single ? '旅程結算' : '多人結算',
+    title: title || trip.title,
+    sub: title ? `${trip.title} · ${trip.sub}` : trip.sub,
+    note: note ? `<p class="daily-note">${esc(note)}</p>` : '',
+    stamps: results ? stampRow(results, kind) : '',
+    extra,
+    card,
+    sender: single ? '' : esc(me?.name || nickname),
+    recipient: recipient(state)
+  });
 }
 
 // One postmark a question, small numbered ones for a long run. Today's five stay unnamed here, so a picture of the postcard
@@ -2562,8 +2567,6 @@ function standingsHTML(kind) {
         }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-const actionsHTML = buttons => `<div class="summary-actions">${buttons}</div><div id="share-fallback"></div>`;
-
 function trailHTML(results, kind) {
   return `<div class="summary-content"><div class="section-heading"><h2>沿途郵戳</h2><p>circle.hiyaowl.com</p></div><div class="summary-list${results.length < 5
     ? ' is-few'
@@ -2589,7 +2592,7 @@ let askedName = false, gameRecord = false;
 
 function renderSender(editing = false) {
   const el = $('#sender');
-  if (!el || state?.mode !== 'single') return;
+  if (!el || state && state.mode !== 'single') return;
   const name = senderName();
   el.innerHTML = editing
     ? `<form id="sender-form"><input name="sender" maxlength="${NAME_LIMIT}" value="${esc(name)}" placeholder="你的名字" autocomplete="nickname" enterkeyhint="done" aria-label="你的名字"><button type="submit">好</button></form>`
@@ -2803,16 +2806,18 @@ function offerSharing(works) {
 
 async function openPicture({ look = INK.theme, kind = 'quiet' } = {}) {
   const run = ++pictureRun;
-  const quiet = Boolean(state.daily) && kind === 'quiet';
+  const quiet = Boolean(state?.daily) && kind === 'quiet';
   let canvas = null;
   try {
-    const single = state.mode === 'single';
+    const single = state?.mode === 'single';
     if (single && !quiet && !state.history.every(q => reviews.has(q.id))) {
       message('圖片載入中，請稍候', 'info');
       return;
     }
-    const current = () => run === pictureRun && state?.phase === 'results';
-    canvas = quiet ? quietPicture(look) : single ? await singlePicture(look, current) : roomPicture(look);
+    // A room's state is a new object after every sync, so only its phase tells whether the results are still there.
+    const shape = !state;
+    const current = () => run === pictureRun && (shape ? !state && shapes.finished : state?.phase === 'results');
+    canvas = shape ? shapes.picture(look, senderName()) : quiet ? quietPicture(look) : single ? await singlePicture(look, current) : roomPicture(look);
     if (!canvas || !current()) return;
     const { width, height } = canvas;
     const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
@@ -2829,7 +2834,7 @@ async function openPicture({ look = INK.theme, kind = 'quiet' } = {}) {
     shown.height = height;
     shown.src = picture.url;
     shownPicture = { look, kind };
-    $('#picture-kinds').hidden = !state.daily;
+    $('#picture-kinds').hidden = !state?.daily;
     for (const button of document.querySelectorAll('.picture-head [aria-pressed]')) {
       button.setAttribute('aria-pressed', String([look, kind].includes(button.dataset.look || button.dataset.kind)));
     }
@@ -3078,6 +3083,11 @@ document.addEventListener('click', async e => {
     } else if (action === 'retry-local-load') {
       await bootstrapRetry?.();
     } else if (action === 'quick-start') {
+      if (button.dataset.preset === 'shapes') {
+        nickname = $('#setup')?.elements.nickname?.value.trim() || nickname;
+        await startShapes();
+        return;
+      }
       const picked = [...PRESETS, ...TAP_PRESETS].find(p => p.id === button.dataset.preset)?.settings;
       if (!picked) return;
       const preset = picked.county === 'random' ? { ...picked, county: randomCounty(settings.county) } : picked;
@@ -3099,6 +3109,10 @@ document.addEventListener('click', async e => {
       settings = fixSelection({ ...state.settings, play: otherPlay() }, 'single');
       rememberSettings(settings);
       await runLocal();
+    } else if (action === 'shape-choose') {
+      shapes.choose(button.dataset.choice);
+    } else if (action === 'shape-next') {
+      shapes.next();
     } else if (action === 'footprints') {
       footprints ||= new FootprintPage(defaultData, key => localAssets.outline(key));
       footprints.open();
@@ -3244,7 +3258,9 @@ document.addEventListener('click', async e => {
     } else if (action === 'next' || action === 'skip-question') {
       send({ type: action, questionId: state.question.id });
     } else if (action === 'replay') {
-      if (state.local) {
+      if (!state) {
+        await startShapes();
+      } else if (state.local) {
         settings = fixSelection({ ...state.settings }, 'single');
         await runLocal();
       } else {
@@ -3324,6 +3340,42 @@ document.addEventListener('click', async e => {
     }
   } catch (error) { message(error.message); }
 });
+
+// 看形狀猜地名: the screen before stays up, held still, until the outlines are here.
+async function startShapes() {
+  const main = $('main');
+  if (main.inert) return;
+  shapes ||= new ShapePage(defaultData, {
+    outline: key => localAssets.outline(key),
+    onAnswer(tier) {
+      sound.play(stampSound(tier));
+      haptic('stamp');
+    },
+    onDone: () => fade(showShapeResults)
+  });
+  main.inert = true;
+  try {
+    const rounds = await shapes.prepare();
+    fade(() => {
+      show('shapes');
+      shapes.begin(rounds);
+    });
+  } catch (error) {
+    console.warn('Outlines unavailable', error);
+    message('地圖載入失敗，請重試');
+  } finally {
+    main.inert = false;
+  }
+}
+
+function showShapeResults() {
+  sound.play('finish');
+  show('results');
+  $('#results').innerHTML = shapes.resultsHTML();
+  tiltStamps();
+  renderSender();
+  shapes.drawCards();
+}
 
 // A daily plan brings its own settings and questions and leaves the itinerary in the form alone.
 async function runLocal(plan = null) {
@@ -3505,6 +3557,14 @@ document.addEventListener('keydown', e => {
     press('[data-action="help"]');
     return;
   }
+  if (document.body.dataset.screen === 'shapes') {
+    if (/^[1-4]$/.test(e.key)) {
+      press(`#shapes .shape-choice:nth-child(${e.key})`);
+    } else if (['Enter', ' ', 'n', 'N'].includes(e.key) && !e.target.closest?.('button')) {
+      press('#shapes .shape-next');
+    }
+    return;
+  }
   if (document.body.dataset.screen !== 'play' || !map) return;
   if (e.ctrlKey || e.metaKey) {
     if (e.key.toLowerCase() === 'z') press('#undo');
@@ -3537,6 +3597,10 @@ async function copyScore(text, button) {
 }
 
 async function copyResult(button) {
+  if (!state) {
+    await copyScore(shapes.shareText(externalUrl(`${location.origin}/`)), button);
+    return;
+  }
   if (state.daily && dailyRun) {
     await copyScore(
       dailyShareText(dailyRun, dailyStreak(undefined, dailyRun.date).streak, externalUrl(`${location.origin}/`)),

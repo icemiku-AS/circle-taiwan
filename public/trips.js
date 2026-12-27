@@ -17,6 +17,9 @@ export const defaultSettings = {
 
 export const countLabel = n => n === SURVIVAL ? '生存' : `${n} 題`;
 
+// 看形狀猜地名 is a game of its own (shape-page.js) and needs no settings; both ways to play offer it.
+const SHAPES = { id: 'shapes', title: '看形狀猜地名', note: '四選一' };
+
 export const PRESETS = [
   {
     id: 'nostalgia',
@@ -41,7 +44,8 @@ export const PRESETS = [
     title: '地獄盲猜',
     note: '高手模式',
     settings: { challenge: 'town', scope: 'mainland', difficulty: 'hard', count: 5 }
-  }
+  },
+  SHAPES
 ];
 
 // Tap games have their own one-tap trips; 'random' draws a county with enough towns to be worth sweeping.
@@ -69,5 +73,6 @@ export const TAP_PRESETS = [
     title: '鄉鎮生存戰',
     note: `失誤 ${SURVIVAL_LIVES} 次出局`,
     settings: { play: 'tap', challenge: 'town', scope: 'mainland', difficulty: 'easy', count: SURVIVAL }
-  }
+  },
+  SHAPES
 ];
