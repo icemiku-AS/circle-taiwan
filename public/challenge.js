@@ -1,6 +1,6 @@
 // A challenge link: the questions of a finished game with the sender's name and result, so a friend can play the same ones and
 // compare. Everything travels in the part of the address after #, which browsers never send to a server.
-import { RULES_VERSION, SURVIVAL, isTimed, questionPool, scoreKind, validateSettings } from '../shared/rules.js';
+import { BLITZ, RULES_VERSION, SURVIVAL, isTimed, questionPool, scoreKind, validateSettings } from '../shared/rules.js';
 import { measureOf } from './outcome.js';
 import { TIERS } from './passport.js';
 import { selectQuestions } from './solo-game.js';
@@ -18,7 +18,7 @@ export const cleanName = value =>
   ].slice(0, NAME_LIMIT).join('').trim();
 
 // Survival draws up to fifty questions, too many for a link.
-export const challengeable = settings => settings.count !== SURVIVAL;
+export const challengeable = settings => ![SURVIVAL, BLITZ].includes(settings.count);
 
 const toBase64 = text =>
   btoa(String.fromCharCode(...new TextEncoder().encode(text))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');

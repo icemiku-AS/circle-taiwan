@@ -1,5 +1,5 @@
 import {
-  validateSettings, questionPool, extentForQuestion, standings, displayName, SURVIVAL, SURVIVAL_LIVES, isMiss,
+  validateSettings, questionPool, extentForQuestion, standings, displayName, BLITZ, BLITZ_PENALTY, SURVIVAL, SURVIVAL_LIVES, isMiss,
   isTap
 } from '../shared/rules.js';
 import { validatePoints } from '../shared/scoring.js';
@@ -106,6 +106,36 @@ export class SoloGame {
     return this.record.rounds.filter(q => q.result && isMiss(q.result, this.record.settings.challenge)).length;
   }
 
+  // Answering time of the questions already sent; one still being scored counts too.
+  get spent() {
+    const time = q => q.result?.elapsed ?? (q.submittedAt ? q.submittedAt - q.start : 0);
+    return this.record.rounds.reduce((sum, q) => sum + time(q), 0);
+  }
+
+  // Lightning round: the time left as the question on screen began, and how many are right so far.
+  get blitz() { return this.record.settings.count === BLITZ; }
+
+  get left() {
+    const wrong = this.record.rounds.filter(q => q.result && !q.skipped && !q.result.tap?.hit).length;
+    return Math.max(0, (BLITZ - BLITZ_PENALTY * wrong) * 1000 - this.spent);
+  }
+
+  get right() { return this.record.rounds.filter(q => q.result?.tap?.hit === true).length; }
+
+  // Time is up. The question on screen was never answered, so it is not part of the game; if it was the very first, it counts as
+  // skipped, and there is something to show.
+  async expire() {
+    if (!this.active || !this.blitz || this.record.phase !== 'answering') return;
+    if (this.record.rounds.length === 1) {
+      await this.submit(this.current.id, true);
+      return;
+    }
+    this.record.rounds.pop();
+    this.record.phase = 'results';
+    this.engine.close();
+    this.publish();
+  }
+
   publish() { if (this.active) this.onChange(this.view()); }
 
   // The first-game tutorial covers the map; the first question's clock starts once it closes.
@@ -130,6 +160,11 @@ export class SoloGame {
       throw new Error(this.tap ? '先在地圖上點一下，或跳過本題' : '請圈出範圍，或跳過本題');
     }
     const q = this.current;
+    // A tap that comes in as the clock runs out is too late.
+    if (this.blitz && this.record.rounds.length > 1 && this.now() - q.start >= this.left) {
+      await this.expire();
+      return;
+    }
     q.submittedAt = this.now();
     q.skipped = skip;
     if (skip) {
@@ -191,7 +226,8 @@ export class SoloGame {
   next(questionId) {
     if (!this.active || this.record.phase !== 'reveal-scores' || this.current.id !== questionId) return;
     if (this.record.rounds.length === this.record.questions.length ||
-      (this.survival && this.misses >= SURVIVAL_LIVES)) {
+      (this.survival && this.misses >= SURVIVAL_LIVES) ||
+      (this.blitz && this.left <= 0)) {
       this.record.phase = 'results';
       this.engine.close();
     } else {
@@ -261,6 +297,8 @@ export class SoloGame {
       serverNow: this.now(),
       error: this.tap ? '計分失敗，圖針已保留，請重試' : '計分失敗，圈選已保留，請重試或重畫',
       lives: this.survival ? Math.max(0, SURVIVAL_LIVES - this.misses) : null,
+      left: this.blitz ? this.left : null,
+      right: this.blitz ? this.right : null,
       question: r.phase === 'results' ? null : {
         id: q.id,
         name: this.nameOf(region),
@@ -268,7 +306,7 @@ export class SoloGame {
         anchorLabel: region.anchorLabel,
         county: region.county,
         number: r.index + 1,
-        count: this.survival ? null : r.questions.length,
+        count: this.survival || this.blitz ? null : r.questions.length,
         left: r.questions.length - r.rounds.length,
         start: q.start,
         deadline: null,
@@ -290,11 +328,7 @@ export class SoloGame {
           }
           : {})
       },
-      // Answering time of the questions already sent, for the running clock; one still being scored counts too.
-      spent: r.rounds.reduce(
-        (sum, round) => sum + (round.result?.elapsed ?? (round.submittedAt ? round.submittedAt - round.start : 0)),
-        0
-      ),
+      spent: this.spent,
       rival: r.rival || null,
       history: r.phase === 'results' ? r.rounds.map(q => {
         const region = this.byId.get(q.regionId);

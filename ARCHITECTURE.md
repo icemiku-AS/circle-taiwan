@@ -21,7 +21,7 @@ flowchart LR
 | `public/shapes.js`、`shape-page.js`、`shape-map.js` | 看形狀猜地名：哪些地方可以出題、四個選項怎麼配；自己的畫面、題目與時鐘；輪廓與答完後的地圖。只用縣市與鄉鎮的顯示線，不經計分引擎與伺服器，進行時 `app.js` 的 `state` 是 null |
 | `public/report.js` | 結算明信片的 HTML，所有玩法共用 |
 | `public/touch.js` | 手機作答：辨識 LINE 內建瀏覽器、外開瀏覽器的網址參數、「徒手／描點」預設與震動長度 |
-| `public/outcome.js` | 單人結算看什麼（生存看題數、環島與制霸看總時間、其他看平均）、輸贏比法，以及存在瀏覽器的最佳紀錄（`circle-best`，規則版本不同就不算） |
+| `public/outcome.js` | 單人結算看什麼（生存與 90 秒閃電戰看題數、環島與制霸看總時間、其他看平均）、輸贏比法，以及存在瀏覽器的最佳紀錄（`circle-best`，規則版本不同就不算） |
 | `public/challenge.js` | 挑戰朋友的連結：題目 ID、設定、名字與成績編在網址 `#c=` 之後，不經伺服器；`theme-boot.js` 一開頁就把它移出網址，開局前再核對題庫與規則版本 |
 | `public/play-cards.js` | 首頁兩種玩法的圖卡 |
 | `public/tutorial.js` | 新手教學：三張卡的文字與插圖（依手機／滑鼠、景點／行政區、主題色切換）；看過的紀錄存在瀏覽器（`circle-tutorial`） |

@@ -373,6 +373,10 @@ body[data-screen="play"] #line-hint { display: none; }
 .timer-pill.is-urgent { border-color: var(--red); background: var(--red-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--red) 14%, transparent); }
 .timer-pill.is-urgent span, .timer-pill.is-urgent strong { color: var(--red-deep); }
 .timer-pill.is-submitted { border-color: var(--accent); background: var(--accent-soft); }
+/* Lightning round: a wrong tap takes seconds off, and they fall from the clock. */
+.is-blitz .timer-pill { position: relative; } .is-blitz .timer-pill strong { min-width: 2ch; font-size: 20px; text-align: right; }
+.is-blitz .timer-pill.is-cut::after { content: attr(data-cut); position: absolute; top: 50%; right: calc(100% + 7px); font: 900 22px/1 var(--serif); white-space: nowrap; color: var(--red); pointer-events: none; animation: clock-cut .9s ease-out both; }
+@keyframes clock-cut { from { opacity: 0; transform: translateY(-90%) scale(1.3); } 20%, 65% { opacity: 1; transform: translateY(-50%); } to { opacity: 0; transform: translateY(10%); } }
 .timer-pill.is-submitted span, .timer-pill.is-submitted strong { color: var(--accent); }
 .map-stage { height: calc(100dvh - 94px); position: relative; isolation: isolate; }
 .map-wrap { position: absolute; inset: 0; overflow: hidden; background: var(--paper-deep); }

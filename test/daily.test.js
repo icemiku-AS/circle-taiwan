@@ -105,7 +105,7 @@ test('單人狀態帶出今日五題的日期與期數，首頁、結算與說�
   assert.match(app, /\$\{single \? dailyCard\(settings\.play\) : ''\}\$\{presets\}/, 'the card sits above the one-tap trips, for circling and tapping alike');
   assert.match(app, /await runLocal\(dailyPlan\(defaultData, undefined, settings\.play\)\)/);
   assert.match(app, /if \(plan\?\.date\) record\.daily = \{ date: plan\.date, number: plan\.number \};/);
-  assert.match(app, /if \(state\) \{ if \(!state\.daily\) settings = \{ \.\.\.state\.settings \};/, 'a daily game leaves the itinerary in the form alone');
+  assert.match(app, /if \(state\) \{ if \(!state\.daily && !isBlitz\(\)\) settings = \{ \.\.\.state\.settings \};/, 'a daily game leaves the itinerary in the form alone');
   assert.match(app, /bootstrapRetry = \(\) => runLocal\(plan\);/, 'retrying a failed load keeps it a daily game');
   assert.match(app, /const daily = state\.daily \? dailyResult\(mine\) : null;/);
   assert.match(app, /saveDaily\(dailyRun\)/);

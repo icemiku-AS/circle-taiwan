@@ -6,7 +6,7 @@ import {
 import { regionAt } from '../shared/scoring.js';
 import { paintShallows, shoreRings } from './sea.js';
 import { DAY, NIGHT, tone } from './theme.js';
-import { SURVIVAL, inPoints, isTap, poolName, scoreKind } from '../shared/rules.js';
+import { BLITZ, SURVIVAL, inPoints, isTap, poolName, scoreKind } from '../shared/rules.js';
 import { stampVerdict, stampDate, stampTilt } from './passport.js';
 import { clockText, durationText, outcome, shownScore } from './outcome.js';
 
@@ -156,7 +156,7 @@ export const questionName = question => question.name || question.officialName;
 
 // A finished single-player game (outcome.js) in words: the big number is what that kind of game is about.
 export const outcomeText = o =>
-  o.measure === 'survival'
+  ['survival', 'blitz'].includes(o.measure)
     ? `${o.right} 題`
     : o.measure === 'time' ? `${o.right}／${o.total} 題 · ${clockText(o.time)}` : scoreText(o.score, o.kind);
 
@@ -168,14 +168,16 @@ export const outcomeBeside = (o, other) =>
 
 // The same on one line, for messages.
 export const outcomeLine = o =>
-  `${o.measure === 'survival'
-    ? '生存'
-    : o.measure === 'time' ? o.kind === 'tap' ? '答對' : '吻合過半' : inPoints(o.kind) ? '平均得分' : '平均吻合度'} ${outcomeText(o)}`;
+  `${{ survival: '生存', blitz: '答對' }[o.measure]
+    || (o.measure === 'time' ? o.kind === 'tap' ? '答對' : '吻合過半' : inPoints(o.kind) ? '平均得分' : '平均吻合度')} ${outcomeText(o)}`;
 
 export function headline(o) {
   const average = `平均${inPoints(o.kind) ? '得分' : '吻合度'} ${scoreText(o.score, o.kind)}`;
   if (o.measure === 'survival') {
     return { label: '這次活了', value: String(o.right), unit: '題', detail: `${average} · 作答 ${durationText(o.time)}` };
+  }
+  if (o.measure === 'blitz') {
+    return { label: '答對', value: String(o.right), unit: '題', detail: `出了 ${o.total} 題` };
   }
   // A circled region counts from an overlap of one half, the same line survival draws.
   if (o.measure === 'time') {
@@ -282,9 +284,12 @@ export function landmarkDetails(detail) {
   return `${detail.hit ? '命中' : `未中 · ${landmarkDistance(detail.outsideDistanceM)}`} · 面積 ${areaText(detail.areaM2)}`;
 }
 
+export const BLITZ_TITLE = `${BLITZ} 秒閃電戰`;
+
 // A trip in two lines, a title and the rest of what was chosen.
 export function tripLines(data, settings, count) {
   const [what, where, ...rest] = challengeScope(data, settings).split(' · ');
+  if (settings.count === BLITZ) return { title: BLITZ_TITLE, sub: [what, where, ...rest].join(' · ') };
   return {
     title: `${what} · ${where}`,
     sub: [
@@ -746,6 +751,40 @@ export function dailyImage(data, { settings, daily, sender, streak = 0, results 
     });
   });
   postcardFoot(c, TOP + below, '', false);
+  return canvas;
+}
+
+// The lightning round has too many answers for a map each: the postcard, and under it every place with the mark it earned.
+export function blitzImage(data, { settings, sender, record, results, names }, date = new Date(), look = 'day') {
+  INK = LOOKS[look];
+  const kind = scoreKind(settings), done = headline(outcome(settings, results));
+  const columns = 4;
+  const row = 56;
+  const below = Math.ceil(results.length / columns) * row + 34;
+  const { canvas, c } = postcard(data, { mode: 'single', settings, sender, history: results }, {
+    mark: '旅程結算', label: done.label, record, value: done.value, unit: done.unit, detail: done.detail, below
+  }, date);
+  const wide = (RIGHT - LEFT) / columns;
+  results.forEach((r, i) => {
+    const x = LEFT + wide * (i % columns), y = TOP + row * Math.floor(i / columns) + row / 2;
+    const { tier } = stampVerdict(r, kind), hit = r.tap?.hit === true;
+    c.beginPath();
+    c.arc(x + 18, y, 17, 0, Math.PI * 2);
+    c.fillStyle = tier === 'perfect' ? INK.red : hit ? INK.soft : INK.under;
+    c.fill();
+    c.lineWidth = 2;
+    c.strokeStyle = hit ? INK.red : INK.muted;
+    c.setLineDash(tier === 'skip' ? [4, 4] : []);
+    c.stroke();
+    c.setLineDash([]);
+    line(c, String(i + 1), x + 18, y + 6, {
+      size: 16, weight: 700, color: tier === 'perfect' ? INK.onRed : hit ? INK.deep : INK.muted, align: 'center'
+    });
+    line(c, names[i], x + 44, y + 8, {
+      size: 24, width: wide - 56, weight: 700, family: SERIF, color: hit ? INK.strong : INK.muted
+    });
+  });
+  postcardFoot(c, TOP + below, '', true);
   return canvas;
 }
 

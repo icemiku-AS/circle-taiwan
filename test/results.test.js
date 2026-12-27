@@ -94,7 +94,7 @@ test('挑戰連結的名字與成績在頁面最前面就離開網址，統計�
 
 test('今日五題與朋友的挑戰載入失敗時，不提供換成高手模式：計分不同就不能比', async () => {
   const app = pageCode();
-  assert.match(app, /clueFailure && !plan\?\.date && !plan\?\.rival \? '<button data-action="use-hard">/);
+  assert.match(app, /clueFailure && !plan \? '<button data-action="use-hard">/);
 });
 
 test('單人狀態：累計作答時間給計時用，揭曉時停住；挑戰的對手一路帶到結算', async () => {

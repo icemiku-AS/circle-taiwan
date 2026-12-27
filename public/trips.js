@@ -1,5 +1,5 @@
 // The trips a player can start with: the settings a form begins with and the one-tap trips of both games.
-import { COUNTY_TOUR, SURVIVAL, SURVIVAL_LIVES, SWEEP } from '../shared/rules.js';
+import { BLITZ, BLITZ_PENALTY, COUNTY_TOUR, SURVIVAL, SURVIVAL_LIVES, SWEEP } from '../shared/rules.js';
 
 export const defaultSettings = {
   play: 'circle',
@@ -73,6 +73,12 @@ export const TAP_PRESETS = [
     title: '鄉鎮生存戰',
     note: `失誤 ${SURVIVAL_LIVES} 次出局`,
     settings: { play: 'tap', challenge: 'town', scope: 'mainland', difficulty: 'easy', count: SURVIVAL }
+  },
+  {
+    id: 'tap-blitz',
+    title: `${BLITZ} 秒閃電戰`,
+    note: `點錯扣 ${BLITZ_PENALTY} 秒`,
+    settings: { play: 'tap', challenge: 'landmark', scope: 'mainland', pool: 'popular', difficulty: 'easy', count: BLITZ }
   },
   SHAPES
 ];

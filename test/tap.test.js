@@ -165,10 +165,10 @@ test('多人房間：記住玩法，點選只收一個點、圈選至少三個�
 test('點選接上畫面：不洩漏不計分的縣市、藏起圈選專用按鈕、答對自動換題只用在整輪點名', async () => {
   const app = pageCode(), html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.match(app, /\$\('#map-context'\)\.textContent = !tap && q\.neutralNames\?\.length/); assert.match(app, /\$\('#undo'\)\.hidden = tap \|\|/); assert.match(app, /\$\('\.tools'\)\.hidden = !answering \|\| tap;/);
-  assert.match(app, /const movesOn = q => state\.mode === 'single' && \[SWEEP, COUNTY_TOUR\]\.includes\(state\.settings\.count\) && Boolean\(q\.results\?\.\[state\.you\]\?\.tap\?\.hit\); function autoNext\(q\) \{ if \(!movesOn\(q\)/);
+  assert.match(app, /const movesOn = q => state\.mode === 'single' && \[SWEEP, COUNTY_TOUR\]\.includes\(state\.settings\.count\) && Boolean\(q\.results\?\.\[state\.you\]\?\.tap\?\.hit\); function autoNext\(q\) \{ const blitz = isBlitz\(\), result = q\.results\[state\.you\]; if \(!blitz && !movesOn\(q\)/);
   assert.match(app, /helpRows\(\{ kind, tap, multi,/); assert.match(app, /title: '一縣制霸'/);
   const trips = [...app.matchAll(/settings: \{ (play: 'tap'[^}]*) \}/g)];
-  assert.equal(trips.length, 4);
+  assert.equal(trips.length, 5);
   for (const [, settings] of trips) assert.match(settings, /difficulty: 'easy'/);
 });
 

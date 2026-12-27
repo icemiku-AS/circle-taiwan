@@ -1,9 +1,10 @@
 // What a finished single-player game is measured by, and the best of each kind kept on this device.
-// Survival counts questions, runs over a whole set (every county, every town of one) race the clock, the rest average their scores.
-import { RULES_VERSION, SURVIVAL, isMiss, isTimed, roundScore, roundTime, scoreKind } from '../shared/rules.js';
+// Survival and the lightning round count questions, runs over a whole set (every county, every town of one) race the clock, the rest average their scores.
+import { BLITZ, RULES_VERSION, SURVIVAL, isMiss, isTimed, roundScore, roundTime, scoreKind } from '../shared/rules.js';
 import { localStore } from './storage.js';
 
-export const measureOf = settings => settings.count === SURVIVAL ? 'survival' : isTimed(settings) ? 'time' : 'score';
+export const measureOf = settings =>
+  ({ [SURVIVAL]: 'survival', [BLITZ]: 'blitz' })[settings.count] || (isTimed(settings) ? 'time' : 'score');
 
 export function outcome(settings, results) {
   const total = results.length;
@@ -24,7 +25,7 @@ export const shownScore = value => value < 100 ? Math.min(99.9, Math.round(value
 // Positive when a beats b. A race is won by getting more right and then by the clock, so a fast run of guesses is no record.
 // Scores count as shown: two that read the same are level, and the quicker one wins.
 export function compareOutcomes(a, b) {
-  if (a.measure === 'survival') return a.right - b.right;
+  if (['survival', 'blitz'].includes(a.measure)) return a.right - b.right;
   return (a.measure === 'time' ? a.right - b.right : Math.round((shownScore(a.score) - shownScore(b.score)) * 10)) ||
     b.time - a.time;
 }

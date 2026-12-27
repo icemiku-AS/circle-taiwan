@@ -3,14 +3,14 @@ import {
   boxOf, countiesIn, fetchOnce, islandCorner, islandWidth, showsIsland, townPacks, townsShow
 } from './closeup.js';
 import {
-  kilometres, scoreNumber, tapFeedback, tapSummary, areaText, scoreImage, dailyImage, multiplayerScoreImage,
+  kilometres, scoreNumber, tapFeedback, tapSummary, areaText, scoreImage, dailyImage, blitzImage, multiplayerScoreImage,
   challengeScope,
   roundCell, comparison, scoreText, landmarkDetails, landmarkFeedback, landmarkSummary, questionName, missGapM,
-  headline, outcomeBeside, outcomeLine, outcomeText, recipient, roundNote, tripLines
+  BLITZ_TITLE, headline, outcomeBeside, outcomeLine, outcomeText, recipient, roundNote, tripLines
 } from './share.js';
 import {
   questionPool, extentForSettings, roams, CHALLENGE_SECONDS, COUNTY_TOUR, SWEEP, sweepAllowed, TAP_SECONDS, isTap,
-  scoreKind, inPoints, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, SURVIVAL, SURVIVAL_LIVES, isMiss, isTimed
+  scoreKind, inPoints, countAllowed, POOLS, COUNTY_POOLS, POOL_NAMES, BLITZ, BLITZ_PENALTY, SURVIVAL, SURVIVAL_LIVES, isMiss, isTimed
 } from '../shared/rules.js';
 import {
   area, landmarkRulesForSettings, landmarkScoreForArea, regionAt, tapRulesForSettings
@@ -101,6 +101,9 @@ if (lineHint && inLine && !(() => {
     $('#line-open').href = externalUrl(location.href) + (arrivedChallenge() || '');
   });
 }
+
+// The lightning round: every tap is an answer, nothing waits to be pressed and the panel with the result stays away.
+const isBlitz = () => state?.settings?.count === BLITZ;
 
 const score = value => scoreText(value, scoreKind(state?.settings || settings), state?.mode === 'multi');
 // Clues are on by default; the hard setting is an opt-in "expert mode" that strips the map down.
@@ -1208,7 +1211,7 @@ function leaveHome() {
   session = null;
   roomChanges.reset();
   if (state) {
-    if (!state.daily) settings = { ...state.settings };
+    if (!state.daily && !isBlitz()) settings = { ...state.settings };
     mode = state.mode;
   }
   state = null;
@@ -1380,13 +1383,15 @@ function drawState() {
   if (newQuestion && playing && sheetFrom !== null) sheetLeaves();
   // The desktop rail has room for the players all the time; elsewhere they open from a button.
   const wide = wideRail.matches;
-  const panelVisible = single ? scored : !answering || playersExpanded || wide;
+  const blitz = isBlitz();
+  const panelVisible = single ? scored && !blitz : !answering || playersExpanded || wide;
   $('#result-panel').hidden = !panelVisible;
   $('#multiplayer-panel').hidden = single;
   $('#single-result').hidden = !single || !scored;
   $('#play').classList.toggle('has-panel', panelVisible);
-  $('#play').classList.toggle('is-answering', answering);
-  $('#play').classList.toggle('is-reveal', scored);
+  $('#play').classList.toggle('is-answering', answering || blitz);
+  $('#play').classList.toggle('is-reveal', scored && !blitz);
+  $('#play').classList.toggle('is-blitz', blitz);
   $('#play').classList.toggle('is-waiting', !single && !scored && !answering);
   $('#play').classList.toggle('has-sheet', panelVisible && !answering);
   $('#play').classList.toggle('is-landmark', landmark || tap);
@@ -1423,7 +1428,7 @@ function drawState() {
   }
   if (!['answering', 'countdown'].includes(state.phase) && q.points) map.points = q.points;
   const lives = state.lives ?? null;
-  const questionNumber = q.count == null
+  const questionNumber = blitz ? `答對 ${state.right} 題` : q.count == null
     ? `第 ${q.number} 題 · ${'♥'.repeat(lives ?? 0)}${'♡'.repeat(SURVIVAL_LIVES - (lives ?? 0))}`
     : `第 ${q.number}／${q.count} 題`;
   if ($('#q-number').textContent !== questionNumber) $('#q-number').textContent = questionNumber;
@@ -1442,7 +1447,7 @@ function drawState() {
   }
   const reveal = state.phase.startsWith('reveal');
   if (reveal) map.mode = 'move';
-  $('.target-kicker').hidden = !answering;
+  $('.target-kicker').hidden = !answering && !blitz;
   $('.target-kicker').textContent = tap ? tapKicker() : landmark ? landmarkKicker() : '圈出行政區範圍';
   $('.tools').hidden = !answering || tap;
   $('.play-tip').textContent = `${tap ? '' : '右鍵'}拖曳移動，滾輪縮放`;
@@ -1450,7 +1455,7 @@ function drawState() {
     openTutorial(true);
   }
   $('#timer-pill').hidden = single
-    ? !isTimed(state.settings)
+    ? !isTimed(state.settings) && !blitz
     : state.phase === 'countdown' || !answering && !(scored && q.nextAt);
   // The heading and the controls around the map are set, so it is measured once, at the size it keeps for this question.
   map.resize(newQuestion);
@@ -1616,7 +1621,7 @@ function drawState() {
           : landmarkFeedback({ ...focusedResult, voided: q.voided, landmark: focusedLandmark })
       )}`
     : '';
-  $('#submit').hidden = !['countdown', 'answering'].includes(state.phase);
+  $('#submit').hidden = !['countdown', 'answering'].includes(state.phase) || blitz;
   syncStrokeButtons();
   $('#submit').textContent = !single && state.phase === 'answering' && q.checking
     ? '計分中…'
@@ -1630,12 +1635,13 @@ function drawState() {
       : !comparisonReady ? '載入答案中…' : ''
     : '';
   $('#reveal-status').dataset.ready = String(reveal && comparisonReady);
-  $('#next').hidden = state.mode !== 'single' || state.phase !== 'reveal-scores';
+  $('#next').hidden = state.mode !== 'single' || state.phase !== 'reveal-scores' || blitz;
   $('#next').disabled = false;
   $('#next').textContent = (q.count == null ? state.lives === 0 || q.left === 0 : q.number === q.count)
     ? '看整局成績'
     : '下一題';
-  $('#skip-question').hidden = state.mode !== 'single' || state.phase !== 'answering';
+  // In the lightning round it keeps its place, so the dock does not come and go with every question.
+  $('#skip-question').hidden = state.mode !== 'single' || state.phase !== 'answering' && !(blitz && state.phase !== 'error');
   $('#skip-question').disabled = !map.editable;
   $('#force').hidden = single || !scored || state.hostId !== state.you;
   $('#force').textContent = q.number === q.count ? '看整局成績' : '下一題';
@@ -1780,16 +1786,30 @@ const movesOn = q =>
   Boolean(q.results?.[state.you]?.tap?.hit);
 
 function autoNext(q) {
-  if (!movesOn(q) || autoNextFor === q.id) return;
+  const blitz = isBlitz(), result = q.results[state.you];
+  if (!blitz && !movesOn(q) || autoNextFor === q.id) return;
   autoNextFor = q.id;
-  setTimeout(() => {
-    if (state?.local &&
-      state.phase === 'reveal-scores' &&
-      state.question?.id === q.id &&
-      !document.querySelector('dialog[open]')) {
+  if (blitz && !result.tap?.hit && result.status !== 'skipped') cutClock();
+  const next = () => {
+    if (!state?.local || state.phase !== 'reveal-scores' || state.question?.id !== q.id) return;
+    if (!document.querySelector('dialog[open]')) {
       send({ type: 'next', questionId: q.id });
+    } else if (blitz) {
+      // There is no button to go on with, so it waits for the dialog to close.
+      setTimeout(next, 400);
     }
-  }, 1100);
+  };
+  // A miss stays long enough to see where the place was.
+  setTimeout(next, !blitz ? 1100 : result.tap?.hit ? 480 : 1250);
+}
+
+// The seconds a wrong tap costs, leaving the clock.
+function cutClock() {
+  const pill = $('#timer-pill');
+  pill.dataset.cut = `−${BLITZ_PENALTY}`;
+  pill.classList.remove('is-cut');
+  void pill.offsetWidth;
+  pill.classList.add('is-cut');
 }
 
 // When the answer on screen has been told: the stamp comes down then, and the score has finished counting.
@@ -1806,7 +1826,7 @@ function revealView(tell = false) {
 
   // A run that moves on by itself keeps the map still for a right answer; zooming in and out every second is tiring.
   const [x0, y0, x1, y1] = boxOf(r.target, points, r.targetPoint);
-  const still = tell && movesOn(q) && map.bring([[x0, y0], [x1, y1]], own);
+  const still = tell && (movesOn(q) || isBlitz()) && map.bring([[x0, y0], [x1, y1]], own);
   let ms = map.glideTo?.ms || 0;
   if (!still) {
     const frame = revealFrame(r, q, points, shown.length > 1);
@@ -1971,7 +1991,22 @@ function updateClock() {
   if (phase === 'countdown') setText('#map-overlay', String(remain));
   timerCue(q, remain, time);
 
-  if (single) {
+  // The lightning round counts down, and stands still while an answer is on screen.
+  const left = state.left == null ? null : Math.max(0, state.left - (phase === 'answering' ? Math.max(0, time - q.start) : 0));
+  if (left !== null) {
+    const tick = Math.ceil(left / 1000);
+    if (phase === 'answering' && !left) {
+      solo.expire().catch(error => message(error.message));
+      return;
+    }
+    setText('#timer-prefix', '');
+    setText('#clock', String(tick));
+    setText('#phase-label', '秒');
+    if (phase === 'answering' && tick <= 5 && cueKey !== `${state.code}:${tick}`) {
+      cueKey = `${state.code}:${tick}`;
+      sound.play('hurry');
+    }
+  } else if (single) {
     // Alone, the clock adds up the time spent answering and stands still while an answer is on screen.
     const spent = state.spent + (phase === 'answering' ? Math.max(0, time - q.start) : 0);
     setText('#timer-prefix', '');
@@ -1991,7 +2026,7 @@ function updateClock() {
     setText('#phase-label', { countdown: '秒後開始', answering: '秒', error: '計分失敗' }[phase] || '');
   }
   const running = !single && phase === 'answering';
-  $('#timer-pill')?.classList.toggle('is-urgent', running && !q.locked && remain <= 5);
+  $('#timer-pill')?.classList.toggle('is-urgent', left !== null ? left <= 10000 : running && !q.locked && remain <= 5);
   $('#timer-pill')?.classList.toggle('is-submitted', running && Boolean(q.locked));
   if (running && time >= q.deadline) {
     map.editable = false;
@@ -2174,7 +2209,7 @@ function renderCoach() {
 // Tap games say what a tap does until there is a pin, then what to do with it.
 function tapKicker(points = map?.points || []) {
   const what = { county: '點出這個縣市', town: '點出這個鄉鎮市區', village: '點出這個村里', landmark: '點出景點位置' }[state.settings.challenge];
-  return points.length === 1 ? '選好了就按「就是這裡」' : what;
+  return points.length === 1 && !isBlitz() ? '選好了就按「就是這裡」' : what;
 }
 
 // The region a pin landed in, when the map knows the shapes in play.
@@ -2426,7 +2461,7 @@ function renderResults() {
       resultKey = key;
       const results = state.history.map(q => q.results[state.you]);
       const skips = results.filter(r => r.status === 'skipped').length;
-      if (state.settings.count === SURVIVAL) {
+      if ([SURVIVAL, BLITZ].includes(state.settings.count)) {
         rememberQuestions(state.settings.challenge, state.history.map(q => q.regionId));
       }
       const daily = state.daily ? dailyResult(mine) : null;
@@ -2636,7 +2671,7 @@ function resultActions(daily) {
     ? button('daily-other', `接著玩「${playTitle(otherPlay())}」的五題`, 'primary')
     : daily ? '' : button('replay', '再玩一局', 'primary');
   // Circling has no whole-county sweep, so there the other play can be a shorter game: say so on the button.
-  const other = daily ? null : fixSelection({ ...state.settings, play: otherPlay() }, 'single');
+  const other = daily || isBlitz() ? null : fixSelection({ ...state.settings, play: otherPlay() }, 'single');
   const asks = other && other.count !== SURVIVAL && questionCount(other);
   return `${first}${challenge ? button('challenge', '挑戰朋友', first ? 'is-challenge' : 'primary') : ''}${button('share', '分享成績')}${button('copy-result', '複製成績')}${other
     ? button('switch-play', `改玩「${playTitle(otherPlay())}」${asks && asks !== state.history.length ? ` ${asks} 題` : ''}`)
@@ -2817,7 +2852,11 @@ async function openPicture({ look = INK.theme, kind = 'quiet' } = {}) {
     // A room's state is a new object after every sync, so only its phase tells whether the results are still there.
     const shape = !state;
     const current = () => run === pictureRun && (shape ? !state && shapes.finished : state?.phase === 'results');
-    canvas = shape ? shapes.picture(look, senderName()) : quiet ? quietPicture(look) : single ? await singlePicture(look, current) : roomPicture(look);
+    canvas = shape
+      ? shapes.picture(look, senderName())
+      : quiet
+        ? quietPicture(look)
+        : isBlitz() ? blitzPicture(look) : single ? await singlePicture(look, current) : roomPicture(look);
     if (!canvas || !current()) return;
     const { width, height } = canvas;
     const blob = await new Promise(done => canvas.toBlob(done, 'image/png'));
@@ -2867,6 +2906,16 @@ function quietPicture(look) {
     undefined,
     look
   );
+}
+
+function blitzPicture(look) {
+  return blitzImage(data, {
+    settings: state.settings,
+    sender: senderName(),
+    record: gameRecord,
+    results: state.history.map(q => q.results[state.you]),
+    names: state.history.map(questionName)
+  }, undefined, look);
 }
 
 function roomPicture(look) {
@@ -3090,6 +3139,11 @@ document.addEventListener('click', async e => {
       }
       const picked = [...PRESETS, ...TAP_PRESETS].find(p => p.id === button.dataset.preset)?.settings;
       if (!picked) return;
+      if (picked.count === BLITZ) {
+        nickname = $('#setup')?.elements.nickname?.value.trim() || nickname;
+        await startBlitz(picked);
+        return;
+      }
       const preset = picked.county === 'random' ? { ...picked, county: randomCounty(settings.county) } : picked;
       nickname = $('#setup')?.elements.nickname?.value.trim() || nickname;
       settings = fixSelection({ ...defaultSettings, ...preset }, 'single');
@@ -3260,6 +3314,8 @@ document.addEventListener('click', async e => {
     } else if (action === 'replay') {
       if (!state) {
         await startShapes();
+      } else if (isBlitz()) {
+        await startBlitz(state.settings);
       } else if (state.local) {
         settings = fixSelection({ ...state.settings }, 'single');
         await runLocal();
@@ -3377,6 +3433,12 @@ function showShapeResults() {
   shapes.drawCards();
 }
 
+// The lightning round is a trip of its own: it leaves the itinerary in the form alone.
+async function startBlitz(trip) {
+  const wanted = { ...defaultSettings, ...trip };
+  await runLocal(selectQuestions(defaultData, wanted, Math.random, 'single', recentQuestions(wanted.challenge)));
+}
+
 // A daily plan brings its own settings and questions and leaves the itinerary in the form alone.
 async function runLocal(plan = null) {
   const generation = ++bootstrapGeneration;
@@ -3447,8 +3509,8 @@ async function runLocal(plan = null) {
       : selectQuestions(data, settings, Math.random, 'single', recentQuestions(settings.challenge));
     const s = selected.settings;
     if (!plan) settings = { ...s };
-    // Survival games remember only the questions actually played, when the game ends.
-    if (s.count !== SURVIVAL) rememberQuestions(s.challenge, selected.questions);
+    // Survival and the lightning round remember only the questions actually played, when the game ends.
+    if (![SURVIVAL, BLITZ].includes(s.count)) rememberQuestions(s.challenge, selected.questions);
     const engine = bootstrapEngine = new SoloEngine(
       staticManifest,
       data,
@@ -3505,9 +3567,7 @@ async function runLocal(plan = null) {
     vectorController?.abort();
     vectorView = null;
     $('#lobby').innerHTML =
-      `<div class="card"><h1>載入失敗</h1><p role="alert">${esc(error.message)}</p><div class="row"><button class="primary" data-action="retry-local-load">重試</button>${clueFailure &&
-        !plan?.date &&
-        !plan?.rival
+      `<div class="card"><h1>載入失敗</h1><p role="alert">${esc(error.message)}</p><div class="row"><button class="primary" data-action="retry-local-load">重試</button>${clueFailure && !plan
         ? '<button data-action="use-hard">改用高手模式</button>'
         : ''}<button data-action="back-home">返回首頁</button></div></div>`;
     focusHeading('#lobby h1');
@@ -3626,11 +3686,12 @@ async function copyResult(button) {
     : `${me?.rank == null
       ? '本局無有效名次'
       : `第 ${me.rank} 名／${state.standings.length} 人 · ${me.points} 點`}${average ? ` · ${average}` : ''}`;
+  const blitz = isBlitz();
   const text = shareText({
-    heading: `圈出台灣｜${challengeScope(data, state.settings)}${state.settings.difficulty === 'hard' ? '・高手模式' : ''}`,
+    heading: `圈出台灣｜${blitz ? BLITZ_TITLE : challengeScope(data, state.settings)}${state.settings.difficulty === 'hard' ? '・高手模式' : ''}`,
     results,
     challenge,
-    summary,
+    summary: blitz ? outcomeLine(done) : summary,
     url: externalUrl(`${location.origin}/`)
   });
   await copyScore(text, button);
@@ -3668,7 +3729,9 @@ try {
         renderEstimate(points);
       }
 
-      if (immediate || state?.mode === 'multi') {
+      if (immediate && isBlitz() && points.length) {
+        flushDraft(true);
+      } else if (immediate || state?.mode === 'multi') {
         flushDraft();
       } else if (!draftTimer) {
         draftTimer = setTimeout(() => flushDraft(), 160);

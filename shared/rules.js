@@ -24,11 +24,17 @@ export const SURVIVAL = 50;
 export const SURVIVAL_LIVES = 3;
 // Single-player sweep of one county: tap every town in it, timed in total. The largest county has 38.
 export const SWEEP = 40;
+// Single-player lightning round: 90 seconds, one tap a question on the whole island. The count is also how many are drawn, more
+// than anyone gets through. The clock stands still while an answer is shown; a wrong tap costs some of it, a skip does not.
+export const BLITZ = 90;
+export const BLITZ_PENALTY = 3;
+export const blitzAllowed = s => isTap(s) && s.challenge === 'landmark' && s.scope === 'mainland';
 export const sweepAllowed = s => isTap(s) && s.challenge === 'town' && s.scope === 'county';
 // Runs over a whole set of places, played against the clock.
 export const isTimed = s => [COUNTY_TOUR, SWEEP].includes(s?.count);
 export const countAllowed = (count, mode, challenge, s = {}) => COUNTS[mode]?.includes(count) ||
-  (mode === 'single' && ((challenge === 'county' && count === COUNTY_TOUR) || count === SURVIVAL || (count === SWEEP && sweepAllowed({ ...s, challenge }))));
+  (mode === 'single' && ((challenge === 'county' && count === COUNTY_TOUR) || count === SURVIVAL ||
+    (count === SWEEP && sweepAllowed({ ...s, challenge })) || (count === BLITZ && blitzAllowed({ ...s, challenge }))));
 // A miss: a landmark circle that does not contain the point, a region at 50% or less, or a tap that is wrong or too far;
 // skips count too.
 export const isMiss = (result, challenge) => !result || !['valid', 'ok'].includes(result.status) ||
