@@ -4,13 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { loadCatalog } from '../server/catalog.js';
 import { FOOTPRINT_KEY } from '../public/footprints.js';
 import { pageCode } from './source.js';
+import { mockPath2D } from './canvas.js';
 
 const catalog = loadCatalog(), data = catalog.publicData();
 const townsIn = county => data.regions.filter(r => r.level === 'town' && r.county === county);
 const TAINAN = '67000', CHIAYI = '10020';
 
 globalThis.devicePixelRatio = 2;
-globalThis.Path2D ??= class { moveTo() {} lineTo() {} closePath() {} };
 globalThis.requestAnimationFrame = run => {
   globalThis.drawing = run;
   return 1;
@@ -59,7 +59,8 @@ function setUp(prints, { fails = [] } = {}) {
   return { map, asked, picked, paper };
 }
 
-test('足跡地圖：只下載去過的縣市，點開哪個縣市才拿哪個', async () => {
+test('足跡地圖：只下載去過的縣市，點開哪個縣市才拿哪個', async t => {
+  mockPath2D(t);
   const none = setUp({});
   await settle();
   assert.deepEqual(none.asked, ['county']);
@@ -73,7 +74,8 @@ test('足跡地圖：只下載去過的縣市，點開哪個縣市才拿哪個',
   assert.deepEqual(some.asked, ['county', `town-${TAINAN}`, `town-${CHIAYI}`], 'and each only once');
 });
 
-test('足跡地圖：只寫去過的鄉鎮；沒去過的名字哪裡都不出現', async () => {
+test('足跡地圖：只寫去過的鄉鎮；沒去過的名字哪裡都不出現', async t => {
+  mockPath2D(t);
   const towns = townsIn(TAINAN), been = towns.slice(3, 6);
   const { map, paper } = setUp(Object.fromEntries(been.map(t => [t.id, { tap: 100 }])));
   await settle();
@@ -87,7 +89,8 @@ test('足跡地圖：只寫去過的鄉鎮；沒去過的名字哪裡都不出�
   for (const word of paper.words) assert.ok(been.some(t => t.label === word), word);
 });
 
-test('足跡地圖：點縣市、點鄉鎮、點海面', async () => {
+test('足跡地圖：點縣市、點鄉鎮、點海面', async t => {
+  mockPath2D(t);
   const { map, picked, paper } = setUp({ [townsIn(TAINAN)[0].id]: { tap: 100 } });
   await settle();
   const press = ([x, y]) => paper.listeners.click({
@@ -110,7 +113,8 @@ test('足跡地圖：點縣市、點鄉鎮、點海面', async () => {
   assert.equal(picked.pop(), null);
 });
 
-test('足跡地圖：載入失敗照樣開得起來，再點一次會重試；關掉就放掉圖資與畫布', async () => {
+test('足跡地圖：載入失敗照樣開得起來，再點一次會重試；關掉就放掉圖資與畫布', async t => {
+  mockPath2D(t);
   const [town] = townsIn(TAINAN);
   const broken = setUp({ [town.id]: { tap: 100 } }, { fails: ['county', `town-${TAINAN}`] });
   await settle();

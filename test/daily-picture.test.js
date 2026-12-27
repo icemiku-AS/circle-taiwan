@@ -4,6 +4,7 @@ import { loadCatalog } from '../server/catalog.js';
 import { dailyPlan } from '../public/daily.js';
 import { dailyImage, scoreImage } from '../public/share.js';
 import { pageCode } from './source.js';
+import { mockPath2D } from './canvas.js';
 
 const catalog = loadCatalog(), data = catalog.publicData();
 const byId = catalog.byId;
@@ -41,7 +42,6 @@ function draw(run) {
       return page.canvas;
     }
   };
-  globalThis.Path2D ??= class { moveTo() {} lineTo() {} closePath() {} };
   try {
     run();
   } finally {
@@ -59,7 +59,8 @@ const dates = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-25', '2026-12-
 const [west, south, east, north] = data.bounds;
 const coast = new Set([...data.land.flat(2), [-(west + east) / 2, -(south + north) / 2]].map(String));
 
-test('無雷成績圖：每一種日子、圈與點、日與夜，都寫不出題目、地名和座標', () => {
+test('無雷成績圖：每一種日子、圈與點、日與夜，都寫不出題目、地名和座標', t => {
+  mockPath2D(t);
   const places = new Set(data.regions.filter(r => ['county', 'town'].includes(r.level)).flatMap(r => [r.name, r.label]));
   for (const date of dates) {
     for (const play of ['circle', 'tap']) {
@@ -90,7 +91,8 @@ test('無雷成績圖：每一種日子、圈與點、日與夜，都寫不出�
   }
 });
 
-test('無雷成績圖：同樣的成績、不同的題目，畫出來完全一樣', () => {
+test('無雷成績圖：同樣的成績、不同的題目，畫出來完全一樣', t => {
+  mockPath2D(t);
   // Two Wednesdays, two Mondays and two Tuesdays ask for the same kind of place.
   for (const [one, other] of [['2026-12-23', '2026-12-30'], ['2026-12-21', '2026-12-28'], ['2026-12-22', '2026-12-29']]) {
     for (const play of ['circle', 'tap']) {
@@ -106,7 +108,8 @@ test('無雷成績圖：同樣的成績、不同的題目，畫出來完全一�
   }
 });
 
-test('無雷成績圖：對照組確實抓得到，一般成績圖會寫出題目', () => {
+test('無雷成績圖：對照組確實抓得到，一般成績圖會寫出題目', t => {
+  mockPath2D(t);
   const plan = dailyPlan(data, '2026-12-25', 'tap'), asked = plan.questions.map(id => byId.get(id));
   const history = asked.map((region, i) => ({
     id: `q${i}`, name: region.name, officialName: region.officialName, points: [region.point], target: null, targetPoint: region.point, neutral: [],
@@ -117,7 +120,8 @@ test('無雷成績圖：對照組確實抓得到，一般成績圖會寫出題�
   assert.ok(asked.some(region => words.join('\n').includes(region.name)));
 });
 
-test('無雷成績圖：第一天不寫連續；只有今日五題可以切換，預設無雷，交出去的成績不含位置', () => {
+test('無雷成績圖：第一天不寫連續；只有今日五題可以切換，預設無雷，交出去的成績不含位置', t => {
+  mockPath2D(t);
   const plan = dailyPlan(data, '2026-12-26', 'circle');
   const { words } = draw(() => dailyImage(data, { settings: plan.settings, daily: plan, sender: '', streak: 1, results }));
   assert.ok(!words.join('').includes('連續'));
@@ -131,7 +135,8 @@ test('無雷成績圖：第一天不寫連續；只有今日五題可以切換�
   assert.doesNotMatch(bare, /nearestPoint|distance|point/i);
 });
 
-test('無雷成績圖：沒有分數的作廢題寫一槓，其他題照常，不會畫不出來', () => {
+test('無雷成績圖：沒有分數的作廢題寫一槓，其他題照常，不會畫不出來', t => {
+  mockPath2D(t);
   for (const [date, play] of [['2026-12-21', 'circle'], ['2026-12-21', 'tap'], ['2026-12-25', 'tap']]) {
     const plan = dailyPlan(data, date, play);
     for (const score of [undefined, null, NaN]) {

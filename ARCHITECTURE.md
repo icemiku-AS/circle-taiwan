@@ -40,7 +40,7 @@ flowchart LR
 
 靜態圖資分兩份：計分 Worker 下載精確的 `answerPacks`（縣市與鄉鎮各一包，單人只先準備後五題）與 `land`；地圖下載精簡的 `outlines`、題目清單裡的海岸線，以及全島視角專用的 `clues.island`。村里名單 `villages` 在選了村里或進入多人房時才下載。`_headers` 每條規則只能有一個 `*`，兩個會被 Cloudflare 忽略。
 
-景點中繼資料使用 `level: 'landmark'`、`packs`（熱門、畢旅與主題題包）、`countyPick`（縣市精選 20 題），答案以單一靜態壓縮包 `{ id, kind: 'landmark', point }` 提供。全島可選任一題包或全部；指定縣市只開放縣市精選或全部，舊設定的 `classic` 視為熱門。點資料不進入行政區多邊形處理；共用 Worker 依題型選擇 scorer，解包後只保留當局題目。
+景點中繼資料使用 `level: 'landmark'`、`packs`（熱門、畢旅與主題題包）、`countyPick`（縣市精選 20 題），答案以單一靜態壓縮包 `{ id, kind: 'landmark', point }` 提供。全島可選任一題包或全部；指定縣市只開放縣市精選或全部。建置時只接受格式版本 3 的景點成品。點資料不進入行政區多邊形處理；共用 Worker 依題型選擇 scorer，解包後只保留當局題目。
 
 `scope` 與 `pool` 決定題池，`difficulty` 決定地圖線索。景點兩種難度共用邊界：全島重用縣市包，指定縣市再讀取該縣鄉鎮包；初階另接既有地形、河川與道路管線，高階只保留邊界；畫面上初階是預設，高階叫「高手模式」。背景 canvas 快取底圖，鄉鎮包只保留最近使用的一縣；線索不改變計分。底圖依遠近簡化：每像素超過 200 m 時只畫地形、15 km 以上的河段與大水域，不畫道路；35–200 m 用既有圖塊，線條越遠越淡（`map.js` 的 `lineFade`）；更近時全部畫出。
 
@@ -60,7 +60,7 @@ flowchart LR
 
 ## 多人發布與房間生命週期
 
-- `npm run release -- --output <空目錄>` 每次產生新的 `releaseId`。首頁、`environment.json`、`release.json` 與 `/api/health` 應一致。只發布這次建置的資產、Worker 和套好 schema 的空白 D1，復原包另存。
+- `npm run release -- --output <空目錄>` 每次產生新的 `releaseId`。首頁、`environment.json`、`release.json` 與 `/api/health` 應一致。資料表結構相同時可沿用現有 D1，透過發布識別碼隔開不同版本的房間。新建資料庫時須先套用資料表結構。前一版發布包另存供回復。
 - 協定 4 從當前頁面的 `data-release-id` 取得識別碼。`/api/room` 和 `/api/round` 都帶 `X-Circle-Release`。Worker 先驗證，再存取 D1。缺少識別碼回 410，舊分頁會在下次同步時停止輪詢。識別碼不同回 409，重整後才能重新連線。識別碼公開，玩家身分仍以房間 token 驗證。
 - Worker 以建置時的圖資、規則、執行環境和發布識別碼寫入 `rooms.versions`。即使資料庫中有前版房間，也不能加入、恢復或讀取其答案。每次發布上限 64 間，開房在同一條 SQL 內檢查上限及新增房間。重送優先回傳原收據，只有房號碰撞且仍有空間才重抽。
 - GET、POST 輪詢與恢復連線共用一次 D1 批次查詢，同時核對房間、有效玩家和可見的成績。房主關房時一併清除成員和答案。逾期房間分批清除。

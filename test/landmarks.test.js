@@ -9,7 +9,7 @@ const engine = createScoring(clipping, fallback);
 const square = [[0, 0], [10, 0], [10, 10], [0, 10]];
 const geometry = [[square]];
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.01, `${actual} != ${expected}`);
-const scoreAt = (point, points = square, options) => engine.prepareLandmarkScorer(point)(points, options);
+const scoreAt = (point, points = square) => engine.prepareLandmarkScorer(point)(points);
 
 test('S 曲線：滿分、保底、中點與參考值', () => {
   const { minAreaM2: min, maxAreaM2: max } = LANDMARK_RULES;
@@ -40,7 +40,7 @@ test('S 曲線：拒絕無效面積與規則，幾何有效性門檻獨立', () 
 
 test('縣市尺度：滿分與中點不變，圈滿全縣保底，其他設定不影響曲線', () => {
   for (const areaM2 of [60e6, 4600e6]) {
-    const settings = { challenge: 'landmark', scope: 'county', pool: 'classic', difficulty: 'easy' };
+    const settings = { challenge: 'landmark', scope: 'county', pool: 'popular', difficulty: 'easy' };
     const rules = landmarkRulesForSettings(settings, areaM2);
     assert.equal(rules.minAreaM2, LANDMARK_RULES.minAreaM2); assert.equal(rules.maxAreaM2, areaM2);
     assert.equal(landmarkScoreForArea(rules.minAreaM2, rules), 100);
@@ -127,7 +127,7 @@ test('原筆跡不變、完整面積不裁陸地，投影座標量級結果一�
   const result = scoreAt([250013, 2600005], shifted);
   near(result.landmark.areaM2, 100); near(result.landmark.outsideDistanceM, 3);
   assert.equal(result.landmark.hit, false);
-  assert.equal(scoreAt([5, 5], square, { comparison: false }).answer, undefined);
+  assert.deepEqual(first.answer, engine.normalizeStroke(square));
 });
 
 test('空筆畫、退化及輸入邊界不會產生假命中或 NaN', () => {
@@ -156,10 +156,13 @@ test('景點沿用指定例外備援，未知錯誤拋出且不記成 0 分', ()
 });
 
 test('行政區 IoU 契約與多人保底排名維持原規則', () => {
-  const old = engine.scoreAnswer(square, geometry, geometry);
-  assert.equal(old.score, 100); assert.equal(old.status, 'valid');
-  assert.deepEqual(old.breakdown, { hit: 100, extra: 0, miss: 0 });
-  assert.equal(old.landmark, undefined);
+  const score = engine.prepareScorer(geometry, geometry);
+  const result = score(square);
+  assert.equal(result.score, 100);
+  assert.equal(result.status, 'valid');
+  assert.deepEqual(result.breakdown, { hit: 100, extra: 0, miss: 0 });
+  assert.equal(result.landmark, undefined);
+  assert.deepEqual(score([]).miss, result.hit);
   const rows = standings([{ id: 'a' }, { id: 'b' }], [{ results: {
     a: { status: 'ok', score: 10, elapsed: 1000 }, b: { status: 'ok', score: 0, elapsed: 1000 }
   } }], 20, 'multi');

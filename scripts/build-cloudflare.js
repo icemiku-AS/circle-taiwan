@@ -26,7 +26,7 @@ async function bundleRooms(out,filename,{releaseId,dataVersion,runtimeVersion}) 
   const index=join(out,'client/index.html'),html=await readFile(index,'utf8');
   assert.match(html,/<html /);
   await writeFile(index,html.replace('<html ',`<html data-release-id="${releaseId}" `));
-  const environment={multiplayer:'local',url:null,transport:'poll',protocol:4,releaseId};
+  const environment = { multiplayer: 'local', url: null, protocol: 4, releaseId };
   await writeFile(join(out,'client/environment.json'),JSON.stringify(environment));
   const bundle=await build({stdin:{contents:`import {createFreeWorker} from './server/free-rooms.js'; export default createFreeWorker(${config});`,resolveDir:process.cwd()},
     outfile:join(out,filename),bundle:true,format:'esm',platform:'browser',target:'es2022',metafile:true,logLevel:'warning'});

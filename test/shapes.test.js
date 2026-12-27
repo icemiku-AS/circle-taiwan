@@ -7,6 +7,7 @@ import {
   ALIKE, ROUND, SHAPE_CHOICES, SHAPE_ROUNDS, SHAPE_SETTINGS, askable, choicesFor, pairOf, shapeOutcome, shapePlan, shapeResult
 } from '../public/shapes.js';
 import { pageCode } from './source.js';
+import { mockPath2D } from './canvas.js';
 
 const catalog = loadCatalog(), data = catalog.publicData(), regions = data.regions;
 const byId = new Map(regions.map(r => [r.id, r]));
@@ -149,7 +150,6 @@ test('看形狀：成績數答對幾題，再比時間；最佳紀錄不和其�
 });
 
 // A canvas that keeps its words and how many shapes were drawn.
-globalThis.Path2D ??= class { moveTo() {} lineTo() {} closePath() {} };
 function paper() {
   const words = [], drawn = [];
   const c = new Proxy({}, {
@@ -164,7 +164,8 @@ function paper() {
 
 const outline = id => ({ id, geometry: catalog.byId.get(id).geometry });
 
-test('看形狀：作答前只有輪廓，沒有地名也沒有鄰居；答完才放回地圖並寫上名字', async () => {
+test('看形狀：作答前只有輪廓，沒有地名也沒有鄰居；答完才放回地圖並寫上名字', async t => {
+  mockPath2D(t);
   const { boundsOf, drawShape, fitTo, stampCorner } = await import('../public/shape-map.js');
   const around = towns.filter(t => t.county === '67000').map(t => outline(t.id));
   const place = { ...around[3], label: '安平區', around, taken: { ...around[9], label: '新營區' } };

@@ -10,7 +10,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import clipping from 'polygon-clipping';
 import { area, createScoring, locatePointInGeometry, landmarkRulesForSettings, tapRulesForSettings } from '../shared/scoring.js';
 import { questionPool, LANDMARK_PACKS, POOLS, POOL_NAMES, COUNTY_POOLS, SURVIVAL } from '../shared/rules.js';
-import { loadCatalog } from '../server/catalog.js';
+import { createCatalog, loadCatalog } from '../server/catalog.js';
 import { CONTENT_SECURITY_POLICY } from '../server/static.js';
 import { buildFreeLocal, buildFreeRelease } from '../scripts/build-cloudflare.js';
 import { createSoloRecord, selectQuestions, SoloGame } from '../public/solo-game.js';
@@ -27,6 +27,18 @@ const catalog = loadCatalog(), data = catalog.publicData();
 const { prepareLandmarkScorer } = createScoring(clipping);
 const PACK_SIZES = { popular: 100, trip: 91, night: 44, oldstreet: 60, rail: 48, spring: 24, temple: 62, museum: 58 };
 const square = ([x, y], radius = 100) => [[x - radius, y - radius], [x + radius, y - radius], [x + radius, y + radius], [x - radius, y + radius]];
+
+test('景點成品只接受版本 3，應有的題包、縣市精選和正式名稱不能漏填', () => {
+  const place = { id: 'landmark', county: 'county', point: [1, 1], packs: [], countyPick: false, officialName: '測試地標' };
+  const map = { regions: [{ id: 'county', level: 'county', geometry: [] }], bounds: [0, 0, 2, 2], manifest: { version: 'map' } };
+  const build = (schemaVersion, fields) =>
+    createCatalog(map, { schemaVersion, version: 'test', landmarks: [{ ...place, ...fields }] });
+  assert.throws(() => build(1), /格式版本/);
+  for (const key of ['packs', 'countyPick', 'officialName']) {
+    assert.throws(() => build(3, { [key]: undefined }), /精選或名稱/);
+  }
+  assert.equal(build(3).byId.get(place.id).countyPick, false);
+});
 
 test('正式題庫：審過的 1662 題、熱門 100 與題包、縣市各 20 題，來源版本一致', async () => {
   const landmarks = await json('data/landmarks.json'), manifest = await json('data/landmarks-manifest.json');
@@ -205,6 +217,7 @@ test('單人：命中／未命中／跳過、揭曉與結算皆保留景點資�
     const review = await game.review(q.id);
     assert.deepEqual(review.targetPoint, point);
     assert.ok(Array.isArray(review.answer));
+    assert.ok(!Object.hasOwn(q.result, 'answer'));
     assert.equal(q.result.score, i ? 0 : 100);
     assert.equal(q.result.status, i >= 2 ? 'skipped' : 'valid');
     if (i < 2) {
@@ -273,7 +286,12 @@ async function checkLighterDownloads(client, manifest, unpack) {
   // The built scoring worker, run here against the built files, agrees with the exact shapes; long games fetch ahead only so far.
   const fetched = [], previous = { fetch: globalThis.fetch, self: globalThis.self };
   globalThis.fetch = async url => { fetched.push(url); return new Response(await readFile(join(client, url))); };
-  const waiting = new Map(); globalThis.self = globalThis; globalThis.polygonClipping = clipping; globalThis.polyclip = await import('polyclip-ts'); globalThis.postMessage = message => waiting.get(message.id)(message);
+  const waiting = new Map();
+  globalThis.self = globalThis;
+  globalThis.polygonClipping = clipping;
+  // A UMD bundle loaded as a module writes its exports onto this object.
+  globalThis.polyclip = { ...await import('polyclip-ts') };
+  globalThis.postMessage = message => waiting.get(message.id)(message);
   try {
     await import(pathToFileURL(join(client, 'runtime', manifest.runtimeVersion, 'solo-worker.js')).href);
     let id = 0; const ask = message => new Promise(resolve => { waiting.set(++id, resolve); globalThis.onmessage({ data: { id, ...message } }); });
@@ -352,7 +370,7 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   assert.deepEqual(directives, { 'default-src': ["'self'"], 'connect-src': ["'self'"], 'object-src': ["'none'"], 'base-uri': ["'none'"], 'frame-ancestors': ["'none'"],
     'script-src': ["'self'", 'https://static.cloudflareinsights.com/beacon.min.js', 'https://static.cloudflareinsights.com/beacon.min.js/'],
     'img-src': ["'self'", 'data:', 'blob:', 'https://hits.sh'] });
-  assert.equal(release.preserved, null);
+  assert.deepEqual(await readFile(join(releaseClient, 'license.txt')), await read('LICENSE'));
   assert.deepEqual(await readdir(join(releaseClient, 'runtime')), [release.runtimeVersion]);
   assert.deepEqual((await readdir(join(releaseClient, 'assets'))).sort(), [release.fingerprint, 'blobs', 'current.json'].sort());
   assert.equal(release.runtimeVersion, manifest.runtimeVersion);
@@ -360,7 +378,7 @@ test('打包：景點獨立答案包；Cloudflare 僅入口、收件 API、規�
   assert.notEqual(release.releaseId, built.releaseId);
   for (const [root, file, releaseId] of [[out, 'server.js', built.releaseId], [release.directory, 'worker.js', release.releaseId]]) {
     const env = JSON.parse(await readFile(join(root, 'client/environment.json')));
-    assert.equal(env.releaseId, releaseId);
+    assert.deepEqual(env, { multiplayer: 'local', url: null, protocol: 4, releaseId });
     const html = await readFile(join(root, 'client/index.html'), 'utf8');
     assert.equal(html.match(/<html data-release-id="([^"]+)"/)?.[1], releaseId);
     const { default: api } = await import(pathToFileURL(join(root, file)));

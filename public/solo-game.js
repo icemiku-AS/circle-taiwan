@@ -250,9 +250,7 @@ export class SoloGame {
 
   async calculateReview(q) {
     const value = await this.engine.score(q.regionId, q.points, this.data.playBounds);
-    // Older compatible workers also return an unused clipped-answer geometry.
-    const { answer, ...summary } = value.result;
-    const result = { ...summary, elapsed: Math.max(0, q.submittedAt - q.start) };
+    const result = { ...value.result, elapsed: Math.max(0, q.submittedAt - q.start) };
     if (q.skipped) {
       result.status = 'skipped';
       result.score = 0;

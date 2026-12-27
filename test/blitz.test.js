@@ -9,6 +9,7 @@ import { blitzImage, headline, outcomeLine, outcomeText, tripLines } from '../pu
 import { SoloGame, createSoloRecord, selectQuestions } from '../public/solo-game.js';
 import { TAP_PRESETS, defaultSettings } from '../public/trips.js';
 import { pageCode } from './source.js';
+import { mockPath2D } from './canvas.js';
 
 const catalog = loadCatalog(), data = catalog.publicData();
 const trip = { ...defaultSettings, ...TAP_PRESETS.find(p => p.id === 'tap-blitz').settings };
@@ -127,7 +128,8 @@ test('閃電戰：成績是答對幾題，不比平均；紀錄自己一份', ()
   assert.equal(keepBest(trip, outcome(trip, [hit, hit, hit]), storage).record, true);
 });
 
-test('閃電戰：成績圖一題一格，題數多也放得下', () => {
+test('閃電戰：成績圖一題一格，題數多也放得下', t => {
+  mockPath2D(t);
   const words = [], c = new Proxy({}, {
     get: (target, key) => key in target ? target[key] : (...args) => {
       if (key === 'fillText') words.push(String(args[0]));
@@ -136,7 +138,6 @@ test('閃電戰：成績圖一題一格，題數多也放得下', () => {
     set: (target, key, value) => Reflect.set(target, key, value)
   });
   const kept = globalThis.document, canvas = { getContext: () => c };
-  globalThis.Path2D ??= class { moveTo() {} lineTo() {} closePath() {} };
   globalThis.document = { createElement: () => canvas };
   try {
     const results = Array.from({ length: 41 }, (_, i) => [hit, miss, skip][i % 3]);

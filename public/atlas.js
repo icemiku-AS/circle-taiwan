@@ -144,7 +144,7 @@ export class Atlas {
     this.box = box.height;
     this.bias = bias;
     // u = user units per screen pixel; marks, text and offsets are sized in pixels through it.
-    const u = this.u = span / Math.min(box.height, box.width * span / width);
+    const u = span / Math.min(box.height, box.width * span / width);
     this.svg.style.setProperty('--u', u.toFixed(3));
     this.svg.querySelector('.atlas-shadow').setAttribute(
       'transform',

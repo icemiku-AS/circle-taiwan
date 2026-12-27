@@ -16,7 +16,7 @@ function plan(input) {
   const s = input.settings, q = input.questions;
   if (!s || !PLAYS.includes(s.play ?? 'circle') || !COUNTS.multi.includes(s.count) || !TIMES.includes(s.seconds) || !Number.isInteger(s.capacity) || s.capacity < 2 || s.capacity > 8 ||
     !['county', 'town', 'village', 'landmark'].includes(s.challenge) || !['easy', 'hard'].includes(s.difficulty) || !['mainland', 'county', 'town'].includes(s.scope)) throw fail('遊戲設定無效');
-  const pool = s.challenge === 'landmark' && s.pool !== 'classic' ? s.pool ?? 'popular' : 'popular';
+  const pool = s.challenge === 'landmark' ? s.pool ?? 'popular' : 'popular';
   if (s.challenge === 'landmark' && (!POOLS.includes(pool) || !['mainland', 'county'].includes(s.scope) ||
     (s.scope === 'county' && (!COUNTY_POOLS.includes(pool) || typeof s.county !== 'string' || !/^[0-9]{5}$/.test(s.county))))) throw fail('景點設定無效');
   if (!Array.isArray(q) || !q.length || q.length > s.count || new Set(q).size !== q.length || q.some(id => typeof id !== 'string' || !/^[\w-]{1,40}$/.test(id))) throw fail('題目清單無效');
@@ -71,7 +71,8 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       host:players.find(p=>p.id===r.host_id)?.seat, you:me.seat, players:players.map(p=>[p.seat,p.ready,p.loaded_version===r.plan_version?1:0,p.left,p.answer_status||null]) };
     const response = { summary };
     if (includeDetails && Number(version) !== r.metadata_version) {
-      const questions = JSON.parse(r.questions), settings = JSON.parse(r.settings), ranking = { speedBonus:settings.speedBonus === true, play:settings.play };
+      const questions = JSON.parse(r.questions);
+      const settings = JSON.parse(r.settings);
       const roster = players.filter(p=>r.phase === 'lobby' ? !p.left : p.in_game).map(p=>({id:p.id,seat:p.seat,name:p.name,color:COLORS[p.seat],left:Boolean(p.left)}));
       const rows = answers.results;
       const rounds = [];
@@ -82,9 +83,11 @@ export function createFreeWorker({ releaseId, dataVersion, runtimeVersion, now =
       }
       for (const round of rounds) round.voided=Object.values(round.results).some(a=>a.status==='calculation_failed');
       const current = rounds.find(q=>q.id===r.round_id);
-      response.details = { code:r.code,settings,questions,versions:expected,players:roster,rounds,
-        roundStandings:current?standings(roster,[current],settings.seconds,'multi',RULES_VERSION,ranking):null,
-        cumulativeStandings:rounds.length?standings(roster,rounds,settings.seconds,'multi',RULES_VERSION,ranking):null };
+      response.details = {
+        code: r.code, settings, questions, versions: expected, players: roster, rounds,
+        roundStandings: current ? standings(roster, [current], settings.seconds, 'multi', settings) : null,
+        cumulativeStandings: rounds.length ? standings(roster, rounds, settings.seconds, 'multi', settings) : null
+      };
       // The reveal brings everyone's marks along, which saves each player a request per question; long strokes still go
       // through /api/round. points is stored JSON text, sent on as it is for the browser to parse.
       if (r.phase === 'reveal' && me.in_game) {

@@ -97,17 +97,12 @@ test('單人仍按吻合度與時間排序，原始分數嚴格大於 50 才計�
   assert.deepEqual(rows.map(p => [p.id, p.points, p.score, p.rank]), [['0', 0, 50, 1], ['1', 1, 50, 2]]);
 });
 
-test('既有 0.5 房間保留舊積分；圈選的 1.1 與 0.6～1.0 共用名次規則', () => {
+test('現行規則 1.3 的多人圈選同分並列，不比送出時間', () => {
   assert.equal(RULES_VERSION, 'circle-taiwan-1.3');
-  for (const version of ['circle-taiwan-0.6', 'circle-taiwan-0.7', 'circle-taiwan-0.8', 'circle-taiwan-0.9', 'circle-taiwan-1.0']) assert.deepEqual(
-    standings(roster(2), [round([95, 95])], 20, 'multi', RULES_VERSION),
-    standings(roster(2), [round([95, 95])], 20, 'multi', version));
-  const rows = standings(roster(2), [round([95, 95])], 20, 'multi', 'circle-taiwan-0.5');
-  assert.deepEqual(rows.map(p => [p.points, p.rank]), [[1, 1], [1, 2]]);
-  assert.equal(standings(roster(2), [round([50.001, 50])], 20, 'multi', 'circle-taiwan-0.5')[0].points, 1);
+  assert.deepEqual(multi([95, 95]).map(p => [p.points, p.rank]), [[10, 1], [10, 1]]);
 });
 
-test('景點 scope／pool／difficulty 獨立；題包、縣市精選與舊版 classic 相容', () => {
+test('景點範圍、題庫與難度獨立，拒絕已停用的題包名稱', () => {
   const regions = [
     { id: '10004', level: 'county', bounds: [1, 2, 3, 4] }, { id: '65000', level: 'county', bounds: [5, 6, 7, 8] },
     { id: 'town-a', level: 'town', county: '10004', bounds: [1, 2, 2, 3] },
@@ -132,8 +127,7 @@ test('景點 scope／pool／difficulty 獨立；題包、縣市精選與舊版 c
     }
   }
   assert.equal(validateSettings({ challenge: 'landmark' }, 'single', regions).pool, 'popular');
-  assert.equal(validateSettings({ challenge: 'landmark', pool: 'classic' }, 'single', regions).pool, 'popular');
-  for (const input of [{ scope: 'town' }, { pool: 'invalid' }, { pool: 'falls' }, { scope: 'county', county: '09020' }]) {
+  for (const input of [{ scope: 'town' }, { pool: 'classic' }, { pool: 'invalid' }, { pool: 'falls' }, { scope: 'county', county: '09020' }]) {
     assert.throws(() => validateSettings({ challenge: 'landmark', ...input }, 'single', regions));
   }
   const town = validateSettings({ challenge: 'town', scope: 'county', county: '10004', pool: 'all' }, 'single', regions);
@@ -197,11 +191,14 @@ test('快手加成：房間選項才生效，50 分以上最早送出者多 1 �
   assert.throws(() => validateSettings({ speedBonus: 'true', seconds: 20 }, 'multi', regions), /快手加成/);
   // round(): player i answers at (i + 1) seconds; player 0 scores below 50, so player 1 is the fastest qualifying answer.
   const plain = standings(roster(3), [round([40, 80, 95])], 20, 'multi');
-  const fast = standings(roster(3), [round([40, 80, 95])], 20, 'multi', RULES_VERSION, { speedBonus: true });
+  const fast = standings(roster(3), [round([40, 80, 95])], 20, 'multi', { speedBonus: true });
   const points = rows => Object.fromEntries(rows.map(p => [p.id, p.points]));
   assert.deepEqual(points(fast), { ...points(plain), 1: points(plain)[1] + 1 });
-  const tie = round([70, 70, 30]); tie.results[1].elapsed = tie.results[0].elapsed;
-  const tied = points(standings(roster(3), [tie], 20, 'multi', RULES_VERSION, { speedBonus: true })), untied = points(standings(roster(3), [tie], 20, 'multi'));
+  const tie = round([70, 70, 30]);
+  tie.results[1].elapsed = tie.results[0].elapsed;
+  const tied = points(standings(roster(3), [tie], 20, 'multi', { speedBonus: true }));
+  const untied = points(standings(roster(3), [tie], 20, 'multi'));
   assert.deepEqual(tied, { 0: untied[0] + 1, 1: untied[1] + 1, 2: untied[2] });
-  assert.deepEqual(points(standings(roster(2), [round([30, 40])], 20, 'multi', RULES_VERSION, { speedBonus: true })), points(standings(roster(2), [round([30, 40])], 20, 'multi')));
+  const low = standings(roster(2), [round([30, 40])], 20, 'multi', { speedBonus: true });
+  assert.deepEqual(points(low), points(multi([30, 40])));
 });

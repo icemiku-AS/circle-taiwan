@@ -133,23 +133,37 @@ export function createScoring(clipping, fallback) {
     const effectiveLand = neutral.length ? clip('difference', land, neutral) : land;
     const correct = clip('intersection', target, effectiveLand), correctArea = area(correct);
     if (!Number.isFinite(correctArea) || correctArea <= 0) throw new Error('答案圖資面積無效，請重新載入圖資');
-    return (points, { comparison = true } = {}) => {
+    return points => {
       const normalized = normalizeStroke(points);
-      const empty = { score: 0, status: points.length ? 'invalid' : 'unanswered', answer: [], hit: [], extra: [], miss: correct, breakdown: { hit: 0, extra: 0, miss: 100 } };
-      if (!normalized.length) return comparison ? empty : { score: empty.score, status: empty.status, breakdown: empty.breakdown };
+      if (!normalized.length) {
+        return {
+          score: 0, status: points.length ? 'invalid' : 'unanswered',
+          answer: [], hit: [], extra: [], miss: correct,
+          breakdown: { hit: 0, extra: 0, miss: 100 }
+        };
+      }
       const answer = clip('intersection', normalized, effectiveLand);
       const hit = answer.length ? clip('intersection', answer, correct) : [];
       const hitArea = area(hit), answerArea = area(answer), unionArea = answerArea + correctArea - hitArea;
       if (!Number.isFinite(unionArea) || unionArea <= 0) throw new Error('答案圖資面積無效，請重新載入圖資');
-      const summary = { score: Math.min(100, Math.max(0, hitArea / unionArea * 100)), status: 'valid',
-        breakdown: { hit: hitArea / unionArea * 100, extra: (answerArea - hitArea) / unionArea * 100, miss: (correctArea - hitArea) / unionArea * 100 } };
-      return comparison ? { ...summary, answer, hit, extra: answer.length ? clip('difference', answer, correct) : [], miss: clip('difference', correct, answer) } : summary;
+      return {
+        score: Math.min(100, Math.max(0, hitArea / unionArea * 100)),
+        status: 'valid',
+        breakdown: {
+          hit: hitArea / unionArea * 100,
+          extra: (answerArea - hitArea) / unionArea * 100,
+          miss: (correctArea - hitArea) / unionArea * 100
+        },
+        answer, hit,
+        extra: answer.length ? clip('difference', answer, correct) : [],
+        miss: clip('difference', correct, answer)
+      };
     };
   }
   function prepareLandmarkScorer(point, rules = LANDMARK_RULES) {
     const target = validatePoints([point])[0], settings = { ...rules };
     validateLandmarkRules(settings);
-    return (points, { comparison = true } = {}) => {
+    return points => {
       const answer = normalizeStroke(points), areaM2 = area(answer);
       if (!Number.isFinite(areaM2) || areaM2 < 0) throw new Error('圈選面積計算失敗');
       const result = { score: 0, status: points.length ? 'invalid' : 'unanswered',
@@ -160,8 +174,8 @@ export function createScoring(clipping, fallback) {
         result.status = 'valid'; result.score = hit ? landmarkScoreForArea(areaM2, settings) : 0;
         result.landmark = { hit, areaM2, outsideDistanceM, nearestPoint };
       }
-      return comparison ? { ...result, answer } : result;
+      return { ...result, answer };
     };
   }
-  return { normalizeStroke, prepareScorer, prepareLandmarkScorer, scoreAnswer: (points, target, land, neutral = []) => prepareScorer(target, land, neutral)(points) };
+  return { normalizeStroke, prepareScorer, prepareLandmarkScorer };
 }

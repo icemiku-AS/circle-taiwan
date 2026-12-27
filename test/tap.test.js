@@ -74,13 +74,14 @@ test('真實圖資：每個縣市和新竹縣的每個鄉鎮都有點得到的�
 
 test('多人點選：先比得分，同分比誰先送出；點對最少 6 點，點錯贏不了點對', () => {
   const roster = n => Array.from({ length: n }, (_, i) => ({ id: String(i) })), round = list => ({ results: Object.fromEntries(list.map(([score, elapsed, status = 'ok'], i) => [i, { score, elapsed, status }])) });
-  const tap = (players, rounds) => standings(roster(players), rounds, 10, 'multi', RULES_VERSION, { play: 'tap' }).map(p => [p.id, p.points, p.rank]);
+  const tap = (players, rounds) =>
+    standings(roster(players), rounds, 10, 'multi', { play: 'tap' }).map(p => [p.id, p.points, p.rank]);
   assert.deepEqual(tap(4, [round([[100, 3000], [100, 1200], [0, 500], [0, 10000, 'unanswered']])]), [['1', 10, 1], ['0', 8, 2], ['2', 0, 3], ['3', 0, 4]], 'a quick wrong answer earns nothing');
   assert.deepEqual(tap(3, [round([[0, 500], [0, 900], [0, 700]])]).map(r => r[1]), [0, 0, 0], 'nobody right, nobody scores');
   assert.deepEqual(tap(4, [round([[80, 3000], [60, 1200], [41, 500], [5, 900]])]).map(r => r[1]), [9, 6, 3, 0], 'places still go by distance');
   assert.deepEqual(tap(2, [round([[100, 2000], [100, 1999]])]), [['1', 10, 1], ['0', 6, 2]]);
   assert.deepEqual(tap(2, [round([[100, 2000], [100, 2000]])]), [['0', 10, 1], ['1', 10, 1]], 'an exact tie stays a tie');
-  const circle = standings(roster(2), [round([[100, 2000], [100, 1999]])], 20, 'multi', RULES_VERSION);
+  const circle = standings(roster(2), [round([[100, 2000], [100, 1999]])], 20, 'multi');
   assert.deepEqual(circle.map(p => [p.points, p.rank]), [[10, 1], [10, 1]], 'circle games still ignore time');
   assert.equal(RULES_VERSION, 'circle-taiwan-1.3');
 });

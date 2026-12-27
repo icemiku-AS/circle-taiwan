@@ -117,7 +117,6 @@ let footprints = null;
 let shapes = null;
 let socket;
 let state;
-let session;
 let mode = 'single';
 let settings = { ...defaultSettings };
 let nickname = NO_NAME;
@@ -1145,7 +1144,6 @@ function connect(hello) {
     if (replaced()) return;
     const value = JSON.parse(event.data);
     if (value.type === 'session') {
-      session = value;
       persistSession(value);
     } else if (value.type === 'state') {
       if ($('#connection').textContent !== '已連線') clearMessage();
@@ -1153,11 +1151,6 @@ function connect(hello) {
       clockOffset = value.serverNow - Date.now();
       $('#connection').textContent = '已連線';
       renderState();
-      if (session) {
-        session.mode = value.mode;
-        session.settings = value.settings;
-        persistSession(session);
-      }
     } else if (value.type === 'left' || value.type === 'removed') {
       leaveHome();
       if (value.message) message(value.message);
@@ -1177,7 +1170,6 @@ function connect(hello) {
         ws.intentional = true;
         ws.close();
         persistSession(null);
-        session = null;
         $('#connection').textContent = '已就緒';
       }
     }
@@ -1208,7 +1200,6 @@ function leaveHome() {
   }
   clearTimeout(draftTimer);
   persistSession(null);
-  session = null;
   roomChanges.reset();
   if (state) {
     if (!state.daily && !isBlitz()) settings = { ...state.settings };
@@ -3454,7 +3445,6 @@ async function runLocal(plan = null) {
     socket = null;
   }
   persistSession(null);
-  session = null;
   clearTimeout(draftTimer);
   clearTimeout(vectorTimer);
   vectorController?.abort();
@@ -3760,11 +3750,9 @@ try {
     receiveChallenge();
   });
   if (saved && environment.multiplayer === 'local') {
-    session = saved;
-    connect({ type: 'resume', code: session.code, token: session.token });
+    connect({ type: 'resume', code: saved.code, token: saved.token });
   } else if (invite) {
     if (stored) persistSession(null);
-    session = null;
     mode = 'multi';
     homeEntry = 'join';
     joinCode = invite;

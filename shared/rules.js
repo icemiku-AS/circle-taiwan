@@ -69,7 +69,6 @@ export function validateSettings(input, mode, regions) {
   // Tapped rounds already rank equal scores by time, so the speed bonus would count the same thing twice.
   if (mode === 'single' || isTap(s)) s.speedBonus = false;
   if (s.challenge !== 'landmark') s.pool = 'popular';
-  else if (s.pool === 'classic') s.pool = 'popular';
   if (!POOLS.includes(s.pool)) throw new Error('請選擇有效的題庫');
   if (s.challenge === 'county') { s.scope = 'mainland'; s.county = ''; s.town = ''; }
   if (s.challenge === 'landmark') {
@@ -145,13 +144,14 @@ function multiplayerRoundPoints(roster, round, speedBonus = false, byTime = fals
   }));
 }
 
-export function standings(roster, rounds, seconds, mode = 'single', rulesVersion = RULES_VERSION, { speedBonus = false, play = 'circle' } = {}) {
-  // Existing rooms keep their stored rules until replay starts a new game.
-  const rankedPoints = mode === 'multi' && rulesVersion !== 'circle-taiwan-0.5', byTime = play === 'tap';
+export function standings(roster, rounds, seconds, mode = 'single', { speedBonus = false, play = 'circle' } = {}) {
+  const rankedPoints = mode === 'multi';
+  const byTime = play === 'tap';
   const voided = r => r.voided || Object.values(r.results || {}).some(result => result.status === 'calculation_failed');
   const valid = rounds.filter(r => !voided(r));
   const pointsByRound = rankedPoints ? new Map(valid.map(r => [r, multiplayerRoundPoints(roster, r, speedBonus, byTime)])) : null;
-  const compare = (a, b) => (mode === 'multi' ? b.points - a.points : 0) || b.score - a.score || (rankedPoints && !byTime ? 0 : a.time - b.time);
+  const compare = (a, b) =>
+    (rankedPoints ? b.points - a.points : 0) || b.score - a.score || (rankedPoints && !byTime ? 0 : a.time - b.time);
   const rows = roster.map(player => {
     const result = r => r.results[player.id] || { score: 0, elapsed: seconds * 1000, status: 'unanswered' };
     const results = valid.map(result);

@@ -115,7 +115,11 @@ test('房間 API：新版積分、固定開局人數、缺件、作廢與舊局�
   for (const p of state.details.cumulativeStandings) assert.equal(p.points, p.perQuestion.reduce((sum, q) => sum + q.points, 0));
   await db.prepare('UPDATE rooms SET versions=? WHERE id=?').bind(JSON.stringify({ ...config, releaseId: 'previous' }), roomId).run();
   assert.equal((await command({ type: 'resume' }, players[0], 410)).error, 'room_closed');
-  for (const input of [{ pool: 'unknown' }, { scope: 'county', county: '63000', pool: 'trip' }, { scope: 'town' }, { scope: 'county', county: '' }, { scope: 'county', county: 63000 }]) {
+  for (const input of [
+    { pool: 'unknown' }, { pool: 'classic' }, { scope: 'town' },
+    { scope: 'county', county: '63000', pool: 'trip' },
+    { scope: 'county', county: '' }, { scope: 'county', county: 63000 }
+  ]) {
     await command({ ...plan, settings: { ...settings, challenge: 'landmark', ...input } }, null, 400);
   }
   for (const difficulty of ['easy', 'hard']) await t.test(`景點 ${difficulty}：範圍／題庫設定、既有收件、回執、揭曉、結算與重開`, async () => {

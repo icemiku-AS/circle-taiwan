@@ -2,7 +2,7 @@
 // A question about a town, or about a village or a landmark in it, belongs to that town; a question about a county to the
 // county. Only a right answer leaves a footprint. Circling and tapping are kept apart, since a right tap is always 100.
 import { isTap, scoreKind } from '../shared/rules.js';
-import { dailyDays, dailyKind } from './daily.js';
+import { dailyDays } from './daily.js';
 import { shownScore } from './outcome.js';
 import { localStore } from './storage.js';
 
@@ -86,7 +86,6 @@ export function startFootprints(regions, storage = localStore()) {
   for (const run of PLAYS.flatMap(play => Object.values(dailyDays(storage, play)))) {
     if (!Array.isArray(run.questions)) continue;
     const settings = { play: run.play, challenge: run.challenge, scope: 'mainland' };
-    if (scoreKind(settings) !== dailyKind(run)) continue;
     run.questions.forEach((id, i) => add(prints, byId.get(id), settings, run.results[i]?.score));
   }
   save(prints, storage);

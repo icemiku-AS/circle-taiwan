@@ -476,14 +476,6 @@ export class MultiplayerHTTP {
   send(bytes) {
     const m = JSON.parse(bytes);
     if (this.readyState !== 1) return Promise.resolve(false);
-    if (m.type === 'draft') {
-      this.draft(m.points || []);
-      return Promise.resolve(true);
-    }
-    if (m.type === 'submit') {
-      this.freeze(m.points || this.draftPoints, this.now() >= this.summary.deadline);
-      return Promise.resolve(true);
-    }
     if (m.type === 'retry') {
       this.retry();
       return Promise.resolve(true);
